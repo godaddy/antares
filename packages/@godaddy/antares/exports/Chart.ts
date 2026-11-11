@@ -30,3 +30,9 @@ export {
   GaugeChartRangeContext,
   type GaugeChartRangeProps
 } from '#components/chart/gauge-chart';
+export {
+  HeatmapChart,
+  type HeatmapChartProps,
+  type HeatmapTooltipRenderProps
+} from '#components/chart/heatmap';
+export type { HeatmapCell, ColorBucket } from '#components/chart/types';
