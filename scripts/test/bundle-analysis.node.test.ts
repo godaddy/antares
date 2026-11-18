@@ -715,6 +715,9 @@ describe('bundle measurement contracts', function bundleMeasurementTests() {
       'GaugeChartRange',
       'GaugeChartRangeContext',
       'HeatmapChart',
+      'HeatmapLegend',
+      'HeatmapPlot',
+      'HeatmapTooltip',
       'LineChart'
     ]);
     expect(surface.find((entry) => entry.from === '@godaddy/antares/date')?.exports).toContain('parseDate');
