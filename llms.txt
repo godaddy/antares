@@ -2,7 +2,7 @@
 
 - [Antares](/docs): A collection of accessible, composable React components built on React Aria.
 - [Accordion](/docs/components/accordion): Accordion coordinates related collapsible sections with single or multiple expansion.
-- [Alert](/docs/components/alert): In-page alerts are non-intrusive notifications within a webpage, providing users with timely information or feedback without disrupting their experience.
+- [Alert](/docs/components/alert): Compose an in-page notification from content, optional emphasis icon, actions, and a close button.
 - [Avatar](/docs/components/avatar): A visual representation of a user or entity, shown as a photo or a monogram of their initials.
 - [Button](/docs/components/button): The Button component allows users to initiate actions or submit forms with a single click
 - [Calendar](/docs/components/calendar): Accessible calendar grids for selecting a single date (Calendar) or a date range (RangeCalendar), built on React Aria.
