@@ -125,7 +125,8 @@ export function DonutChart(props: DonutChartProps) {
   const chartWrapRef = useRef<HTMLDivElement>(null);
   const tooltipAnchorRef = useRef<HTMLDivElement>(null);
   const [chartSizePx, setChartSizePx] = useState(0);
-  const [hoveredSliceId, setHoveredSliceId] = useState<string | null>(null);
+  /** Keeps the name too: generated ids follow position, so another slice can take the hovered id after a data change. */
+  const [hoveredSlice, setHoveredSlice] = useState<Pick<DonutSliceDatum, 'id' | 'name'> | null>(null);
   const [tooltipAnchorOffset, setTooltipAnchorOffset] = useState({ left: 0, top: 0 });
 
   /** Measure the chart wrapper so the square SVG uses the correct side length. */
@@ -181,11 +182,11 @@ export function DonutChart(props: DonutChartProps) {
    */
   const tooltipSlices = useMemo(
     function getHoveredTooltipSlices(): ColoredSlice[] {
-      if (hoveredSliceId === null) {
+      if (hoveredSlice === null) {
         return [];
       }
       const ringIndex = pieData.findIndex(function findHovered(slice) {
-        return slice.id === hoveredSliceId;
+        return slice.id === hoveredSlice.id && slice.name === hoveredSlice.name;
       });
       if (ringIndex === -1) {
         return [];
@@ -233,7 +234,7 @@ export function DonutChart(props: DonutChartProps) {
       }
       return slices;
     },
-    [hoveredSliceId, pieData, isSmallSlice]
+    [hoveredSlice, pieData, isSmallSlice]
   );
 
   const formatSliceValue = useCallback(
@@ -244,7 +245,7 @@ export function DonutChart(props: DonutChartProps) {
   );
 
   const clearHoveredSlice = useCallback(function clearHoveredSlice() {
-    setHoveredSliceId(null);
+    setHoveredSlice(null);
   }, []);
 
   const updateTooltipAnchorFromPointer = useCallback(function updateTooltipAnchorFromPointer(event: PointerEvent) {
@@ -261,7 +262,7 @@ export function DonutChart(props: DonutChartProps) {
 
   const handleSlicePointerEnter = useCallback(
     function handleSlicePointerEnter(e: PointerEvent, datum: DonutSliceDatum) {
-      setHoveredSliceId(datum.id);
+      setHoveredSlice({ id: datum.id, name: datum.name });
       updateTooltipAnchorFromPointer(e);
     },
     [updateTooltipAnchorFromPointer]
@@ -272,8 +273,8 @@ export function DonutChart(props: DonutChartProps) {
   }, []);
 
   const tooltipOpen = tooltipSlices.length > 0;
-  if (hoveredSliceId !== null && !tooltipOpen) {
-    setHoveredSliceId(null);
+  if (hoveredSlice !== null && !tooltipOpen) {
+    setHoveredSlice(null);
     setTooltipAnchorOffset({ left: 0, top: 0 });
   }
   const tooltipPlacementEpsilon = tooltipOpen
