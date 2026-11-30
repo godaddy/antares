@@ -33,6 +33,17 @@ interface DonutSliceDatum extends Pick<SeriesConfig, 'id' | 'name'> {
 
 interface ColoredSlice extends DonutSliceDatum {
   _resolvedColor: string;
+  /** True when `id` came from `useNormalizedSeries`, which ties it to the slice's position. */
+  _generatedId: boolean;
+}
+
+/**
+ * Identifies the hovered slice. Generated ids follow position, so those also keep the name to avoid another slice
+ * taking over the hover after a data change.
+ */
+interface HoveredSlice {
+  id: string;
+  name?: string;
 }
 
 /** Tiny factor so react-aria tooltip placement stays stable when anchor coords are integer pixels. */
@@ -110,10 +121,10 @@ export function DonutChart(props: DonutChartProps) {
   const coloredData = useMemo(
     function assignSliceColors(): ColoredSlice[] {
       return normalizedData.map(function assignColor(slice, index) {
-        return { ...slice, _resolvedColor: chartColorForIndex(index) };
+        return { ...slice, _resolvedColor: chartColorForIndex(index), _generatedId: data[index]?.id == null };
       });
     },
-    [normalizedData]
+    [normalizedData, data]
   );
   const legend = useMemo(
     function createLegendValue(): InternalChartLegendValue {
@@ -125,8 +136,7 @@ export function DonutChart(props: DonutChartProps) {
   const chartWrapRef = useRef<HTMLDivElement>(null);
   const tooltipAnchorRef = useRef<HTMLDivElement>(null);
   const [chartSizePx, setChartSizePx] = useState(0);
-  /** Keeps the name too: generated ids follow position, so another slice can take the hovered id after a data change. */
-  const [hoveredSlice, setHoveredSlice] = useState<Pick<DonutSliceDatum, 'id' | 'name'> | null>(null);
+  const [hoveredSlice, setHoveredSlice] = useState<HoveredSlice | null>(null);
   const [tooltipAnchorOffset, setTooltipAnchorOffset] = useState({ left: 0, top: 0 });
 
   /** Measure the chart wrapper so the square SVG uses the correct side length. */
@@ -186,7 +196,7 @@ export function DonutChart(props: DonutChartProps) {
         return [];
       }
       const ringIndex = pieData.findIndex(function findHovered(slice) {
-        return slice.id === hoveredSlice.id && slice.name === hoveredSlice.name;
+        return slice.id === hoveredSlice.id && (hoveredSlice.name === undefined || slice.name === hoveredSlice.name);
       });
       if (ringIndex === -1) {
         return [];
@@ -261,8 +271,8 @@ export function DonutChart(props: DonutChartProps) {
   }, []);
 
   const handleSlicePointerEnter = useCallback(
-    function handleSlicePointerEnter(e: PointerEvent, datum: DonutSliceDatum) {
-      setHoveredSlice({ id: datum.id, name: datum.name });
+    function handleSlicePointerEnter(e: PointerEvent, datum: ColoredSlice) {
+      setHoveredSlice({ id: datum.id, name: datum._generatedId ? datum.name : undefined });
       updateTooltipAnchorFromPointer(e);
     },
     [updateTooltipAnchorFromPointer]

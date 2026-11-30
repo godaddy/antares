@@ -325,6 +325,10 @@ describe('@godaddy/antares', function antares() {
         await expect.element(tooltip).toBeVisible();
         expect(salesSwatchColor('Tooltip data')).toBe(updatedFill);
 
+        await rerender(<LegendExample data={[{ ...sales, name: 'Revenue' }]} />);
+        await expect.element(tooltip).toBeVisible();
+        expect(tooltip.element().textContent).toContain('Revenue');
+
         await rerender(<LegendExample data={[]} />);
         await expect.element(chart).not.toBeInTheDocument();
         await expect.element(tooltip).not.toBeInTheDocument();
