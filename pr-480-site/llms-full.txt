@@ -196,6 +196,13 @@ For a single independent section, use Collapsible without an Accordion.
 
 <Component of={{}} name="Overview" />
 
+## Features [#features]
+
+- Seven emphasis categories with an optional composed icon
+- Consumer-owned title, body, actions, and dismissal
+- Native props on the outer surface and overridable presentation defaults for its children
+- Container-based action reflow with logical layout for RTL
+
 ## Installation [#installation]
 
 ```bash
@@ -206,32 +213,72 @@ npm install --save @godaddy/antares
 
 <Examples of={Stories.Examples} />
 
+## Customization [#customization]
+
+Alert positions and styles its regions. The examples compose `Icon slot="indicator"`, `Heading slot="title"`,
+`CloseButton`, `Content`, and `ButtonGroup` as direct children in that order. Omit any regions you don't need.
+
+- Put the body inside `Content`. The title and body regions are separated by one grid unit at every width.
+  A direct `Heading slot="title"` lets the body extend underneath the close button in narrow containers.
+  If there is no direct title, `Content` stays beside the close button. A title inside `Content` still receives
+  the title styling.
+- Choose the glyph on the icon, for example `<Icon slot="indicator" icon="alert" />`. It is decorative and defaults
+  to `1.625rem` for each dimension absent from the SVG (26 px with a 16 px root font size). To size a custom SVG the
+  same way as a CDN icon, register it with a `viewBox` and omit its `width` and `height` attributes. You can also set
+  either dimension on `Icon` or omit the indicator when the message stands alone.
+- Pass `onPress` on `CloseButton` and hide the alert from the parent. Use `Button slot="close"` for a visible label.
+- Extract regions into a component by returning them from a fragment. A wrapper element is not placed in the layout
+  grid, so put custom layout inside `Content`.
+- Props on a child win over Alert's defaults. Classes merge and local style properties win.
+- Use `emphasis` to set the alert’s tone. Alert applies `className`, `style`, `ref`, and native HTML attributes to
+  its surface.
+- Omitted regions collapse. On wider alerts, the title and body share a column with a gap before the vertically
+  centered actions. The close button has its own column. In narrow alerts with a message, actions appear under
+  the message. With no message, actions and the close button share one row. Choose action and dismissal labels
+  that fit the available space, or set wrapping on those controls.
+
 ## Accessibility [#accessibility]
 
 ### Keyboard [#keyboard]
 
-| Key | Description |
+| Key | Action |
 | --- | --- |
-| `Tab` | Moves focus to the dismiss button or action button |
-| `Space` / `Enter` | Activates the focused button |
+| `Tab` / `Shift + Tab` | Moves between controls in the consumer's source order |
+| `Enter` / `Space` | Activates the focused button |
+
+With this source order, Tab reaches the close button before any links in the message or buttons in the action group.
+Resizing the alert preserves that sequence.
 
 ### Screen readers [#screen-readers]
 
-The alert container uses `role="alert"`, which creates an ARIA live region. When an alert is rendered or its content changes, screen readers announce the message automatically — the user does not need to navigate to the alert to hear it.
+The surface defaults to `role="alert"`, an assertive live region. Use `role="status"` for polite updates when appropriate.
 
-### Dismiss button label [#dismiss-button-label]
+Choose the `Heading` level for the surrounding page. The `title` slot styles the title but does not set `aria-labelledby` or `aria-describedby` on `Alert`. Add explicit labeling attributes when the surface needs an accessible name. `CloseButton` defaults to `aria-label="Close"`; set `aria-label` directly on that button for localization or more context.
 
-The dismiss button defaults to `aria-label="Close"`. Override it via `ariaLabels={{ close: '...' }}` to provide more specific context for screen readers (e.g. `"Dismiss payment warning"`). This is especially useful when multiple alerts are visible at the same time.
+The parent controls visibility and focus restoration after dismissal.
 
 ## Best Practices [#best-practices]
 
-- Write alert content from the user's perspective: describe what happened and what they can do next, not the underlying technical error.
-- Use `critical` only when the user truly cannot continue without resolving the issue. Overusing it reduces its impact.
-- Always provide a `title` when the alert includes a dismiss button — it improves the reading experience for screen reader users.
-- When using `actions`, prefer `secondary` or `tertiary` Button variants. Avoid placing a primary action inside an alert.
-- Do not stack multiple alerts of the same emphasis; consolidate the message into a single alert.
+- Explain what happened and how the user can respond.
+- Reserve critical emphasis and assertive announcements for messages that warrant interruption.
+- Prefer secondary or tertiary actions inside an alert.
+- Keep interactive source order aligned with the reading order.
+- Test long content, RTL, and enlarged text in narrow containers.
 
 ## Props [#props]
+
+```tsx
+<Alert>
+  <Icon slot="indicator" icon="information" />
+  <Heading slot="title" />
+  <CloseButton />
+  <Content>
+    <Text />
+  </Content>
+  <ButtonGroup />
+  {/* ... */}
+</Alert>
+```
 
 ### Alert [#alert]
 
@@ -4296,6 +4343,101 @@ npm install --save @godaddy/antares
 ### TooltipTrigger [#tooltiptrigger]
 
 <ArgTypes of={Stories.TooltipTriggerProps} />
+
+# Virtualizer
+
+<Component of={{}} name="Overview" />
+
+## Features [#features]
+
+- **Windowed rendering**: Mounts the visible items and a few neighbors instead of the whole collection.
+- **Wraps a collection**: Works with `ListBox`, `CardGroup`, and a composed `Select` popover. The collection stays the scrolling surface, so the `Virtualizer` adds no DOM or styling of its own.
+- **Layouts**: `ListLayout` for rows and `GridLayout` for uniform grids, with fixed or measured item sizes.
+- **React Aria integration**: Selection, keyboard navigation, typeahead, and focus keep working for items outside the viewport.
+
+## Installation [#installation]
+
+```bash
+npm install --save @godaddy/antares
+```
+
+## Examples [#examples]
+
+Wrap the collection in `Virtualizer`. For a collection with its own scroll area, give it a definite block size and `overflow: auto`. Each item needs a stable `id` and a readable `textValue`.
+
+<Examples of={Stories.Examples} />
+
+## Customization [#customization]
+
+- **List sizes**: Use `rowSize` when every item is the same height. Use `estimatedRowSize` with `shouldObserveItemSize` when content wraps or can be enlarged.
+- **Grid sizes**: Pass `new Size(width, height)` for `minItemSize` and `maxItemSize`. Set `preserveAspectRatio` to keep a fixed cell height. Pair `GridLayout` with `layout="grid"` on the child collection so keyboard movement matches the cell geometry.
+- **Item fit**: For fixed-size items, use `blockSize: '100%'` and `boxSizing: 'border-box'` to fill the space the layout assigns. For measured items, let the content determine the block size.
+- **Stability**: Keep the layout class and `layoutOptions` stable across renders, and use stable item `id`s when filtering or appending data.
+- **Select**: `SelectOptions` owns its list, so compose `Popover`, `Content`, and `ListBox` yourself to place a `Virtualizer` inside a `Select`.
+- **CardGroup**: Prefer `CardGroup` when items are selectable surfaces with media or actions. Keep CSS grid columns and gaps off the group so the virtualizer layout owns geometry.
+
+## Accessibility [#accessibility]
+
+### Keyboard [#keyboard]
+
+React Aria owns keyboard navigation and focus while items enter and leave the viewport, so do not add a competing key handler. Keys reach items that are not mounted yet.
+
+| Key | Action |
+| --- | --- |
+| `Tab` / `Shift + Tab` | Moves focus into and out of the collection as a single tab stop |
+| `Arrow Up` / `Arrow Down` | Moves focus to the previous or next item, or row in a grid |
+| `Arrow Left` / `Arrow Right` | Moves focus between columns in a grid. Directions reverse in RTL |
+| `Page Up` / `Page Down` | Moves focus by about one viewport of items |
+| `Home` / `End` | Moves focus to the first or last item, even when it is offscreen |
+| `Enter` / `Space` | Selects the focused item according to the collection's `selectionMode` |
+| Typeahead (letters) | Moves focus to the item whose `textValue` matches |
+
+### Screen readers [#screen-readers]
+
+- Give every standalone `ListBox` or `CardGroup` an `aria-label` or `aria-labelledby`, and a `Select` a visible `Label`.
+- Items expose their position in the full collection with `aria-posinset` and `aria-setsize`, even though only some are mounted.
+- Offscreen items are not in the DOM. Browser find and print only see the mounted items, so offer search, filtering, or an export when people need the whole collection.
+- Keep interactive controls out of `ListBoxItem`. For items with actions, use `CardGroup`.
+
+## Best Practices [#best-practices]
+
+- Virtualize only when the unvirtualized collection is slow. Small collections are simpler to render normally.
+- Keep selection and other item state outside the rendered rows, because offscreen rows unmount.
+- Virtualization controls rendering, not fetching. Keep pagination, loading, and retries in your application.
+- Avoid animating item positions or adding CSS gaps. Use the layout's `gap` option instead.
+- Render empty states with the collection's `renderEmptyState`, not as an item.
+
+## Troubleshooting [#troubleshooting]
+
+- **No items appear:** check that the collection has a nonzero inline size. If it has its own scroll area, give it a definite block size and enable overflow scrolling.
+- **Items overlap or clip:** make `rowSize` match the rendered height, or use `estimatedRowSize` for variable content.
+- **A composed Select opens with its selected option out of view:** reveal the focused option from the list's `onFocus` handler, as shown in the Select example.
+- **Scroll jumps after an update:** keep item ids and the layout identity stable.
+- **No items in server markup:** Virtualized items render once the browser measures the viewport.
+- **A custom composition does not virtualize:** `Virtualizer` needs a React Aria collection. CSS `Grid` or `Flex` markup is not one.
+
+## Props [#props]
+
+```tsx
+<Virtualizer layout={ListLayout} layoutOptions={{ rowSize: 48 }}>
+  <ListBox style={{ display: 'block', overflow: 'auto', blockSize: 288 }}>
+    <ListBoxItem />
+    {/* ... */}
+  </ListBox>
+</Virtualizer>
+```
+
+### Virtualizer [#virtualizer]
+
+<ArgTypes of={Stories.Props} />
+
+### ListLayout options [#listlayout-options]
+
+<ArgTypes of={Stories.ListLayoutOptionsProps} />
+
+### GridLayout options [#gridlayout-options]
+
+<ArgTypes of={Stories.GridLayoutOptionsProps} />
 
 # Build product experiences with Antares.
 
