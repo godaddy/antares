@@ -334,6 +334,34 @@ describe('@godaddy/antares', function antares() {
         await expect.element(tooltip).not.toBeInTheDocument();
       });
 
+      it('closes the tooltip when another slice takes the hovered generated id', async function generatedIdShift() {
+        const online = { name: 'Online', value: 60 };
+        const store = { name: 'In store', value: 40 };
+        await page.viewport(400, 520);
+        const { container, locator, rerender } = await render(<LegendExample data={[online, store]} />);
+        await waitForSelector(container, 'svg path');
+        const chart = locator.getByRole('img', { name: 'Sales by channel' });
+        const tooltip = page.getByRole('tooltip');
+        const { width, height } = chart.element().getBoundingClientRect();
+        const rightEdge = { x: width - 5, y: height / 2 };
+
+        async function hoverOnline() {
+          await chart.hover({ position: rightEdge });
+          await expect.element(tooltip).toBeVisible();
+          expect(tooltip.element().textContent).toContain('Online');
+        }
+
+        await hoverOnline();
+        await rerender(<LegendExample data={[store, online]} />);
+        await expect.element(tooltip).not.toBeInTheDocument();
+
+        await page.getByText('Channel', { exact: true }).hover();
+        await rerender(<LegendExample data={[online, store]} />);
+        await hoverOnline();
+        await rerender(<LegendExample data={[store]} />);
+        await expect.element(tooltip).not.toBeInTheDocument();
+      });
+
       it('shows formatValue output in tooltip for FormatValueExample', async function formatValueTooltip() {
         const { locator } = await renderDonutExample(<FormatValueExample />);
 
