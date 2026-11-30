@@ -8,7 +8,7 @@ import { DefaultExample } from '../examples/default.tsx';
 import { DisabledExample } from '../examples/disabled.tsx';
 import { DropTargetLabelExample } from '../examples/drop-target-label.tsx';
 import { FileUploadExample } from '../examples/file-upload.tsx';
-import { ReplaceFileExample } from '../examples/replace-file.tsx';
+import { HorizontalFileListExample } from '../examples/replace-file.tsx';
 
 // Dispatch a real drag-enter via Chrome DevTools Protocol so the DataTransfer is live
 // and RAC's getDropOperation callback can access the MIME types correctly.
@@ -99,42 +99,40 @@ describe('@godaddy/antares', function antares() {
       await expect.element(getByText('document.pdf')).toBeVisible();
     });
 
-    // --- ReplaceFile ---
+    // --- HorizontalFileList ---
 
-    it('shows "Add files" button in resting state', async function replaceFileResting() {
-      const { getByText } = await render(<ReplaceFileExample />);
+    it('shows "Add files" button in resting state', async function horizontalFileListResting() {
+      const { getByText } = await render(<HorizontalFileListExample />);
       await expect.element(getByText('Add files')).toBeVisible();
     });
 
-    it('shows image preview and Replace button after selecting an image file', async function replaceFileFilledImage() {
-      const { container, getByRole, getByText } = await render(<ReplaceFileExample />);
+    it('shows image preview, filename and remove button after selecting an image', async function horizontalFileListImage() {
+      const { container, getByRole, getByText } = await render(<HorizontalFileListExample />);
       const input = container.querySelector('input[type="file"]') as HTMLInputElement;
       assume(input).is.not.equal(null);
       await userEvent.upload(input, new File(['x'], 'photo.png', { type: 'image/png' }));
       await expect.element(getByRole('img', { name: 'photo.png' })).toBeVisible();
       await expect.element(getByText('photo.png')).toBeVisible();
-      await expect.element(getByText('Replace')).toBeVisible();
+      await expect.element(getByRole('button', { name: 'Remove photo.png' })).toBeVisible();
     });
 
-    it('shows file extension, filename and Replace button after selecting a non-image file', async function replaceFileFilledPdf() {
-      const { container, getByText } = await render(<ReplaceFileExample />);
+    it('shows file extension for non-image files', async function horizontalFileListNonImage() {
+      const { container, getByText } = await render(<HorizontalFileListExample />);
       const input = container.querySelector('input[type="file"]') as HTMLInputElement;
       assume(input).is.not.equal(null);
       await userEvent.upload(input, new File(['x'], 'report.pdf', { type: 'application/pdf' }));
       await expect.element(getByText('pdf', { exact: true })).toBeVisible();
       await expect.element(getByText('report.pdf')).toBeVisible();
-      await expect.element(getByText('Replace')).toBeVisible();
     });
 
-    it('shows "Drop to replace" when filled and a file is dragged over', async function replaceFilledDropTarget() {
-      const { container, getByText } = await render(<ReplaceFileExample />);
+    it('removes a file when its remove button is pressed', async function horizontalFileListRemove() {
+      const { container, getByText, getByRole } = await render(<HorizontalFileListExample />);
       const input = container.querySelector('input[type="file"]') as HTMLInputElement;
       assume(input).is.not.equal(null);
       await userEvent.upload(input, new File(['x'], 'photo.png', { type: 'image/png' }));
-      const dropZone = container.querySelector('[data-rac]') as HTMLElement;
-      assume(dropZone).is.not.equal(null);
-      await simulateFileDragEnter(dropZone);
-      await expect.element(getByText('Drop to replace')).toBeVisible();
+      await expect.element(getByText('photo.png')).toBeVisible();
+      await userEvent.click(getByRole('button', { name: 'Remove photo.png' }).element());
+      await expect.element(getByText('photo.png')).not.toBeInTheDocument();
     });
 
     // --- className ---

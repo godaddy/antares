@@ -1,55 +1,57 @@
 import { useEffect, useState } from 'react';
-import {
-  Button,
-  DropZone,
-  type DropZoneRenderProps,
-  FileTrigger,
-  Flex,
-  Icon,
-  isFileDropItem,
-  Text
-} from '@godaddy/antares';
+import { Button, DropZone, FileTrigger, Flex, Icon, isFileDropItem, Text } from '@godaddy/antares';
 
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'application/pdf'];
 
 type Preview = { name: string; url?: string };
 
 /**
- * Use `children` as a render function to show different content based on the current zone state - here, swapping the default label for "Drop to replace" when a file is already selected and a new drag is active. The same `onDrop` handler services both the drag path and the `FileTrigger` click path, so either gesture replaces the selection.
- * @title Replace Existing File
+ * Display selected files as thumbnails in a horizontal list beneath the drop zone. Each file shows an image preview or a file-type label, with a remove button to discard it.
+ * @title Horizontal File List
  * @order 5
  */
-export function ReplaceFileExample() {
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<Preview | null>(null);
+export function HorizontalFileListExample() {
+  const [files, setFiles] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<Preview[]>([]);
 
   useEffect(
-    function buildPreview() {
-      if (!file) {
-        setPreview(null);
-        return;
-      }
-      const url = file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined;
-      setPreview({ name: file.name, url });
+    function buildPreviews() {
+      const next: Preview[] = files.map(function toPreview(file) {
+        return {
+          name: file.name,
+          url: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined
+        };
+      });
+      setPreviews(next);
+
       return function revoke() {
-        if (url) URL.revokeObjectURL(url);
+        for (const preview of next) {
+          if (preview.url) URL.revokeObjectURL(preview.url);
+        }
       };
     },
-    [file]
+    [files]
   );
 
   function handleFiles(list: FileList | File[] | null) {
     if (!list) return;
-    const f = Array.from(list)[0];
-    if (f) setFile(f);
+    setFiles(function merge(prev) {
+      return [...prev, ...Array.from(list)];
+    });
   }
 
-  const isFilled = file !== null;
+  function removeFile(name: string) {
+    setFiles(function filter(prev) {
+      return prev.filter(function keep(f) {
+        return f.name !== name;
+      });
+    });
+  }
 
   return (
-    <div style={{ width: 200 }}>
+    <Flex direction="column" gap="sm">
       <DropZone
-        aria-label={isFilled ? 'Replace uploaded file' : 'Add a file'}
+        aria-label="Add files or drag them here"
         getDropOperation={function getDropOperation(types) {
           return ACCEPTED_TYPES.some(function matches(type) {
             return types.has(type);
@@ -66,64 +68,54 @@ export function ReplaceFileExample() {
           handleFiles(dropped);
         }}
         gap="sm"
-        style={{ minHeight: 200 }}
       >
-        {function renderContent({ isDropTarget }: DropZoneRenderProps) {
-          if (isFilled && isDropTarget) {
-            return <Text as="strong">Drop to replace</Text>;
-          }
+        <FileTrigger acceptedFileTypes={ACCEPTED_TYPES} allowsMultiple onSelect={handleFiles}>
+          <Button variant="inline" style={{ fontSize: '0.984rem', fontWeight: 700 }}>
+            <Icon icon="add" aria-hidden="true" />
+            <Text>Add files</Text>
+          </Button>
+        </FileTrigger>
+      </DropZone>
 
-          if (isFilled) {
+      {previews.length > 0 ? (
+        <Flex gap="sm" wrap="wrap" aria-label="Selected files">
+          {previews.map(function renderPreview(preview) {
             return (
-              <Flex direction="column" alignItems="center" gap="xs">
-                {preview?.url ? (
+              <Flex key={preview.name} direction="column" alignItems="center" gap="xs" style={{ position: 'relative' }}>
+                {preview.url ? (
                   <img
                     src={preview.url}
                     alt={preview.name}
-                    style={{ width: 64, height: 48, objectFit: 'cover', borderRadius: 4 }}
+                    style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 8 }}
                   />
                 ) : (
                   <Flex
                     alignItems="center"
                     justifyContent="center"
-                    style={{ width: 64, height: 48, background: '#f5f5f5', borderRadius: 4 }}
+                    style={{ width: 64, height: 64, borderRadius: 8, background: '#f5f5f5' }}
                   >
-                    <Text style={{ textTransform: 'uppercase' }}>{file?.name.split('.').pop()}</Text>
+                    <Text style={{ textTransform: 'uppercase' }}>{preview.name.split('.').pop()}</Text>
                   </Flex>
                 )}
-                <Text maxLines={1} style={{ maxWidth: 96 }}>
-                  {file?.name}
+                <Text maxLines={1} style={{ maxWidth: 64 }}>
+                  {preview.name}
                 </Text>
-                <FileTrigger acceptedFileTypes={ACCEPTED_TYPES} onSelect={handleFiles}>
-                  <Button variant="inline">Replace</Button>
-                </FileTrigger>
+                <Button
+                  variant="minimal"
+                  size="sm"
+                  aria-label={'Remove ' + preview.name}
+                  onPress={function remove() {
+                    removeFile(preview.name);
+                  }}
+                  style={{ position: 'absolute', top: -4, right: -4 }}
+                >
+                  <Icon icon="close" aria-hidden="true" />
+                </Button>
               </Flex>
             );
-          }
-
-          return (
-            <FileTrigger acceptedFileTypes={ACCEPTED_TYPES} onSelect={handleFiles}>
-              <Button
-                variant="inline"
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.5rem',
-                  fontSize: '0.984rem',
-                  fontWeight: 700
-                }}
-              >
-                <Icon icon="add" aria-hidden="true" />
-                <Text>Add files</Text>
-              </Button>
-            </FileTrigger>
-          );
-        }}
-      </DropZone>
-    </div>
+          })}
+        </Flex>
+      ) : null}
+    </Flex>
   );
 }
