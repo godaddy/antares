@@ -97,12 +97,18 @@ describe('workspace manifests', function workspaceManifestTests() {
   });
 
   it('keeps the Storybook core catalog compatible with its addons', function keepsStorybookCatalogCompatible() {
-    expect(pnpmWorkspace.catalog?.storybook).toBe('^10.6.7');
+    const storybookRanges = Object.entries(pnpmWorkspace.catalog ?? {}).filter(
+      ([name]) => name === 'storybook' || name.startsWith('@storybook/')
+    );
+    const coreRange = pnpmWorkspace.catalog?.storybook;
+
+    expect(coreRange).toBeDefined();
+    expect(storybookRanges.filter(([, range]) => range !== coreRange)).toEqual([]);
   });
 
   it('keeps tsdown and its CSS package on matching catalog ranges', function keepsTsdownCatalogCompatible() {
-    expect(pnpmWorkspace.catalog?.tsdown).toBe('^0.23.7');
-    expect(pnpmWorkspace.catalog?.['@tsdown/css']).toBe('^0.23.7');
+    expect(pnpmWorkspace.catalog?.tsdown).toBeDefined();
+    expect(pnpmWorkspace.catalog?.['@tsdown/css']).toBe(pnpmWorkspace.catalog?.tsdown);
   });
 
   it('keeps installs free of build and browser setup lifecycle hooks', function keepsInstallLifecycleLightweight() {
