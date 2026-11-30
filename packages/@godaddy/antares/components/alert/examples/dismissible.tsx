@@ -14,10 +14,10 @@ export function DismissibleExample({ closeLabel = 'Close' }: { closeLabel?: stri
     <Alert emphasis="success">
       <Icon slot="indicator" icon="checkmark" />
       <Heading slot="title">Your account's been verified</Heading>
+      <CloseButton aria-label={closeLabel} onPress={() => setVisible(false)} />
       <Content>
         <Text>We've successfully verified your identity.</Text>
       </Content>
-      <CloseButton aria-label={closeLabel} onPress={() => setVisible(false)} />
     </Alert>
   );
 }

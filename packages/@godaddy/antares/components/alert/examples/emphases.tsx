@@ -21,8 +21,8 @@ export function EmphasesExample() {
       {emphases.map(([emphasis, icon]) => (
         <Alert key={emphasis} emphasis={emphasis}>
           <Icon slot="indicator" icon={icon} />
+          <Heading slot="title">This is a {emphasis} alert</Heading>
           <Content>
-            <Heading slot="title">This is a {emphasis} alert</Heading>
             <Text>Description for the {emphasis} emphasis variant.</Text>
           </Content>
         </Alert>

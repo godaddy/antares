@@ -8,8 +8,8 @@ export function WithActionExample({ onAction }: { onAction?: () => void } = {}) 
   return (
     <Alert emphasis="warning">
       <Icon slot="indicator" icon="alert" />
+      <Heading slot="title">Your payment method is expiring</Heading>
       <Content>
-        <Heading slot="title">Your payment method is expiring</Heading>
         <Text>Please update your payment method before it expires.</Text>
       </Content>
       <ButtonGroup>

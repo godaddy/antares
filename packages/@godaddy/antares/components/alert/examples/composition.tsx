@@ -14,9 +14,7 @@ export function CompositionExample() {
       </Alert>
       <Alert aria-label="Title only">
         <Icon slot="indicator" icon="information" />
-        <Content>
-          <Heading slot="title">Your domain is ready</Heading>
-        </Content>
+        <Heading slot="title">Your domain is ready</Heading>
       </Alert>
       <Alert emphasis="warning" aria-label="Documentation notice">
         <Icon slot="indicator" icon="star" />

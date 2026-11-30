@@ -20,7 +20,6 @@ import {
   SegmentedControllerItem,
   Tag,
   Text,
-  TextContext,
   isFileDropItem,
   useDrop
 } from '@godaddy/antares';
@@ -180,18 +179,10 @@ export function Gallery({ initialImages = [], defaultView = 'grid', limits, onIm
           {errors.length ? (
             <Alert id={uploadErrorId} emphasis="critical" aria-label="Upload issues">
               <Icon slot="indicator" icon="alert" />
-              <Content>
-                <Box>
-                  <TextContext.Provider value={null}>
-                    <Flex direction="column" gap="xs">
-                      {errors.map((error) => (
-                        <Text key={error} size="sm">
-                          {error}
-                        </Text>
-                      ))}
-                    </Flex>
-                  </TextContext.Provider>
-                </Box>
+              <Content gap="xs">
+                {errors.map((error) => (
+                  <Text key={error}>{error}</Text>
+                ))}
               </Content>
               <CloseButton
                 aria-label="Dismiss upload issues"

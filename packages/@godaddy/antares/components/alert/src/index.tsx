@@ -29,10 +29,10 @@ export interface AlertProps extends Omit<ComponentPropsWithoutRef<'div'>, 'title
  * <Alert emphasis="warning">
  *   <Icon slot="indicator" icon="alert" />
  *   <Heading slot="title">Payment method expiring</Heading>
+ *   <CloseButton onPress={dismiss} />
  *   <Content>
  *     <Text>Please update your payment method.</Text>
  *   </Content>
- *   <CloseButton onPress={dismiss} />
  * </Alert>
  */
 export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(props, ref) {
