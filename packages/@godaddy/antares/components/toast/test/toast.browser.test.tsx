@@ -397,10 +397,30 @@ describe('@godaddy/antares', function antares() {
       expect(lastExit.inert).toBe(true);
     });
 
-    it('slides out toward the left edge in RTL', async function rtlSlide() {
-      const root = document.documentElement;
-      const direction = root.getAttribute('dir');
-      root.dir = 'rtl';
+    it.each([
+      {
+        source: 'dir attribute',
+        setRtl(root: HTMLElement) {
+          const direction = root.getAttribute('dir');
+          root.dir = 'rtl';
+          return function restore() {
+            if (direction === null) root.removeAttribute('dir');
+            else root.dir = direction;
+          };
+        }
+      },
+      {
+        source: 'CSS direction',
+        setRtl(root: HTMLElement) {
+          const { direction } = root.style;
+          root.style.direction = 'rtl';
+          return function restore() {
+            root.style.direction = direction;
+          };
+        }
+      }
+    ])('slides out toward the left edge in RTL set by the $source', async function rtlSlide({ setRtl }) {
+      const restore = setRtl(document.documentElement);
 
       try {
         await render(<DefaultExample />);
@@ -420,8 +440,7 @@ describe('@godaddy/antares', function antares() {
         const effect = slide?.effect;
         expect(effect instanceof KeyframeEffect && effect.getKeyframes().at(-1)?.translate).toBe('-100%');
       } finally {
-        if (direction === null) root.removeAttribute('dir');
-        else root.dir = direction;
+        restore();
       }
     });
 
