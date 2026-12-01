@@ -8,7 +8,6 @@ import { DefaultExample } from '../examples/default.tsx';
 import { DisabledExample } from '../examples/disabled.tsx';
 import { DropTargetLabelExample } from '../examples/drop-target-label.tsx';
 import { FileUploadExample } from '../examples/file-upload.tsx';
-import { HorizontalFileListExample } from '../examples/replace-file.tsx';
 
 // Dispatch a real drag-enter via Chrome DevTools Protocol so the DataTransfer is live
 // and RAC's getDropOperation callback can access the MIME types correctly.
@@ -81,58 +80,48 @@ describe('@godaddy/antares', function antares() {
       await expect.element(getByText('The file must be less than 256MB')).toBeVisible();
     });
 
-    it('shows image preview and filename after selecting an image file', async function fileUploadImagePreview() {
+    it('shows image preview, filename and remove button after selecting an image', async function fileUploadImagePreview() {
       const { container, getByRole, getByText } = await render(<FileUploadExample />);
       const input = container.querySelector('input[type="file"]') as HTMLInputElement;
       assume(input).is.not.equal(null);
       await userEvent.upload(input, new File(['x'], 'photo.jpg', { type: 'image/jpeg' }));
       await expect.element(getByRole('img', { name: 'photo.jpg' })).toBeVisible();
       await expect.element(getByText('photo.jpg')).toBeVisible();
+      await expect.element(getByRole('button', { name: 'Remove photo.jpg' })).toBeVisible();
     });
 
     it('shows file extension and filename after selecting a non-image file', async function fileUploadPdfPreview() {
-      const { container, getByText } = await render(<FileUploadExample />);
+      const { container, getByText, getByRole } = await render(<FileUploadExample />);
       const input = container.querySelector('input[type="file"]') as HTMLInputElement;
       assume(input).is.not.equal(null);
       await userEvent.upload(input, new File(['x'], 'document.pdf', { type: 'application/pdf' }));
       await expect.element(getByText('pdf', { exact: true })).toBeVisible();
       await expect.element(getByText('document.pdf')).toBeVisible();
+      await expect.element(getByRole('button', { name: 'Remove document.pdf' })).toBeVisible();
     });
 
-    // --- HorizontalFileList ---
-
-    it('shows "Add files" button in resting state', async function horizontalFileListResting() {
-      const { getByText } = await render(<HorizontalFileListExample />);
-      await expect.element(getByText('Add files')).toBeVisible();
-    });
-
-    it('shows image preview, filename and remove button after selecting an image', async function horizontalFileListImage() {
-      const { container, getByRole, getByText } = await render(<HorizontalFileListExample />);
+    it('appends files from a second selection', async function fileUploadAppend() {
+      const { container, getByText } = await render(<FileUploadExample />);
       const input = container.querySelector('input[type="file"]') as HTMLInputElement;
       assume(input).is.not.equal(null);
-      await userEvent.upload(input, new File(['x'], 'photo.png', { type: 'image/png' }));
-      await expect.element(getByRole('img', { name: 'photo.png' })).toBeVisible();
-      await expect.element(getByText('photo.png')).toBeVisible();
-      await expect.element(getByRole('button', { name: 'Remove photo.png' })).toBeVisible();
+      await userEvent.upload(input, new File(['x'], 'first.jpg', { type: 'image/jpeg' }));
+      await expect.element(getByText('first.jpg')).toBeVisible();
+      await userEvent.upload(input, new File(['y'], 'second.png', { type: 'image/png' }));
+      await expect.element(getByText('first.jpg')).toBeVisible();
+      await expect.element(getByText('second.png')).toBeVisible();
     });
 
-    it('shows file extension for non-image files', async function horizontalFileListNonImage() {
-      const { container, getByText } = await render(<HorizontalFileListExample />);
+    it('removes only the targeted file when its remove button is pressed', async function fileUploadRemove() {
+      const { container, getByText, getByRole } = await render(<FileUploadExample />);
       const input = container.querySelector('input[type="file"]') as HTMLInputElement;
       assume(input).is.not.equal(null);
-      await userEvent.upload(input, new File(['x'], 'report.pdf', { type: 'application/pdf' }));
-      await expect.element(getByText('pdf', { exact: true })).toBeVisible();
-      await expect.element(getByText('report.pdf')).toBeVisible();
-    });
-
-    it('removes a file when its remove button is pressed', async function horizontalFileListRemove() {
-      const { container, getByText, getByRole } = await render(<HorizontalFileListExample />);
-      const input = container.querySelector('input[type="file"]') as HTMLInputElement;
-      assume(input).is.not.equal(null);
-      await userEvent.upload(input, new File(['x'], 'photo.png', { type: 'image/png' }));
-      await expect.element(getByText('photo.png')).toBeVisible();
-      await userEvent.click(getByRole('button', { name: 'Remove photo.png' }).element());
-      await expect.element(getByText('photo.png')).not.toBeInTheDocument();
+      await userEvent.upload(input, new File(['x'], 'keep.jpg', { type: 'image/jpeg' }));
+      await userEvent.upload(input, new File(['y'], 'remove.png', { type: 'image/png' }));
+      await expect.element(getByText('keep.jpg')).toBeVisible();
+      await expect.element(getByText('remove.png')).toBeVisible();
+      await userEvent.click(getByRole('button', { name: 'Remove remove.png' }).element());
+      await expect.element(getByText('remove.png')).not.toBeInTheDocument();
+      await expect.element(getByText('keep.jpg')).toBeVisible();
     });
 
     // --- className ---
