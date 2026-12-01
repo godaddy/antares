@@ -4,6 +4,7 @@ import { act, type CSSProperties } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { cdp, page, userEvent } from 'vitest/browser';
+import { Flex } from '@godaddy/antares';
 import { IndeterminateExample } from '../examples/indeterminate.tsx';
 import { DefaultExample } from '../examples/default.tsx';
 import { SizesExample } from '../examples/sizes.tsx';
@@ -324,6 +325,51 @@ describe('@godaddy/antares', function antares() {
       }
       await screen.rerender(<CompositionExample valueContent={0} />);
       await expect.element(screen.getByText('0', { exact: true })).toBeVisible();
+    });
+
+    it('keeps rings separate in a narrow flex row', async function intrinsicWidth() {
+      for (const dir of ['ltr', 'rtl'] as const) {
+        const screen = await render(
+          <Flex dir={dir} style={{ width: 180 }}>
+            <DefaultExample />
+            <DefaultExample />
+          </Flex>
+        );
+        const rings = Array.from(screen.container.querySelectorAll('[slot="track"]'), (track) =>
+          track.getBoundingClientRect()
+        ).sort((a, b) => a.left - b.left);
+
+        expect(rings).toHaveLength(2);
+        expect(rings[0].width).toBe(96);
+        expect(rings[1].width).toBe(96);
+        expect(rings[0].right).toBeLessThanOrEqual(rings[1].left);
+        await screen.unmount();
+      }
+    });
+
+    it('wraps long value text within the rendered track width', async function wrappedValue() {
+      for (const width of [undefined, 80, 128]) {
+        const screen = await render(
+          <CompositionExample
+            showLabel={false}
+            showDescription={false}
+            valueLabel="3 of 5 files uploaded"
+            style={{ width: 320 }}
+            trackProps={{ style: { width } }}
+          />
+        );
+        const progress = screen.getByRole('progressbar', { name: 'Upload progress' });
+        await expect.element(progress).toHaveAttribute('aria-valuetext', '3 of 5 files uploaded');
+        const track = progress.element().querySelector('[slot="track"]')!.getBoundingClientRect();
+        const value = progress.element().querySelector('[slot="value"]')!;
+        const text = value.getBoundingClientRect();
+
+        expect(text.width).toBeLessThanOrEqual(track.width);
+        expect(text.left).toBeGreaterThanOrEqual(track.left);
+        expect(text.right).toBeLessThanOrEqual(track.right);
+        expect(text.height).toBeGreaterThan(Number.parseFloat(getComputedStyle(value).lineHeight));
+        await screen.unmount();
+      }
     });
 
     it('places reordered parts by area and merges overrides and refs', async function overrides() {

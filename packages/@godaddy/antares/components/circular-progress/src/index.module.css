@@ -86,6 +86,13 @@
 .value {
   grid-area: track;
   place-self: center;
+  /* The track determines the column's intrinsic width; value text wraps within it. */
+  contain: inline-size;
+  inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  text-align: center;
   font-size: var(--_type-size, var(--circular-progress-output-font-size));
   font-weight: bold;
   --_type-slot-color: var(--circular-progress-text-color);

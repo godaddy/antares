@@ -9,7 +9,7 @@ import { ProgressSlots, useProgressDescription } from '#components/_internal/pro
 import { composeClassName } from '#utils/render-props.ts';
 import styles from './index.module.css';
 
-export type { ProgressBarRenderProps } from 'react-aria-components';
+export type { ProgressBarRenderProps as CircularProgressRenderProps } from 'react-aria-components';
 
 const VIEWBOX_SIZE = 100;
 const STROKE_WIDTH = 12.5;
@@ -58,8 +58,8 @@ export const CircularProgress = forwardRef<HTMLDivElement, CircularProgressProps
 
     return (
       <Grid
-        columns="minmax(0, 1fr)"
-        areas={['track', 'label', 'description']}
+        columns="minmax(0, 1fr) auto minmax(0, 1fr)"
+        areas={['. track .', 'label label label', 'description description description']}
         justifyItems="center"
         {...rest}
         as={RACProgressBar}

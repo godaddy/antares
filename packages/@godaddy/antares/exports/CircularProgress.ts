@@ -1,5 +1,5 @@
 export {
   CircularProgress,
   type CircularProgressProps,
-  type ProgressBarRenderProps
+  type CircularProgressRenderProps
 } from '#components/circular-progress';

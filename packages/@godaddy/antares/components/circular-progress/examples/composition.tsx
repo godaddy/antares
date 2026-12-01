@@ -3,7 +3,7 @@ import { Box, Button, Label, Text, type BoxProps } from '@godaddy/antares';
 import {
   CircularProgress,
   type CircularProgressProps,
-  type ProgressBarRenderProps
+  type CircularProgressRenderProps
 } from '@godaddy/antares/CircularProgress';
 
 interface CompositionExampleProps extends CircularProgressProps, RefAttributes<HTMLDivElement> {
@@ -26,7 +26,7 @@ interface CompositionExampleProps extends CircularProgressProps, RefAttributes<H
   showDescription?: boolean;
 
   /** Custom value content. Omit for the formatted value. */
-  valueContent?: ReactNode | ((state: ProgressBarRenderProps) => ReactNode);
+  valueContent?: ReactNode | ((state: CircularProgressRenderProps) => ReactNode);
 }
 
 /** @ignore */
