@@ -57,7 +57,7 @@
   transition: grid-template-rows var(--_toast-motion);
 
   /* The host follows the page direction even when a region uses a different locale. */
-  :where([data-antares-toast-host]:dir(rtl)) & {
+  &:where([data-direction="rtl"]) {
     --_toast-slide: -100%;
   }
 

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { cx } from 'cva';
 import { UNSAFE_PortalProvider } from 'react-aria';
 import {
@@ -10,6 +10,7 @@ import { textTreatmentClassName } from '#components/_internal/typography';
 import { Button } from '#components/button';
 import { Icon } from '#components/icon';
 import { Text } from '#components/text';
+import { getToastHost } from './host.ts';
 import type { InternalToastQueue, ToastContent, ToastEmphasis } from './queue.ts';
 import styles from './index.module.css';
 
@@ -48,6 +49,9 @@ export function Toast({ toast, queue, closeLabel, getPortalContainer, moveFocus 
   const icon = emphasisIcons[emphasis];
   const ref = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
+  // Read before mount so the entry slide starts from the correct edge. A `:dir()` selector breaks
+  // where builds lower it into `:lang()` lists.
+  const [direction] = useState(() => getComputedStyle(getToastHost()).direction);
 
   // Toasts never render on the server, so the server snapshot can be the same function.
   const getIsExiting = () => queue.isExiting(key);
@@ -96,6 +100,7 @@ export function Toast({ toast, queue, closeLabel, getPortalContainer, moveFocus 
       ref={ref}
       className={styles.toast}
       data-emphasis={emphasis}
+      data-direction={direction}
       data-exiting={isExiting || undefined}
     >
       <div className={styles.clip}>
