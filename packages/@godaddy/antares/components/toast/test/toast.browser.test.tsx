@@ -445,19 +445,23 @@ describe('@godaddy/antares', function antares() {
     });
 
     it('closes on its own after the timeout', async function timeout() {
-      await render(<PlaygroundExample timeout={300} />);
-      await showToast();
-      await expect.element(page.getByRole('alertdialog')).toBeVisible();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
 
-      // Move the pointer off the region, which pauses the timer while hovered.
-      await userEvent.hover(page.getByRole('button', { name: 'Show toast' }));
+      try {
+        await render(<PlaygroundExample timeout={300} />);
+        await showToast();
+        await expect.element(page.getByRole('alertdialog')).toBeVisible();
 
-      await vi.waitFor(
-        function closed() {
+        // Move the pointer off the region, which pauses the timer while hovered.
+        await userEvent.hover(page.getByRole('button', { name: 'Show toast' }));
+
+        await vi.advanceTimersByTimeAsync(300);
+        await vi.waitFor(function closed() {
           assume(toasts().length).equals(0);
-        },
-        { timeout: 3000 }
-      );
+        });
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it.each(['hover', 'keyboard focus'])('preserves the remaining timeout during %s', async function paused(input) {
