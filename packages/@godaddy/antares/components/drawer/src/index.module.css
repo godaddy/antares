@@ -17,6 +17,7 @@
   --_drawer-handle-size: 0.25rem;
   --_drawer-inset-end: 0px;
 
+  box-sizing: border-box;
   outline: none;
   overflow: clip;
   transform: perspective(1000px);

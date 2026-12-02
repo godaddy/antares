@@ -162,9 +162,12 @@ describe('@godaddy/antares', function antares() {
       });
     });
 
-    it('keeps clear of the safe areas', async function safeAreas() {
+    it('keeps clear of the safe areas on a page without a box-sizing reset', async function safeAreas() {
       const session = cdp() as unknown as Session;
       await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 44, bottom: 34 } });
+      const reset = document.createElement('style');
+      reset.textContent = '*, *::before, *::after { box-sizing: content-box; }';
+      document.head.append(reset);
       try {
         await withViewport(375, 667, async function run() {
           await openTallSheet();
@@ -176,6 +179,7 @@ describe('@godaddy/antares', function antares() {
           expect(Math.round(dialog.getBoundingClientRect().bottom)).toBeLessThanOrEqual(667 - 34);
         });
       } finally {
+        reset.remove();
         await session.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
       }
     });
