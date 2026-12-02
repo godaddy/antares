@@ -5,15 +5,19 @@ import assume from 'assume';
 import { PlaygroundExample } from '../examples/drawer-playground.tsx';
 import { TallBottomSheetExample } from '../examples/tall-bottom-sheet.tsx';
 import { IntrinsicSizingExample } from '../examples/intrinsic-sizing.tsx';
+import { ENTER_TIMEOUT } from '#test/utils/test-helpers.tsx';
 
 type Session = { send: (method: string, params?: unknown) => Promise<unknown> };
 
 const GAP = 80;
 
 async function waitForEntered() {
-  await vi.waitFor(function entered() {
-    assume(document.querySelector('[role="dialog"]')?.contains(document.activeElement)).is.true();
-  });
+  await vi.waitFor(
+    function entered() {
+      assume(document.querySelector('[role="dialog"]')?.contains(document.activeElement)).is.true();
+    },
+    { timeout: ENTER_TIMEOUT }
+  );
 }
 
 async function withViewport(width: number, height: number, run: () => Promise<void>) {

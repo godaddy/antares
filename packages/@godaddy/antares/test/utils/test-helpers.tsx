@@ -3,6 +3,12 @@ import { page } from 'vitest/browser';
 import { set } from '#components/icon';
 
 /**
+ * Upper bound for an overlay to finish sliding in. Pass it to `vi.waitFor` and `expect.poll`, whose
+ * 1s default is shorter than a drawer's slide-in on a loaded CI runner.
+ */
+export const ENTER_TIMEOUT = 5000;
+
+/**
  * Wait for overlays to finish entering or exiting, for running time-based animations to finish,
  * and for the next paint. Use before a screenshot instead of a fixed delay: the Visual project
  * turns CSS motion off, so this resolves as soon as the UI is at rest, however slow the machine.
@@ -17,11 +23,14 @@ import { set } from '#components/icon';
  * ```
  */
 export async function waitForSettled() {
-  await vi.waitFor(function settled() {
-    if (document.querySelector('[data-entering], [data-exiting]')) {
-      throw new Error('Expected overlays to finish entering and exiting');
-    }
-  });
+  await vi.waitFor(
+    function settled() {
+      if (document.querySelector('[data-entering], [data-exiting]')) {
+        throw new Error('Expected overlays to finish entering and exiting');
+      }
+    },
+    { timeout: ENTER_TIMEOUT }
+  );
   await Promise.all(
     document
       .getAnimations()

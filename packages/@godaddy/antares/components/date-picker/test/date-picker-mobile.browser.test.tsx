@@ -5,7 +5,7 @@ import { renderToString } from 'react-dom/server';
 import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-react';
 import { I18nProvider } from 'react-aria-components';
-import { preloadTestIcons, resetPointer } from '#test/utils/test-helpers.tsx';
+import { ENTER_TIMEOUT, preloadTestIcons, resetPointer } from '#test/utils/test-helpers.tsx';
 import { MobileExample } from '../examples/mobile.tsx';
 import { parseDate } from '@godaddy/antares/date';
 
@@ -24,14 +24,17 @@ describe('@godaddy/antares', function packageTests() {
     async function settle(dialog: Element) {
       const stage = dialog.closest('[data-position="bottom"]')!.parentElement!;
       await expect
-        .poll(function entered() {
-          const { x, y, width, height } = dialog.getBoundingClientRect();
-          return (
-            Math.abs(stage.getBoundingClientRect().top) < 1 &&
-            dialog.contains(document.activeElement) &&
-            dialog.contains(document.elementFromPoint(x + width / 2, y + height / 2))
-          );
-        })
+        .poll(
+          function entered() {
+            const { x, y, width, height } = dialog.getBoundingClientRect();
+            return (
+              Math.abs(stage.getBoundingClientRect().top) < 1 &&
+              dialog.contains(document.activeElement) &&
+              dialog.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+            );
+          },
+          { timeout: ENTER_TIMEOUT }
+        )
         .toBe(true);
     }
 

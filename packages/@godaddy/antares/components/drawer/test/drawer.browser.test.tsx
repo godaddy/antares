@@ -16,13 +16,17 @@ import { NestedPopoverExample } from '../examples/nested-popover.tsx';
 import { ScrollableExample } from '../examples/scrollable.tsx';
 import { LayerPropsExample } from '../examples/layer-props.tsx';
 import { IntrinsicSizingExample } from '../examples/intrinsic-sizing.tsx';
+import { ENTER_TIMEOUT } from '#test/utils/test-helpers.tsx';
 
 /** Sheet only takes focus and handles Escape once its slide settles. */
 async function waitForEntered(name?: string) {
-  await vi.waitFor(function entered() {
-    const dialog = name ? page.getByRole('dialog', { name }).query() : document.querySelector('[role="dialog"]');
-    assume(dialog?.contains(document.activeElement)).is.true();
-  });
+  await vi.waitFor(
+    function entered() {
+      const dialog = name ? page.getByRole('dialog', { name }).query() : document.querySelector('[role="dialog"]');
+      assume(dialog?.contains(document.activeElement)).is.true();
+    },
+    { timeout: ENTER_TIMEOUT }
+  );
 }
 
 describe('@godaddy/antares', function antares() {
@@ -50,10 +54,13 @@ describe('@godaddy/antares', function antares() {
                 expect(horizontal ? panel.offsetWidth : panel.offsetHeight).toBe(horizontal ? innerWidth : innerHeight);
               }
               await expect
-                .poll(function entered() {
-                  const box = panel.getBoundingClientRect();
-                  return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
-                })
+                .poll(
+                  function entered() {
+                    const box = panel.getBoundingClientRect();
+                    return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+                  },
+                  { timeout: ENTER_TIMEOUT }
+                )
                 .toBe(true);
 
               if (method === 'Escape') {
@@ -396,10 +403,13 @@ describe('@godaddy/antares', function antares() {
         await waitForEntered();
         const panel = getByRole('dialog').element().parentElement!;
         await expect
-          .poll(function rested() {
-            const box = panel.getBoundingClientRect();
-            return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
-          })
+          .poll(
+            function rested() {
+              const box = panel.getBoundingClientRect();
+              return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+            },
+            { timeout: ENTER_TIMEOUT }
+          )
           .toBe(true);
         return panel.getBoundingClientRect();
       }
