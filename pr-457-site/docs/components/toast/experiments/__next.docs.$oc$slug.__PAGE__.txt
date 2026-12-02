@@ -1,0 +1,47 @@
+3:"$Sreact.fragment"
+4:"/antares/pr-457-site/_next/static/chunks/2m3xodpvozwe4.js"
+5:"/antares/pr-457-site/_next/static/chunks/2lgs-ezu-wygz.js"
+6:I[201713,["$4","$5"],"default"]
+7:I[933778,["$4","$5"],"default"]
+c:"/antares/pr-457-site/_next/static/chunks/0ej0qqq60nqzi.js"
+d:"/antares/pr-457-site/_next/static/chunks/0n2rin4u2euzx.js"
+e:"/antares/pr-457-site/_next/static/chunks/0iyib4oem9c-1.js"
+f:"/antares/pr-457-site/_next/static/chunks/41us_4q6854lq.js"
+10:"/antares/pr-457-site/_next/static/chunks/2e2p50foevkdr.js"
+11:"/antares/pr-457-site/_next/static/chunks/0h7ux21hyna_w.js"
+12:"/antares/pr-457-site/_next/static/chunks/0ts0tu0ngp9r_.js"
+13:"/antares/pr-457-site/_next/static/chunks/3gho2qg5ni-bl.js"
+14:I[947560,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"DocsPage"]
+15:I[947560,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"DocsTitle"]
+16:I[947560,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"DocsDescription"]
+17:I[748747,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"LLMCopyButton"]
+18:I[748747,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"ViewOptions"]
+19:I[947560,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"DocsBody"]
+1a:I[659614,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"Heading"]
+22:"ViewportBoundary"
+23:I[468006,["$4","$5"],"$22"]
+24:"MetadataBoundary"
+25:I[468006,["$4","$5"],"$24"]
+26:"$Sreact.suspense"
+9:X
+9:C
+a:X
+b:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","$L14",null,{"toc":[{"depth":2,"url":"#decision-a-who-owns-growl-messages","title":"Decision A: who owns Growl messages?"},{"depth":2,"url":"#decision-b-several-antares-copies-on-one-page","title":"Decision B: several Antares copies on one page"}],"footer":{"enabled":true},"children":[["$","$L15",null,{"children":"Toast × Growl"}],["$","$L16",null,{"className":"mb-0"}],["$","div",null,{"className":"flex flex-row gap-2 items-center border-b pb-6","children":[["$","$L17",null,{"markdownUrl":"/docs/components/toast/experiments.mdx"}],["$","$L18",null,{"markdownUrl":"/docs/components/toast/experiments.mdx","githubUrl":"https://github.com/godaddy/antares/blob/main/packages/@godaddy/antares/components/toast/experiments/README.mdx"}]]}],["$","$L19",null,{"children":[null,"\n",["$","p",null,{"children":[["$","strong",null,{"children":"The react-intl bug."}]," Today one Growl on the page is elected \"leader\" and draws every team's messages.\nIf a message uses ",["$","code",null,{"children":"<FormattedMessage />"}],", it renders in the leader's React tree, which lacks the sending\nteam's ",["$","code",null,{"children":"IntlProvider"}],", so it shows up empty or broken. In every story, each message checks which provider\nit rendered under: ",["$","strong",null,{"children":"✅ en-US"}]," when it's the sender's, ",["$","strong",null,{"children":"❌ expected en-US, got es-MX"}]," when it isn't."]}],"\n",["$","blockquote",null,{"children":["\n",["$","p",null,{"children":["Growl here is ",["$","strong",null,{"children":"simulated"}],": a copy of Growl's election rules, with a simplified look and its own event\nname, so it never talks to a real Growl. Checked locally against the real Growl 2400 and 2500: they elect\nthe same leader as the simulator, and both run on React 19."]}],"\n"]}],"\n",["$","$L1a",null,{"as":"h2","id":"decision-a-who-owns-growl-messages","children":"Decision A: who owns Growl messages?"}],"\n",["$","div",null,{"className":"relative overflow-auto prose-no-margin my-6","tabIndex":0,"children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Story"}],["$","th",null,{"children":"Stacks"}],["$","th",null,{"children":"Look"}],["$","th",null,{"children":"Antares messages keep context"}],["$","th",null,{"children":"Couples Antares to Growl"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"A1 Coexist"}],["$","td",null,{"children":"Two, overlapping"}],["$","td",null,{"children":"Each its own"}],["$","td",null,{"children":"✅"}],["$","td",null,{"children":"No"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"A2 Avoid"}],["$","td",null,{"children":"Two, stacked"}],["$","td",null,{"children":"Each its own"}],["$","td",null,{"children":"✅"}],["$","td",null,{"children":"Barely (watches Growl's DOM)"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"A3 Forward"}],["$","td",null,{"children":"One (Growl's)"}],["$","td",null,{"children":"Growl's"}],["$","td",null,{"children":"❌ (rendered by the Growl leader)"}],["$","td",null,{"children":"Yes (speaks Growl's protocol)"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"A4 Lead"}],["$","td",null,{"children":"One (Antares')"}],["$","td",null,{"children":"Antares'"}],["$","td",null,{"children":"✅, but every Growl team's ❌"}],["$","td",null,{"children":"Yes, forever"}]]}]]}]]}]}],"\n",["$","p",null,{"children":"In A1–A3, Growl 2400 messages still show ❌: the 2500 leader draws them. That's today's bug, and only Growl\ncan fix it. A4 is the same bug with Antares as the leader."}],"\n",["$","$L1a",null,{"as":"h2","id":"decision-b-several-antares-copies-on-one-page","children":"Decision B: several Antares copies on one page"}],"\n",["$","div",null,{"className":"relative overflow-auto prose-no-margin my-6","tabIndex":0,"children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Story"}],["$","th",null,{"children":"What it shows"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"B1 Two Antares copies"}],["$","td",null,{"children":"Each copy renders its own toasts into one shared host. No leader, no version contract beyond the host."}]]}],"$L1b","$L1c"]}]]}]}],"\n","$L1d"]}]]}],["$L1e","$L1f"],"$L20"]}],"p":"$@21","v":null,"s":"$a"}}]]
+2:[["children",{"s":{"n":"slug","t":"oc","k":"components/toast/experiments","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@8","v":"$9","s":"$a"},"c":"$Qb"}]]
+1:[["children",{"s":"docs","h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L23",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L25",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$26",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Toast × Growl"}],["$","meta","1",{"property":"og:title","content":"Toast × Growl"}],["$","meta","2",{"property":"og:image","content":"http://localhost:3000/og/docs/components/toast/experiments/image.png"}],["$","meta","3",{"name":"twitter:card","content":"summary_large_image"}],["$","meta","4",{"name":"twitter:title","content":"Toast × Growl"}],["$","meta","5",{"name":"twitter:image","content":"http://localhost:3000/og/docs/components/toast/experiments/image.png"}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@27","v":null,"s":"$a"}},"a":"$@28","u":"$@29","b":"jY5dupjhV8xjP5KLx_79h"}
+2a:I[468006,["$4","$5"],"OutletBoundary"]
+1b:["$","tr",null,{"children":[["$","td",null,{"children":"B2 Growl API shim"}],["$","td",null,{"children":["Teams keep ",["$","code",null,{"children":"addGrowlMessage()"}]," calls, backed by Antares, to migrate gradually."]}]]}]
+1c:["$","tr",null,{"children":[["$","td",null,{"children":"B3 Shared Antares copy"}],["$","td",null,{"children":["Two micro front-ends share one copy, so both regions render one queue. Each toast shows once; unmount the first region and the second takes over. Toasts get the active region's context, so use your own ",["$","code",null,{"children":"ToastQueue"}]," if you need yours."]}]]}]
+1d:["$","p",null,{"children":[["$","strong",null,{"children":"Questions for you:"}]," Is A1/A2 (independent) enough, or do we need A3/A4? Is the B1 model right for\nmixing Antares versions?"]}]
+1e:["$","script","script-0",{"src":"/antares/pr-457-site/_next/static/chunks/0ts0tu0ngp9r_.js","async":true}]
+1f:["$","script","script-1",{"src":"/antares/pr-457-site/_next/static/chunks/3gho2qg5ni-bl.js","async":true}]
+20:["$","$L2a",null,{"children":["$","$26",null,{"name":"Next.MetadataOutlet","children":"$@2b"}]}]
+29:true
+a:300
+2b:null
+a:C
+28:0
+8:"$undefined"
+27:"$undefined"
+21:"$undefined"
