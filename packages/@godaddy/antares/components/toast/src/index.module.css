@@ -27,7 +27,7 @@
   --_toast-icon-color: currentColor;
   --_toast-icon-size: 1.5rem;
 
-  /* Title: UXCore's textTitle two steps down its type scale (`--ux-7s4p3v` is the scale ratio). */
+  /* Title: the legacy textTitle two steps down its type scale (`--ux-7s4p3v` is the scale ratio). */
   --_toast-title-font-family: var(--font-heading-family, var(--ux-p4wcd9, sans-serif));
   --_toast-title-font-size: var(
     --font-heading-size-sm,
