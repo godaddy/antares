@@ -58,7 +58,11 @@ export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(function Tooltip
       {...rest}
       className={composeClassName(className, styles.tooltip, typography)}
     >
-      {hideArrow ? null : <RACOverlayArrow aria-hidden="true" className={styles.arrow} />}
+      {hideArrow ? null : (
+        <RACOverlayArrow className={styles.arrow}>
+          <svg aria-hidden="true" className={styles.arrowShape} clipPath={'path("M0 0 H10 V1 L5 7 L0 1 Z")'} />
+        </RACOverlayArrow>
+      )}
       {children}
     </Flex>
   );
