@@ -1,7 +1,7 @@
 {
   "outputBudget": 2749312,
   "consumerBudgets": {
-    "entry:@godaddy/antares": 285568,
+    "entry:@godaddy/antares": 285696,
     "export:@godaddy/antares#Accordion": 3200,
     "export:@godaddy/antares#AccordionContext": 3200,
     "export:@godaddy/antares#Alert": 28160,
