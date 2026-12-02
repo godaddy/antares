@@ -30,10 +30,6 @@
     border-radius: calc(var(--inner-radius) + var(--controller-space-040));
   }
 
-  :where(&:dir(rtl)) {
-    --icon-direction: scaleX(-1);
-  }
-
   :where(.item) {
     position: relative;
     background: transparent;
@@ -63,22 +59,12 @@
   }
 
   :where(.content) {
-    background: transparent;
-    overflow-x: auto;
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-      display: none;
-    }
-  }
-
-  :where(.scrollButtons) {
+    width: max-content;
     background: transparent;
   }
 
   :where(.scrollBtn) {
     background: transparent;
-    transform: var(--icon-direction);
   }
 
   :where(.indicator) {

@@ -1,0 +1,54 @@
+.shell {
+  --_scroll-area-fade-width: var(--size-space-100, calc(var(--ux-1sbfig8, 0.25rem) * 5));
+  min-width: 0;
+}
+
+.viewport {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-padding-inline: var(--_scroll-area-fade-width);
+
+  & > :where(*) {
+    flex: none;
+  }
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  &:where([data-overflow-start], [data-overflow-end]) {
+    mask-image: linear-gradient(
+      var(--_scroll-area-fade-direction, to right),
+      transparent,
+      black var(--_scroll-area-fade-start, 0px),
+      black calc(100% - var(--_scroll-area-fade-end, 0px)),
+      transparent
+    );
+  }
+
+  &:where(:dir(rtl)) {
+    --_scroll-area-fade-direction: to left;
+  }
+
+  &:where([data-overflow-start]) {
+    --_scroll-area-fade-start: var(--_scroll-area-fade-width);
+  }
+
+  &:where([data-overflow-end]) {
+    --_scroll-area-fade-end: var(--_scroll-area-fade-width);
+  }
+
+  @media (forced-colors: active) {
+    mask-image: none;
+  }
+}
+
+.controls {
+  &:where(:dir(rtl)) :where(svg) {
+    transform: scaleX(-1);
+  }
+}

@@ -1,0 +1,34 @@
+---
+title: ScrollArea
+description: Internal horizontal scroll area with overflow edge fades and previous and next controls, shared by Tabs and SegmentedController.
+---
+
+import { ArgTypes, Meta } from '@storybook/addon-docs/blocks';
+import { Examples } from '@bento/storybook-addon-helpers/runtime';
+import * as Stories from './scroll-area.stories.tsx';
+
+<Meta of={Stories} name="Overview" />
+
+## Features
+
+- Fades each edge that has more content to reveal, and drops the fade when nothing overflows.
+- Shows previous and next controls only while the content is wider than the area.
+- By default the controls scroll 80% of the viewport. `onScrollPrevious` and `onScrollNext` replace that, as Tabs does to move one tab at a time.
+- Pads scrolling by the fade width so snapped and focused items land clear of the fade.
+- Follows the reading direction, and turns the fade off in forced-colors mode.
+
+## Examples
+
+<Examples of={Stories.Examples} />
+
+## Customization
+
+The viewport carries `data-overflow-start` and `data-overflow-end` while more content remains in that direction. Style the viewport, the controls group and both buttons through `viewportProps`, `controlsProps` and `buttonProps`.
+
+## Accessibility
+
+`labels` names the two controls. Use labels that describe the logical direction, such as "Previous tabs", rather than "left" or "right". Keyboard users reach overflowing content through the content's own focus order; the controls are a pointer and touch convenience.
+
+## Props
+
+<ArgTypes of={Stories.Props} />
