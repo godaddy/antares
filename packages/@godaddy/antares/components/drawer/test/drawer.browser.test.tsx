@@ -1,7 +1,7 @@
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { page, userEvent } from 'vitest/browser';
+import { cdp, page, userEvent } from 'vitest/browser';
 import { I18nProvider } from 'react-aria-components';
 import assume from 'assume';
 import { DefaultOpenExample } from '../examples/default-open.tsx';
@@ -453,6 +453,57 @@ describe('@godaddy/antares', function antares() {
 
           const panel = getByRole('dialog').element().parentElement!;
           expect(Math.round(panel.getBoundingClientRect().height)).toBe(innerHeight);
+        }
+      );
+    });
+
+    describe('safe areas', function safeAreas() {
+      const insets = { top: 44, right: 30, bottom: 34, left: 20 };
+      const facing = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
+
+      it.each(['top', 'bottom', 'left', 'right'] as const)(
+        'pads the safe areas a %s drawer touches and keeps its controls inside them',
+        async function clear(placement) {
+          const session = cdp() as unknown as { send: (method: string, params?: unknown) => Promise<unknown> };
+          await session.send('Emulation.setSafeAreaInsetsOverride', { insets });
+          try {
+            const { getByRole } = await render(<IntrinsicSizingExample placement={placement} />);
+            await getByRole('button', { name: 'Open drawer' }).click();
+            await waitForEntered();
+            const panel = getByRole('dialog').element().parentElement!;
+            await expect
+              .poll(
+                function rested() {
+                  const box = panel.getBoundingClientRect();
+                  return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+                },
+                { timeout: ENTER_TIMEOUT }
+              )
+              .toBe(true);
+
+            const style = getComputedStyle(panel);
+            for (const edge of ['top', 'right', 'bottom', 'left'] as const) {
+              const expected = edge === facing[placement] ? 0 : insets[edge];
+              expect(style.getPropertyValue(`padding-${edge}`)).toBe(`${expected}px`);
+            }
+            for (const control of [
+              getByRole('heading', { name: 'Intrinsic sizing' }),
+              getByRole('button', { name: 'Close' })
+            ]) {
+              const box = control.element().getBoundingClientRect();
+              expect(box.top).toBeGreaterThanOrEqual(insets.top);
+              expect(box.left).toBeGreaterThanOrEqual(insets.left);
+              expect(box.right).toBeLessThanOrEqual(innerWidth - insets.right);
+              expect(box.bottom).toBeLessThanOrEqual(innerHeight - insets.bottom);
+            }
+            if (placement === 'top' || placement === 'bottom') {
+              const box = panel.getBoundingClientRect();
+              const gap = placement === 'top' ? innerHeight - box.bottom : box.top;
+              expect(Math.round(gap)).toBe(80 + insets[facing[placement]]);
+            }
+          } finally {
+            await session.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
+          }
         }
       );
     });

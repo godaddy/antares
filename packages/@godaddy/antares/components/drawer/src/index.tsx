@@ -42,7 +42,7 @@ export interface DrawerProps extends Omit<RACDialogProps, 'children'>, Pick<RACS
 
   /**
    * Max size along the constrained axis, bounded by the viewport. Supports CSS sizing keywords.
-   * @default 'min(80vw, 25rem)' for left/right, 'calc(100dvh - 5rem)' for top,
+   * @default 'min(80vw, 25rem)' for left/right, 'calc(100dvh - 5rem - env(safe-area-inset-bottom))' for top,
    * 'calc(100dvh - 5rem - env(safe-area-inset-top))' for bottom
    */
   maxSize?: number | string;
@@ -122,13 +122,16 @@ export const Drawer = forwardRef<HTMLElement, DrawerProps>(function Drawer(props
           } as CSSProperties;
         })}
       >
-        {placement === 'bottom' && !preventDismissal ? <div aria-hidden="true" className={styles.handle} /> : null}
         <SheetRecovery panelRef={panelRef} preventDismissal={preventDismissal} />
         <OverlayDialog
           {...dialogProps}
           as={RACSheetContent}
           ref={ref}
-          className={composeClassName(className, styles.dialog)}
+          className={composeClassName(
+            className,
+            styles.dialog,
+            placement === 'bottom' && !preventDismissal && styles.handle
+          )}
           style={style}
         >
           {children}

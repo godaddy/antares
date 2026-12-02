@@ -34,18 +34,22 @@ A drawer with `placement="bottom"` behaves as a bottom sheet.
 - **Handle**: a handle at the top shows that the sheet can be swiped down. It is decorative, hidden
   from assistive technology, and never focused. It is left out when `preventDismissal` is set,
   since swiping does not close the sheet then.
-- **Height**: the sheet grows with its content until it is `5rem` from the top of the viewport, so
-  the page header stays visible and there is room to tap outside. Past that, the `Content` region
-  scrolls while the title stays pinned. The limit follows the viewport as it resizes. Pass
-  `maxSize` to set a different limit.
-- **Safe areas**: the height limit starts below `env(safe-area-inset-top)`, and the sheet pads
-  `env(safe-area-inset-bottom)` so its content clears the home indicator. Browsers report these
-  insets only when the page opts in with `<meta name="viewport" content="..., viewport-fit=cover">`.
+- **Height**: the sheet grows with its content until it is `5rem` below the top of the viewport and
+  any top safe area, so the page header stays visible and there is room to tap outside. Past that,
+  the `Content` region scrolls while the title stays pinned. The limit follows the viewport as it
+  resizes. Pass `maxSize` to set a different limit.
 - **Closing**: the close button, `Escape`, a tap above the sheet, and a swipe down all close it,
   and focus returns to the trigger. Always compose a `CloseButton`, so the sheet can be closed
   without a gesture.
 - **Width**: the sheet spans the full width of the viewport. Bottom sheets are meant for small
   touch screens; on wider screens, prefer a `Modal` or a side drawer.
+
+## Safe areas
+
+A drawer pads the safe-area insets of every screen edge it touches, so notches, rounded screen
+corners, and the home indicator don't cover its content. A top drawer's `5rem` gap sits above the
+bottom safe area. Browsers report these insets only when the page opts in with
+`<meta name="viewport" content="..., viewport-fit=cover">`.
 
 ## Accessibility
 

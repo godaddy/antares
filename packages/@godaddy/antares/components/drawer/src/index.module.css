@@ -12,12 +12,17 @@
 
 .drawer {
   --_drawer-radius: var(--size-radius-2xl, 16px);
+  --_drawer-gap: 5rem;
   --_drawer-handle-color: color-mix(in oklch, currentColor 30%, transparent);
   --_drawer-handle-offset: var(--size-space-020, calc(var(--ux-1sbfig8, 0.25rem) * 2));
   --_drawer-handle-size: 0.25rem;
-  --_drawer-inset-end: 0px;
+  --_drawer-inset-top: env(safe-area-inset-top, 0px);
+  --_drawer-inset-right: env(safe-area-inset-right, 0px);
+  --_drawer-inset-bottom: env(safe-area-inset-bottom, 0px);
+  --_drawer-inset-left: env(safe-area-inset-left, 0px);
 
   box-sizing: border-box;
+  padding: var(--_drawer-inset-top) var(--_drawer-inset-right) var(--_drawer-inset-bottom) var(--_drawer-inset-left);
   outline: none;
   overflow: clip;
   transform: perspective(1000px);
@@ -32,53 +37,70 @@
 
 .drawer:where([data-position="top"], [data-position="bottom"]) {
   inline-size: 100%;
-  max-block-size: var(--_max-size, calc(100dvh - 5rem));
+  max-block-size: var(--_max-size, calc(100dvh - var(--_drawer-gap) - var(--_drawer-gap-inset)));
   min-block-size: var(--_min-size, 0px);
 }
 
 .drawer:where([data-position="bottom"]) {
-  --_drawer-inset-end: env(safe-area-inset-bottom, 0px);
+  --_drawer-gap-inset: env(safe-area-inset-top, 0px);
+  --_drawer-inset-top: 0px;
 
-  max-block-size: var(--_max-size, calc(100dvh - 5rem - env(safe-area-inset-top, 0px)));
-  padding-block-end: var(--_drawer-inset-end);
   border-radius: var(--_drawer-radius) var(--_drawer-radius) 0 0;
   transform-origin: center -150px;
 }
 
 .drawer:where([data-position="top"]) {
+  --_drawer-gap-inset: env(safe-area-inset-bottom, 0px);
+  --_drawer-inset-bottom: 0px;
+
   border-radius: 0 0 var(--_drawer-radius) var(--_drawer-radius);
   transform-origin: center calc(100% + 150px);
 }
 
 .drawer:where([data-position="left"]) {
+  --_drawer-inset-right: 0px;
+
   transform-origin: calc(100% + 150px) center;
 }
 
 .drawer:where([data-position="right"]) {
+  --_drawer-inset-left: 0px;
+
   transform-origin: -150px center;
 }
 
-.handle {
-  flex: none;
-  align-self: center;
-  inline-size: 2.5rem;
-  block-size: var(--_drawer-handle-size);
-  margin-block-start: var(--_drawer-handle-offset);
-  border-radius: 9999px;
-  background: var(--_drawer-handle-color);
-}
-
 .dialog {
+  box-sizing: border-box;
   flex: 1 1 auto;
   min-block-size: 0;
-  max-inline-size: calc(100dvw - 2px);
-  max-block-size: calc(100dvh - 2px - var(--_drawer-inset-end) - var(--_drawer-handle-space, 0px));
+  max-inline-size: calc(100dvw - 2px - var(--_drawer-inset-left) - var(--_drawer-inset-right));
+  max-block-size: calc(100dvh - 2px - var(--_drawer-inset-top) - var(--_drawer-inset-bottom));
   outline: none;
   overflow: hidden;
 }
 
-.handle ~ :where(.dialog) {
-  --_drawer-handle-space: calc(var(--_drawer-handle-size) + var(--_drawer-handle-offset));
+.handle {
+  position: relative;
+  padding-block-start: calc(var(--_drawer-handle-offset) + var(--_drawer-handle-size));
+}
+
+.handle::before {
+  content: "";
+  position: absolute;
+  inset-block-start: var(--_drawer-handle-offset);
+  inset-inline: 0;
+  inline-size: 2.5rem;
+  block-size: var(--_drawer-handle-size);
+  margin-inline: auto;
+  border-radius: 9999px;
+  background: var(--_drawer-handle-color);
+}
+
+@media (forced-colors: active) {
+  .handle::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }
 
 @keyframes drawer-backdrop {

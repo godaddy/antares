@@ -39,11 +39,10 @@ async function waitForRest() {
   await expect.poll(() => Math.round(getPanel().getBoundingClientRect().bottom)).toBe(innerHeight);
 }
 
-/** Any visible panel child besides the dialog; React Aria's dismiss buttons are visually hidden. */
-function getHandle(panel: HTMLElement) {
-  return Array.from(panel.children).find(function isHandle(child) {
-    return child.getAttribute('role') !== 'dialog' && child.getBoundingClientRect().width > 1;
-  }) as HTMLElement | undefined;
+/** The handle's computed style, or `undefined` when the dialog draws none. */
+function getHandle() {
+  const style = getComputedStyle(page.getByRole('dialog').element(), '::before');
+  return style.content === 'none' ? undefined : style;
 }
 
 async function openTallSheet() {
@@ -62,22 +61,38 @@ describe('@godaddy/antares', function antares() {
       await getByRole('button', { name: 'Open drawer' }).click();
       await waitForEntered();
 
-      const panel = getPanel();
-      const handle = getHandle(panel);
+      const handle = getHandle();
       assume(handle).is.not.equal(undefined);
-      assume(handle?.getAttribute('aria-hidden')).equals('true');
-      assume(handle?.tabIndex).equals(-1);
+      expect(handle!.width).toBe('40px');
+      expect(handle!.height).toBe('4px');
+      expect(handle!.top).toBe('8px');
+      expect(
+        Math.abs(Number.parseFloat(handle!.marginLeft) - Number.parseFloat(handle!.marginRight))
+      ).toBeLessThanOrEqual(1);
+      expect(handle!.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
 
-      const box = handle!.getBoundingClientRect();
-      const panelBox = panel.getBoundingClientRect();
-      expect(box.width).toBe(40);
-      expect(box.height).toBe(4);
-      expect(Math.abs(box.left + box.width / 2 - (panelBox.left + panelBox.width / 2))).toBeLessThanOrEqual(1);
-      expect(box.top - panelBox.top).toBeGreaterThan(0);
-      expect(getComputedStyle(handle!).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
-
+      // React Aria animates and closes the sheet by tracking the dialog, so the handle must sit inside it.
+      const box = page.getByRole('dialog').element().getBoundingClientRect();
+      expect(box.top - getPanel().getBoundingClientRect().top).toBeLessThanOrEqual(1);
       const title = getByRole('heading', { name: 'Drawer title' }).element().getBoundingClientRect();
-      expect(box.bottom).toBeLessThanOrEqual(title.top);
+      expect(title.top - box.top).toBeGreaterThanOrEqual(12);
+    });
+
+    it('keeps the handle opaque in forced colors', async function forcedColors() {
+      const session = cdp() as unknown as Session;
+      await session.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+      try {
+        const { getByRole } = await render(<PlaygroundExample placement="bottom" />);
+        await getByRole('button', { name: 'Open drawer' }).click();
+        await waitForEntered();
+
+        expect(matchMedia('(forced-colors: active)').matches).toBe(true);
+        const background = getHandle()!.backgroundColor;
+        expect(background).toMatch(/^rgb\(/);
+        expect(background).not.toBe(getComputedStyle(getPanel()).backgroundColor);
+      } finally {
+        await session.send('Emulation.setEmulatedMedia', { features: [] });
+      }
     });
 
     it.each(['left', 'right', 'top'] as const)('renders no handle on a %s drawer', async function noHandle(placement) {
@@ -85,7 +100,7 @@ describe('@godaddy/antares', function antares() {
       await getByRole('button', { name: 'Open drawer' }).click();
       await waitForEntered();
 
-      assume(getHandle(getPanel())).equals(undefined);
+      assume(getHandle()).equals(undefined);
     });
 
     it('renders no handle when preventDismissal is set', async function noHandlePrevented() {
@@ -93,7 +108,7 @@ describe('@godaddy/antares', function antares() {
       await getByRole('button', { name: 'Open drawer' }).click();
       await waitForEntered();
 
-      assume(getHandle(getPanel())).equals(undefined);
+      assume(getHandle()).equals(undefined);
     });
 
     it.each([
@@ -194,7 +209,7 @@ describe('@godaddy/antares', function antares() {
           await waitForEntered();
           await waitForRest();
 
-          assume(getHandle(getPanel())).is.not.equal(undefined);
+          assume(getHandle()).is.not.equal(undefined);
           expect(getPanel().offsetHeight).toBe(667);
         });
       } finally {
