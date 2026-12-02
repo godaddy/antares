@@ -46,7 +46,8 @@ Below `40rem`, calendars open in a bottom drawer with continuous month scrolling
 controls to jump directly. Resizing changes the presentation on the next opening.
 
 - `overlay="popover"` always uses the desktop presentation.
-- `drawerProps` customizes the drawer, which defaults to `85dvh`; `popoverProps` customizes the popover.
+- `drawerProps` customizes the drawer, which uses the bottom `Drawer` height limit by default;
+  `popoverProps` customizes the popover.
 - `pageCount` sets months per popover page: one for single dates and two for ranges by default.
 - `commitBehavior` on `DateRangePickerCalendar` applies to both presentations.
 - `shouldCloseOnSelect={false}` on the picker keeps the calendar open after selection.

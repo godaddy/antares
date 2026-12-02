@@ -42,7 +42,8 @@ export interface DrawerProps extends Omit<RACDialogProps, 'children'>, Pick<RACS
 
   /**
    * Max size along the constrained axis, bounded by the viewport. Supports CSS sizing keywords.
-   * @default 'min(80vw, 25rem)' for left/right, 'calc(100dvh - 5rem)' for top/bottom
+   * @default 'min(80vw, 25rem)' for left/right, 'calc(100dvh - 5rem)' for top,
+   * 'calc(100dvh - 5rem - env(safe-area-inset-top))' for bottom
    */
   maxSize?: number | string;
 
@@ -64,7 +65,8 @@ export interface DrawerProps extends Omit<RACDialogProps, 'children'>, Pick<RACS
 
 /**
  * An overlay panel that slides in from a screen edge, built on React Aria's `Sheet`. It can be
- * swiped closed, and a drawer opened from inside another one stacks on top of it.
+ * swiped closed, and a drawer opened from inside another one stacks on top of it. A bottom drawer
+ * shows a decorative handle unless `preventDismissal` is set.
  *
  * @param props - {@link DrawerProps}
  */
@@ -120,6 +122,7 @@ export const Drawer = forwardRef<HTMLElement, DrawerProps>(function Drawer(props
           } as CSSProperties;
         })}
       >
+        {placement === 'bottom' && !preventDismissal ? <div aria-hidden="true" className={styles.handle} /> : null}
         <SheetRecovery panelRef={panelRef} preventDismissal={preventDismissal} />
         <OverlayDialog
           {...dialogProps}

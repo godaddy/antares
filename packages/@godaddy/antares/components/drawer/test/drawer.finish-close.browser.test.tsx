@@ -122,6 +122,42 @@ describe('@godaddy/antares', function antares() {
       await expect.element(dialog).not.toBeInTheDocument();
     });
 
+    it('keeps a preventDismissal drawer open when it is swiped away while entering', async function preventedEntering() {
+      const { getByRole } = await render(<PreventDismissalExample />);
+      // Swipe mid-slide, however slow the machine is. The drawer counts as shown only after it handles a
+      // scroll that reveals it, and this capturing listener runs first, so swipe on the next one.
+      const swiped = new Promise<void>(function swipeWhileEntering(resolve) {
+        let hasShown = false;
+        document.addEventListener(
+          'scroll',
+          function onScroll(event) {
+            const scroller = event.target;
+            if (!(scroller instanceof HTMLElement) || !scroller.hasAttribute('data-sheet-scroll')) return;
+            const panel = scroller.querySelector('[data-sheet-content]')?.parentElement;
+            if (!panel) return;
+            const box = panel.getBoundingClientRect();
+            if (box.left >= innerWidth || box.right <= innerWidth || !panel.closest('[data-entering]')) return;
+            if (!hasShown) {
+              hasShown = true;
+              return;
+            }
+            document.removeEventListener('scroll', onScroll, true);
+            scroller.scrollTo({ left: 0 });
+            resolve();
+          },
+          true
+        );
+      });
+
+      await getByRole('button', { name: 'Open' }).click();
+      const dialog = getByRole('dialog', { name: 'Unsaved changes' });
+      await swiped;
+      await new Promise(function settle(resolve) {
+        setTimeout(resolve, 600);
+      });
+      await expect.element(dialog).toBeInTheDocument();
+    });
+
     it('preserves preventDismissal when observer reports are withheld', async function preventedExit() {
       const { getByRole } = await render(<PreventDismissalExample />);
 

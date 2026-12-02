@@ -31,3 +31,5 @@ exports[`@godaddy/antares > #Drawer > renders PlaygroundExample with string minS
 exports[`@godaddy/antares > #Drawer > renders PreventDismissalExample 1`] = `"<button class="button primary" data-rac="" type="button" tabindex="0" data-react-aria-pressable="true" id="react-aria-_R_1_">Open</button>"`;
 
 exports[`@godaddy/antares > #Drawer > renders ScrollableExample 1`] = `"<button class="button primary" data-rac="" type="button" tabindex="0" aria-expanded="false" id="react-aria-_R_0H1_" data-react-aria-pressable="true">Open drawer</button>"`;
+
+exports[`@godaddy/antares > #Drawer > renders TallBottomSheetExample 1`] = `"<button class="button primary" data-rac="" type="button" tabindex="0" aria-expanded="false" id="react-aria-_R_0H1_" data-react-aria-pressable="true">Open tall bottom sheet</button>"`;

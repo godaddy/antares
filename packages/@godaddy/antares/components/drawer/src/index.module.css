@@ -11,7 +11,11 @@
 }
 
 .drawer {
-  --_drawer-radius: var(--size-radius-md, 3px);
+  --_drawer-radius: var(--size-radius-2xl, 16px);
+  --_drawer-handle-color: color-mix(in oklch, currentColor 30%, transparent);
+  --_drawer-handle-offset: var(--size-space-020, calc(var(--ux-1sbfig8, 0.25rem) * 2));
+  --_drawer-handle-size: 0.25rem;
+  --_drawer-inset-end: 0px;
 
   outline: none;
   overflow: clip;
@@ -32,6 +36,10 @@
 }
 
 .drawer:where([data-position="bottom"]) {
+  --_drawer-inset-end: env(safe-area-inset-bottom, 0px);
+
+  max-block-size: var(--_max-size, calc(100dvh - 5rem - env(safe-area-inset-top, 0px)));
+  padding-block-end: var(--_drawer-inset-end);
   border-radius: var(--_drawer-radius) var(--_drawer-radius) 0 0;
   transform-origin: center -150px;
 }
@@ -49,13 +57,27 @@
   transform-origin: -150px center;
 }
 
+.handle {
+  flex: none;
+  align-self: center;
+  inline-size: 2.5rem;
+  block-size: var(--_drawer-handle-size);
+  margin-block-start: var(--_drawer-handle-offset);
+  border-radius: 9999px;
+  background: var(--_drawer-handle-color);
+}
+
 .dialog {
   flex: 1 1 auto;
   min-block-size: 0;
   max-inline-size: calc(100dvw - 2px);
-  max-block-size: calc(100dvh - 2px);
+  max-block-size: calc(100dvh - 2px - var(--_drawer-inset-end) - var(--_drawer-handle-space, 0px));
   outline: none;
   overflow: hidden;
+}
+
+.handle ~ :where(.dialog) {
+  --_drawer-handle-space: calc(var(--_drawer-handle-size) + var(--_drawer-handle-offset));
 }
 
 @keyframes drawer-backdrop {

@@ -1,7 +1,11 @@
+import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page, userEvent } from 'vitest/browser';
+import { I18nProvider } from 'react-aria-components';
 import assume from 'assume';
+import { DefaultOpenExample } from '../examples/default-open.tsx';
+import { PlacementsExample } from '../examples/placements.tsx';
 import { DefaultExample } from '../examples/default.tsx';
 import { BottomSheetExample } from '../examples/bottom-sheet.tsx';
 import { PlaygroundExample } from '../examples/drawer-playground.tsx';
@@ -317,7 +321,8 @@ describe('@godaddy/antares', function antares() {
     });
 
     it('routes className and each layer bag to its own element', async function layerProps() {
-      const { getByRole } = await render(<LayerPropsExample />);
+      const dialogRef = createRef<HTMLElement>();
+      const { getByRole } = await render(<LayerPropsExample dialogRef={dialogRef} />);
 
       await getByRole('button', { name: 'Open drawer' }).click();
       await vi.waitFor(async function open() {
@@ -325,16 +330,121 @@ describe('@godaddy/antares', function antares() {
       });
       await waitForEntered();
 
-      const dialog = document.querySelector('.custom-dialog');
-      const container = document.querySelector('.custom-container');
-      const overlay = document.querySelector('.custom-overlay');
+      const dialog = document.querySelector('.custom-dialog') as HTMLElement;
+      const container = document.querySelector('.custom-container') as HTMLElement;
+      const overlay = document.querySelector('.custom-overlay') as HTMLElement;
 
       assume(dialog?.getAttribute('role')).equals('dialog');
+      assume(dialogRef.current).equals(dialog);
       assume(container?.contains(dialog as Node)).is.true();
       assume(overlay?.contains(container as Node)).is.false();
 
-      assume((container as HTMLElement).className.split(' ').length).is.above(1);
-      assume((overlay as HTMLElement).className.split(' ').length).is.above(1);
+      assume(container.className.split(' ').length).is.above(1);
+      assume(overlay.className.split(' ').length).is.above(1);
+
+      assume(container.lang).equals('fr');
+      assume(getComputedStyle(container).outlineOffset).equals('7px');
+      assume(getComputedStyle(container).maxInlineSize).equals('300px');
+      assume(getComputedStyle(dialog).outlineOffset).equals('5px');
+      assume(getComputedStyle(overlay).backgroundColor).equals('rgb(1, 2, 3)');
+    });
+
+    it('opens uncontrolled with defaultOpen', async function defaultOpen() {
+      const { getByRole } = await render(<DefaultOpenExample />);
+
+      await waitForEntered('Welcome');
+      await getByRole('button', { name: 'Close' }).click();
+      await expect.element(getByRole('dialog', { name: 'Welcome' })).not.toBeInTheDocument();
+    });
+
+    it('dims the page behind the root drawer only', async function backdrop() {
+      const { getByRole } = await render(<NestedExample />);
+
+      await getByRole('button', { name: 'Open settings' }).click();
+      await waitForEntered('Settings');
+      await getByRole('button', { name: 'Account' }).click();
+      await waitForEntered('Account');
+
+      function backdropOf(name: string) {
+        const dialog = getByRole('dialog', { name, includeHidden: true }).element();
+        return dialog.closest('[data-sheet-scroll]')!.parentElement!.querySelector(':scope > [data-stack-index]')!;
+      }
+      expect(getComputedStyle(backdropOf('Settings')).backgroundColor).toBe('rgba(0, 0, 0, 0.6)');
+      expect(getComputedStyle(backdropOf('Account')).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    });
+
+    it('keeps a left drawer on the left in a right-to-left locale', async function rtl() {
+      const { getByRole } = await render(
+        <I18nProvider locale="ar-EG">
+          <PlacementsExample />
+        </I18nProvider>
+      );
+
+      await getByRole('button', { name: 'Open left' }).click();
+      await waitForEntered('left drawer');
+
+      const panel = getByRole('dialog', { name: 'left drawer' }).element().parentElement!;
+      assume(panel.getAttribute('dir')).equals('rtl');
+      await expect.poll(() => Math.round(panel.getBoundingClientRect().left)).toBe(0);
+    });
+
+    describe('default sizing', function defaultSizing() {
+      async function openIntrinsic(placement: 'left' | 'right' | 'top', width: number, height: number) {
+        await page.viewport(width, height);
+        const { getByRole } = await render(<IntrinsicSizingExample placement={placement} />);
+        await getByRole('button', { name: 'Open drawer' }).click();
+        await waitForEntered();
+        const panel = getByRole('dialog').element().parentElement!;
+        await expect
+          .poll(function rested() {
+            const box = panel.getBoundingClientRect();
+            return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+          })
+          .toBe(true);
+        return panel.getBoundingClientRect();
+      }
+
+      it.each([
+        [800, 600],
+        [375, 667]
+      ])('stops a tall top drawer 5rem from the bottom at %sx%s', async function topGap(width, height) {
+        const viewport = { width: innerWidth, height: innerHeight };
+        try {
+          const box = await openIntrinsic('top', width, height);
+          expect(Math.round(box.top)).toBe(0);
+          expect(Math.round(box.bottom)).toBe(height - 80);
+          expect(Math.round(box.width)).toBe(width);
+        } finally {
+          await page.viewport(viewport.width, viewport.height);
+        }
+      });
+
+      it.each([
+        ['left', 800, 400],
+        ['right', 800, 400],
+        ['right', 375, 300]
+      ] as const)('limits a wide %s drawer at %spx to %spx', async function sideWidth(placement, width, expected) {
+        const viewport = { width: innerWidth, height: innerHeight };
+        try {
+          const box = await openIntrinsic(placement, width, 600);
+          expect(Math.round(box.width)).toBe(expected);
+          expect(Math.round(box.height)).toBe(600);
+        } finally {
+          await page.viewport(viewport.width, viewport.height);
+        }
+      });
+
+      it.each(['left', 'right'] as const)(
+        'spans the full height with short content on the %s',
+        async function short(p) {
+          const { getByRole } = await render(<PlaygroundExample placement={p} />);
+          await getByRole('button', { name: 'Open drawer' }).click();
+          await waitForEntered();
+
+          const panel = getByRole('dialog').element().parentElement!;
+          expect(Math.round(panel.getBoundingClientRect().height)).toBe(innerHeight);
+        }
+      );
     });
   });
 });

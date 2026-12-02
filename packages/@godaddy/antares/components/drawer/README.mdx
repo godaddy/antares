@@ -25,6 +25,28 @@ npm install --save @godaddy/antares
 
 <Examples of={Stories.Examples} />
 
+## Bottom sheet
+
+A drawer with `placement="bottom"` behaves as a bottom sheet.
+
+- **Corners**: the top corners are rounded. A top drawer rounds its bottom corners; left and right
+  drawers stay square against the full height of the viewport.
+- **Handle**: a handle at the top shows that the sheet can be swiped down. It is decorative, hidden
+  from assistive technology, and never focused. It is left out when `preventDismissal` is set,
+  since swiping does not close the sheet then.
+- **Height**: the sheet grows with its content until it is `5rem` from the top of the viewport, so
+  the page header stays visible and there is room to tap outside. Past that, the `Content` region
+  scrolls while the title stays pinned. The limit follows the viewport as it resizes. Pass
+  `maxSize` to set a different limit.
+- **Safe areas**: the height limit starts below `env(safe-area-inset-top)`, and the sheet pads
+  `env(safe-area-inset-bottom)` so its content clears the home indicator. Browsers report these
+  insets only when the page opts in with `<meta name="viewport" content="..., viewport-fit=cover">`.
+- **Closing**: the close button, `Escape`, a tap above the sheet, and a swipe down all close it,
+  and focus returns to the trigger. Always compose a `CloseButton`, so the sheet can be closed
+  without a gesture.
+- **Width**: the sheet spans the full width of the viewport. Bottom sheets are meant for small
+  touch screens; on wider screens, prefer a `Modal` or a side drawer.
+
 ## Accessibility
 
 ### Keyboard
@@ -42,8 +64,9 @@ npm install --save @godaddy/antares
 ## Best Practices
 
 - Provide a `Heading slot="title"` or an `aria-label` so the dialog has an accessible name.
-- A drawer closes by swipe, Escape, or backdrop press. Use `preventDismissal` only when closing
-  needs an explicit action, and compose a `CloseButton` so there is one.
+- A drawer closes by swipe, Escape, or backdrop press. Compose a `CloseButton` as well, so it can
+  be closed without a gesture, and use `preventDismissal` only when closing needs that explicit
+  action.
 - Nest drawers to go deeper into a flow, not to show unrelated content side by side.
 
 ## Props

@@ -1,20 +1,13 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-react';
-import assume from 'assume';
-import { preloadTestIcons, resetHover } from '#test/utils/test-helpers.tsx';
+import { preloadTestIcons, resetHover, waitForSettled } from '#test/utils/test-helpers.tsx';
 import { PlacementsExample } from '../examples/placements.tsx';
 import { BottomSheetExample } from '../examples/bottom-sheet.tsx';
+import { TallBottomSheetExample } from '../examples/tall-bottom-sheet.tsx';
 import { NestedExample } from '../examples/nested.tsx';
 import { NestedPopoverExample } from '../examples/nested-popover.tsx';
 
 const PLACEMENTS = ['left', 'right', 'top', 'bottom'] as const;
-
-// Open the drawer, wait past the scroll-driven slide, then screenshot.
-async function settle() {
-  await new Promise(function wait(r) {
-    setTimeout(r, 800);
-  });
-}
 
 // Include the viewport so the screenshot shows which edge the drawer slid from.
 function getOverlay(): HTMLElement {
@@ -27,6 +20,7 @@ describe('@godaddy/antares', function antares() {
   beforeAll(preloadTestIcons);
   beforeEach(resetHover);
 
+  // Sheet moves focus into the drawer only once it has slid in.
   describe('#Drawer', function drawerTests() {
     it('renders nested drawers with both layers open', async function nestedDrawers() {
       const { getByRole } = await render(<NestedExample />);
@@ -35,7 +29,7 @@ describe('@godaddy/antares', function antares() {
       await expect.element(getByRole('dialog', { name: 'Settings' })).toHaveFocus();
       await getByRole('button', { name: 'Account' }).click();
       await expect.element(getByRole('dialog', { name: 'Account' })).toHaveFocus();
-      await settle();
+      await waitForSettled();
 
       await expect(document.body).toMatchScreenshot('nested-drawers');
     });
@@ -47,7 +41,7 @@ describe('@godaddy/antares', function antares() {
       await expect.element(getByRole('dialog', { name: 'Nested popover' })).toHaveFocus();
       await getByRole('button', { name: 'Open popover' }).click();
       await expect.element(getByRole('dialog', { name: 'Popover' })).toBeVisible();
-      await settle();
+      await waitForSettled();
 
       await expect(document.body).toMatchScreenshot('nested-popover');
     });
@@ -56,10 +50,8 @@ describe('@godaddy/antares', function antares() {
       const { getByRole } = await render(<PlacementsExample />);
 
       await getByRole('button', { name: `Open ${p}` }).click();
-      await vi.waitFor(async function open() {
-        assume(getByRole('dialog').query()).is.not.equal(null);
-      });
-      await settle();
+      await expect.element(getByRole('dialog')).toHaveFocus();
+      await waitForSettled();
 
       await expect(getOverlay()).toMatchScreenshot(`placement-${p}`);
     });
@@ -68,12 +60,20 @@ describe('@godaddy/antares', function antares() {
       const { getByRole } = await render(<BottomSheetExample />);
 
       await getByRole('button', { name: 'Open bottom sheet' }).click();
-      await vi.waitFor(async function open() {
-        assume(getByRole('dialog').query()).is.not.equal(null);
-      });
-      await settle();
+      await expect.element(getByRole('dialog')).toHaveFocus();
+      await waitForSettled();
 
       await expect(getOverlay()).toMatchScreenshot('bottom-sheet');
+    });
+
+    it('renders a tall bottom sheet at its height limit', async function tallBottomSheet() {
+      const { getByRole } = await render(<TallBottomSheetExample />);
+
+      await getByRole('button', { name: 'Open tall bottom sheet' }).click();
+      await expect.element(getByRole('dialog')).toHaveFocus();
+      await waitForSettled();
+
+      await expect(getOverlay()).toMatchScreenshot('tall-bottom-sheet');
     });
   });
 });

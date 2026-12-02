@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { resetHover } from '#test/utils/test-helpers.tsx';
+import { resetHover, waitForSettled } from '#test/utils/test-helpers.tsx';
 import { DefaultExample } from '../examples/default.tsx';
 
 describe('@godaddy/antares', function antares() {
@@ -21,9 +21,7 @@ describe('@godaddy/antares', function antares() {
           await expect.element(getByRole('tooltip')).toBeVisible();
         });
 
-        await new Promise(function settleTransition(resolve) {
-          setTimeout(resolve, 200);
-        });
+        await waitForSettled();
 
         // The arrow extends beyond the tooltip's bounds, so capture the page to include both.
         await expect(document.body).toMatchScreenshot('open');

@@ -164,6 +164,17 @@ describe('@godaddy/antares', function packageTests() {
       expect(screen.getByRole('grid').all()).toHaveLength(1);
     });
 
+    it('grows the drawer up to the bottom drawer height limit', async function heightLimit() {
+      await page.viewport(320, 768);
+      const screen = await render(<MobileExample />);
+      await screen.getByRole('button', { name: /Calendar Event dates/ }).click();
+      await settle(screen.getByRole('dialog').element());
+
+      const box = document.querySelector(drawer)!.getBoundingClientRect();
+      expect(Math.round(box.top)).toBe(80);
+      expect(Math.round(box.bottom)).toBe(768);
+    });
+
     it('supports the popover opt-out on a small viewport', async function popover() {
       await page.viewport(320, 768);
       const screen = await render(<MobileExample overlay="popover" />);

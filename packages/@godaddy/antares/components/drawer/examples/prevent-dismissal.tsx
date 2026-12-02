@@ -5,7 +5,7 @@ import { Button, CloseButton, Content, Drawer, Heading } from '@godaddy/antares'
  * Use `preventDismissal` when the drawer must close through an explicit action. Swiping, the
  * Escape key, and pressing the backdrop no longer close it, so compose a `CloseButton`.
  * @title Prevent Dismissal
- * @order 5
+ * @order 6
  */
 export function PreventDismissalExample() {
   const [open, setOpen] = useState(false);
