@@ -460,50 +460,79 @@ describe('@godaddy/antares', function antares() {
     describe('safe areas', function safeAreas() {
       const insets = { top: 44, right: 30, bottom: 34, left: 20 };
       const facing = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
+      type Placement = keyof typeof facing;
+
+      async function withInsets(run: () => Promise<void>) {
+        const session = cdp() as unknown as { send: (method: string, params?: unknown) => Promise<unknown> };
+        await session.send('Emulation.setSafeAreaInsetsOverride', { insets });
+        try {
+          await run();
+        } finally {
+          await session.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
+        }
+      }
+
+      async function openAtRest(placement: Placement, minSize?: string) {
+        const { getByRole } = await render(<IntrinsicSizingExample placement={placement} minSize={minSize} />);
+        await getByRole('button', { name: 'Open drawer' }).click();
+        await waitForEntered();
+        const panel = getByRole('dialog').element().parentElement!;
+        await expect
+          .poll(
+            function rested() {
+              const box = panel.getBoundingClientRect();
+              return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+            },
+            { timeout: ENTER_TIMEOUT }
+          )
+          .toBe(true);
+
+        for (const control of [
+          getByRole('heading', { name: 'Intrinsic sizing' }),
+          getByRole('button', { name: 'Close' })
+        ]) {
+          const box = control.element().getBoundingClientRect();
+          expect(box.top).toBeGreaterThanOrEqual(insets.top);
+          expect(box.left).toBeGreaterThanOrEqual(insets.left);
+          expect(box.right).toBeLessThanOrEqual(innerWidth - insets.right);
+          expect(box.bottom).toBeLessThanOrEqual(innerHeight - insets.bottom);
+        }
+        return panel;
+      }
 
       it.each(['top', 'bottom', 'left', 'right'] as const)(
         'pads the safe areas a %s drawer touches and keeps its controls inside them',
         async function clear(placement) {
-          const session = cdp() as unknown as { send: (method: string, params?: unknown) => Promise<unknown> };
-          await session.send('Emulation.setSafeAreaInsetsOverride', { insets });
-          try {
-            const { getByRole } = await render(<IntrinsicSizingExample placement={placement} />);
-            await getByRole('button', { name: 'Open drawer' }).click();
-            await waitForEntered();
-            const panel = getByRole('dialog').element().parentElement!;
-            await expect
-              .poll(
-                function rested() {
-                  const box = panel.getBoundingClientRect();
-                  return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
-                },
-                { timeout: ENTER_TIMEOUT }
-              )
-              .toBe(true);
+          await withInsets(async function run() {
+            const panel = await openAtRest(placement);
 
             const style = getComputedStyle(panel);
             for (const edge of ['top', 'right', 'bottom', 'left'] as const) {
               const expected = edge === facing[placement] ? 0 : insets[edge];
               expect(style.getPropertyValue(`padding-${edge}`)).toBe(`${expected}px`);
             }
-            for (const control of [
-              getByRole('heading', { name: 'Intrinsic sizing' }),
-              getByRole('button', { name: 'Close' })
-            ]) {
-              const box = control.element().getBoundingClientRect();
-              expect(box.top).toBeGreaterThanOrEqual(insets.top);
-              expect(box.left).toBeGreaterThanOrEqual(insets.left);
-              expect(box.right).toBeLessThanOrEqual(innerWidth - insets.right);
-              expect(box.bottom).toBeLessThanOrEqual(innerHeight - insets.bottom);
-            }
             if (placement === 'top' || placement === 'bottom') {
               const box = panel.getBoundingClientRect();
               const gap = placement === 'top' ? innerHeight - box.bottom : box.top;
               expect(Math.round(gap)).toBe(80 + insets[facing[placement]]);
             }
-          } finally {
-            await session.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
-          }
+          });
+        }
+      );
+
+      it.each(['top', 'bottom', 'left', 'right'] as const)(
+        'stops a full-size %s drawer at the safe area on the edge facing the page',
+        async function fullSize(placement) {
+          await withInsets(async function run() {
+            const box = (await openAtRest(placement, '100vmax')).getBoundingClientRect();
+            const gap = {
+              top: innerHeight - box.bottom,
+              bottom: box.top,
+              left: innerWidth - box.right,
+              right: box.left
+            };
+            expect(Math.round(gap[placement])).toBe(insets[facing[placement]]);
+          });
         }
       );
     });

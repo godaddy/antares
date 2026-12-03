@@ -199,9 +199,9 @@ describe('@godaddy/antares', function antares() {
       }
     });
 
-    it('fits an intrinsic minimum within the viewport alongside the handle and safe area', async function intrinsic() {
+    it('fits an intrinsic minimum within the viewport alongside the handle and safe areas', async function intrinsic() {
       const session = cdp() as unknown as Session;
-      await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 34 } });
+      await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 44, bottom: 34 } });
       try {
         await withViewport(375, 667, async function run() {
           const { getByRole } = await render(<IntrinsicSizingExample placement="bottom" minSize="max-content" />);
@@ -210,7 +210,7 @@ describe('@godaddy/antares', function antares() {
           await waitForRest();
 
           assume(getHandle()).is.not.equal(undefined);
-          expect(getPanel().offsetHeight).toBe(667);
+          expect(getPanel().offsetHeight).toBe(667 - 44);
         });
       } finally {
         await session.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });

@@ -20,6 +20,8 @@
   --_drawer-inset-right: env(safe-area-inset-right, 0px);
   --_drawer-inset-bottom: env(safe-area-inset-bottom, 0px);
   --_drawer-inset-left: env(safe-area-inset-left, 0px);
+  --_drawer-page-inset-block: 0px;
+  --_drawer-page-inset-inline: 0px;
 
   box-sizing: border-box;
   padding: var(--_drawer-inset-top) var(--_drawer-inset-right) var(--_drawer-inset-bottom) var(--_drawer-inset-left);
@@ -31,18 +33,18 @@
 
 .drawer:where([data-position="left"], [data-position="right"]) {
   block-size: 100dvh;
-  max-inline-size: var(--_max-size, min(80vw, 25rem, 100dvw));
+  max-inline-size: var(--_max-size, min(80vw, 25rem, calc(100dvw - var(--_drawer-page-inset-inline))));
   min-inline-size: var(--_min-size, 0px);
 }
 
 .drawer:where([data-position="top"], [data-position="bottom"]) {
   inline-size: 100%;
-  max-block-size: var(--_max-size, calc(100dvh - var(--_drawer-gap) - var(--_drawer-gap-inset)));
+  max-block-size: var(--_max-size, calc(100dvh - var(--_drawer-gap) - var(--_drawer-page-inset-block)));
   min-block-size: var(--_min-size, 0px);
 }
 
 .drawer:where([data-position="bottom"]) {
-  --_drawer-gap-inset: env(safe-area-inset-top, 0px);
+  --_drawer-page-inset-block: env(safe-area-inset-top, 0px);
   --_drawer-inset-top: 0px;
 
   border-radius: var(--_drawer-radius) var(--_drawer-radius) 0 0;
@@ -50,7 +52,7 @@
 }
 
 .drawer:where([data-position="top"]) {
-  --_drawer-gap-inset: env(safe-area-inset-bottom, 0px);
+  --_drawer-page-inset-block: env(safe-area-inset-bottom, 0px);
   --_drawer-inset-bottom: 0px;
 
   border-radius: 0 0 var(--_drawer-radius) var(--_drawer-radius);
@@ -58,12 +60,14 @@
 }
 
 .drawer:where([data-position="left"]) {
+  --_drawer-page-inset-inline: env(safe-area-inset-right, 0px);
   --_drawer-inset-right: 0px;
 
   transform-origin: calc(100% + 150px) center;
 }
 
 .drawer:where([data-position="right"]) {
+  --_drawer-page-inset-inline: env(safe-area-inset-left, 0px);
   --_drawer-inset-left: 0px;
 
   transform-origin: -150px center;
@@ -73,8 +77,20 @@
   box-sizing: border-box;
   flex: 1 1 auto;
   min-block-size: 0;
-  max-inline-size: calc(100dvw - 2px - var(--_drawer-inset-left) - var(--_drawer-inset-right));
-  max-block-size: calc(100dvh - 2px - var(--_drawer-inset-top) - var(--_drawer-inset-bottom));
+  max-inline-size: calc(
+    100dvw -
+    2px -
+    var(--_drawer-inset-left) -
+    var(--_drawer-inset-right) -
+    var(--_drawer-page-inset-inline)
+  );
+  max-block-size: calc(
+    100dvh -
+    2px -
+    var(--_drawer-inset-top) -
+    var(--_drawer-inset-bottom) -
+    var(--_drawer-page-inset-block)
+  );
   outline: none;
   overflow: hidden;
 }

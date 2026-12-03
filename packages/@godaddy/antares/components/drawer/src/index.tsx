@@ -41,7 +41,8 @@ export interface DrawerProps extends Omit<RACDialogProps, 'children'>, Pick<RACS
   placement: DrawerPlacement;
 
   /**
-   * Max size along the constrained axis, bounded by the viewport. Supports CSS sizing keywords.
+   * Max size along the constrained axis, bounded by the viewport less the safe area on the edge facing
+   * the page. Supports CSS sizing keywords.
    * @default 'min(80vw, 25rem)' for left/right, 'calc(100dvh - 5rem - env(safe-area-inset-bottom))' for top,
    * 'calc(100dvh - 5rem - env(safe-area-inset-top))' for bottom
    */
@@ -143,9 +144,12 @@ export const Drawer = forwardRef<HTMLElement, DrawerProps>(function Drawer(props
 
 function toDrawerSize(value: number | string, placement: DrawerPlacement) {
   const size = toCssSize(value);
-  const viewport = placement === 'left' || placement === 'right' ? '100dvw' : '100dvh';
-  const capped = `min(${size}, ${viewport})`;
-  return typeof CSS !== 'undefined' && CSS.supports('max-width', capped) ? capped : size;
+  const isHorizontal = placement === 'left' || placement === 'right';
+  const viewport = isHorizontal ? '100dvw' : '100dvh';
+  // Any value with var() passes CSS.supports, so test the cap without the inset.
+  if (typeof CSS === 'undefined' || !CSS.supports('max-width', `min(${size}, ${viewport})`)) return size;
+  const inset = isHorizontal ? 'var(--_drawer-page-inset-inline)' : 'var(--_drawer-page-inset-block)';
+  return `min(${size}, calc(${viewport} - ${inset}))`;
 }
 
 function SheetRecovery({
