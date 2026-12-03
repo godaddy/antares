@@ -33,6 +33,29 @@
   outline: none;
 }
 
+/* Trigger gap. A caller-supplied `offset` (`data-own-offset`) replaces it. Submenus are excluded. */
+.overlay {
+  --_menu-offset: var(--menu-offset, var(--size-space-010, var(--ux-1sbfig8, 4px)));
+}
+
+.overlay[data-trigger="MenuTrigger"]:not([data-own-offset]) {
+  &[data-placement="bottom"] {
+    margin-top: var(--_menu-offset);
+  }
+
+  &[data-placement="top"] {
+    margin-bottom: var(--_menu-offset);
+  }
+
+  &[data-placement="right"] {
+    margin-left: var(--_menu-offset);
+  }
+
+  &[data-placement="left"] {
+    margin-right: var(--_menu-offset);
+  }
+}
+
 .overlay:where([data-trigger="SubmenuTrigger"]) {
   min-inline-size: 151px;
 }
