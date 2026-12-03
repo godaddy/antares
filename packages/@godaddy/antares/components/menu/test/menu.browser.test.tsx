@@ -28,6 +28,17 @@ describe('@godaddy/antares', function antares() {
   beforeAll(preloadTestIcons);
   beforeEach(resetPointer);
   describe('#Menu', function menuTests() {
+    it('uses a custom popover offset instead of the default gap', async function customOffset() {
+      const user = userEvent.setup();
+      await render(<PlaygroundExample offset={20} />);
+      await openMenuWithKeyboard(user, 'Menu Playground');
+
+      const trigger = page.getByRole('button', { name: 'Menu Playground' }).element().getBoundingClientRect();
+      const popover = page.getByRole('menu').element().closest('[data-trigger]') as HTMLElement;
+
+      await expect.poll(() => popover.getBoundingClientRect().top - trigger.bottom).toBeCloseTo(20, 0);
+    });
+
     it('opens from the keyboard and restores focus after Escape', async function openAndDismiss() {
       const user = userEvent.setup();
       await render(<DefaultExample />);
