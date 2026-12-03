@@ -10,7 +10,8 @@
  * @returns Repository-relative path to the MDX source file
  */
 export function getGithubPath(page: { slugs: string[]; path: string }): string {
-  if (page.slugs[0] === 'components') {
+  // Guidance pages are component folders published under their own section.
+  if (page.slugs[0] === 'components' || page.slugs[0] === 'guidance') {
     return `packages/@godaddy/antares/components/${page.slugs.slice(1).join('/')}/README.mdx`;
   }
   if (page.slugs[0] === 'blocks') {
