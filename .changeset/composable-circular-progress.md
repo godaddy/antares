@@ -2,7 +2,7 @@
 '@godaddy/antares': minor
 ---
 
-Make CircularProgress composable with optional Box track/value slots, Label, and Text descriptions. Progress state, formatting, and accessible associations remain coordinated by the root.
+Make CircularProgress composable with a required `Box slot="track"` and optional `Box` or `Text slot="value"`, `Label`, and `Text slot="description"`. Progress state, formatting, and accessible associations remain coordinated by the root.
 
 Export `CircularProgressRenderProps` as an alias of React Aria's `ProgressBarRenderProps` for typing custom render functions.
 
