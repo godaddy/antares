@@ -49,7 +49,7 @@ export interface DrawerProps extends Omit<RACDialogProps, 'children'>, Pick<RACS
   maxSize?: number | string;
 
   /**
-   * Min size along the constrained axis. Wins over `maxSize`, up to the viewport size.
+   * Min size along the constrained axis. Wins over `maxSize`, up to the same viewport bound.
    * Supports CSS sizing keywords.
    */
   minSize?: number | string;
