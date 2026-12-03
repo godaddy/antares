@@ -30,6 +30,16 @@ async function withViewport(width: number, height: number, run: () => Promise<vo
   }
 }
 
+/** Undoes the test page's global `border-box` reset, which the library doesn't ship. */
+function removeBoxSizingReset() {
+  const style = document.createElement('style');
+  style.textContent = '*, *::before, *::after { box-sizing: content-box; }';
+  document.head.append(style);
+  return function restore() {
+    style.remove();
+  };
+}
+
 function getPanel() {
   return page.getByRole('dialog').element().parentElement!;
 }
@@ -66,13 +76,15 @@ describe('@godaddy/antares', function antares() {
       expect(handle!.width).toBe('40px');
       expect(handle!.height).toBe('4px');
       expect(handle!.top).toBe('8px');
-      expect(
-        Math.abs(Number.parseFloat(handle!.marginLeft) - Number.parseFloat(handle!.marginRight))
-      ).toBeLessThanOrEqual(1);
       expect(handle!.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
 
+      const dialog = page.getByRole('dialog').element();
+      const sideSpace = (dialog.clientWidth - 40) / 2;
+      expect(Math.abs(Number.parseFloat(handle!.marginLeft) - sideSpace)).toBeLessThanOrEqual(1);
+      expect(Math.abs(Number.parseFloat(handle!.marginRight) - sideSpace)).toBeLessThanOrEqual(1);
+
       // React Aria animates and closes the sheet by tracking the dialog, so the handle must sit inside it.
-      const box = page.getByRole('dialog').element().getBoundingClientRect();
+      const box = dialog.getBoundingClientRect();
       expect(box.top - getPanel().getBoundingClientRect().top).toBeLessThanOrEqual(1);
       const title = getByRole('heading', { name: 'Drawer title' }).element().getBoundingClientRect();
       expect(title.top - box.top).toBeGreaterThanOrEqual(12);
@@ -180,9 +192,7 @@ describe('@godaddy/antares', function antares() {
     it('keeps clear of the safe areas on a page without a box-sizing reset', async function safeAreas() {
       const session = cdp() as unknown as Session;
       await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 44, bottom: 34 } });
-      const reset = document.createElement('style');
-      reset.textContent = '*, *::before, *::after { box-sizing: content-box; }';
-      document.head.append(reset);
+      const restore = removeBoxSizingReset();
       try {
         await withViewport(375, 667, async function run() {
           await openTallSheet();
@@ -194,14 +204,15 @@ describe('@godaddy/antares', function antares() {
           expect(Math.round(dialog.getBoundingClientRect().bottom)).toBeLessThanOrEqual(667 - 34);
         });
       } finally {
-        reset.remove();
+        restore();
         await session.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
       }
     });
 
-    it('fits an intrinsic minimum within the viewport alongside the handle and safe areas', async function intrinsic() {
+    it('fits an intrinsic minimum within the viewport alongside the handle and safe areas without a box-sizing reset', async function intrinsic() {
       const session = cdp() as unknown as Session;
       await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 44, bottom: 34 } });
+      const restore = removeBoxSizingReset();
       try {
         await withViewport(375, 667, async function run() {
           const { getByRole } = await render(<IntrinsicSizingExample placement="bottom" minSize="max-content" />);
@@ -213,6 +224,7 @@ describe('@godaddy/antares', function antares() {
           expect(getPanel().offsetHeight).toBe(667 - 44);
         });
       } finally {
+        restore();
         await session.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
       }
     });
