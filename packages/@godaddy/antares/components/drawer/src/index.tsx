@@ -43,7 +43,9 @@ export interface DrawerProps extends Omit<RACDialogProps, 'children'>, Pick<RACS
   /**
    * Max size along the constrained axis, bounded by the viewport less the safe area on the edge facing
    * the page. Supports CSS sizing keywords.
-   * @default 'min(80vw, 25rem)' for left/right, 'calc(100dvh - 5rem - env(safe-area-inset-bottom))' for top,
+   * @default 'min(80vw, 25rem, calc(100dvw - env(safe-area-inset-right)))' for left,
+   * 'min(80vw, 25rem, calc(100dvw - env(safe-area-inset-left)))' for right,
+   * 'calc(100dvh - 5rem - env(safe-area-inset-bottom))' for top,
    * 'calc(100dvh - 5rem - env(safe-area-inset-top))' for bottom
    */
   maxSize?: number | string;
@@ -118,8 +120,8 @@ export const Drawer = forwardRef<HTMLElement, DrawerProps>(function Drawer(props
         style={composeRenderProps(containerProps?.style, function composeDrawerStyle(value) {
           return {
             ...value,
-            ...(maxSize !== undefined && { '--_max-size': toDrawerSize(maxSize, placement) }),
-            ...(minSize !== undefined && { '--_min-size': toDrawerSize(minSize, placement) })
+            ...(maxSize !== undefined && { '--_max-size': toDrawerSize(maxSize) }),
+            ...(minSize !== undefined && { '--_min-size': toDrawerSize(minSize) })
           } as CSSProperties;
         })}
       >
@@ -142,14 +144,11 @@ export const Drawer = forwardRef<HTMLElement, DrawerProps>(function Drawer(props
   );
 });
 
-function toDrawerSize(value: number | string, placement: DrawerPlacement) {
+function toDrawerSize(value: number | string) {
   const size = toCssSize(value);
-  const isHorizontal = placement === 'left' || placement === 'right';
-  const viewport = isHorizontal ? '100dvw' : '100dvh';
-  // Any value with var() passes CSS.supports, so test the cap without the inset.
-  if (typeof CSS === 'undefined' || !CSS.supports('max-width', `min(${size}, ${viewport})`)) return size;
-  const inset = isHorizontal ? 'var(--_drawer-page-inset-inline)' : 'var(--_drawer-page-inset-block)';
-  return `min(${size}, calc(${viewport} - ${inset}))`;
+  // Sizing keywords are invalid inside min(), so they skip the limit.
+  if (typeof CSS === 'undefined' || !CSS.supports('max-width', `min(${size}, 0px)`)) return size;
+  return `min(${size}, var(--_drawer-size-limit))`;
 }
 
 function SheetRecovery({

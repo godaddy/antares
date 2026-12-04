@@ -12,10 +12,14 @@
 
 .drawer {
   --_drawer-radius: var(--size-radius-2xl, 16px);
-  --_drawer-gap: 5rem;
+  --_drawer-gap: var(--size-space-200, calc(var(--ux-1sbfig8, 0.25rem) * 20));
+  --_drawer-side-size: min(80vw, var(--size-space-600, calc(var(--ux-1sbfig8, 0.25rem) * 100)));
+  /* The panel's 1px border on each side. */
+  --_drawer-borders: 2px;
   --_drawer-handle-color: color-mix(in oklch, currentColor 30%, transparent);
   --_drawer-handle-offset: var(--size-space-020, calc(var(--ux-1sbfig8, 0.25rem) * 2));
-  --_drawer-handle-size: 0.25rem;
+  --_drawer-handle-inline-size: var(--size-space-100, calc(var(--ux-1sbfig8, 0.25rem) * 10));
+  --_drawer-handle-block-size: var(--size-space-010, var(--ux-1sbfig8, 0.25rem));
   --_drawer-inset-top: env(safe-area-inset-top, 0px);
   --_drawer-inset-right: env(safe-area-inset-right, 0px);
   --_drawer-inset-bottom: env(safe-area-inset-bottom, 0px);
@@ -32,14 +36,18 @@
 }
 
 .drawer:where([data-position="left"], [data-position="right"]) {
+  --_drawer-size-limit: calc(100dvw - var(--_drawer-page-inset-inline));
+
   block-size: 100dvh;
-  max-inline-size: var(--_max-size, min(80vw, 25rem, calc(100dvw - var(--_drawer-page-inset-inline))));
+  max-inline-size: var(--_max-size, min(var(--_drawer-side-size), var(--_drawer-size-limit)));
   min-inline-size: var(--_min-size, 0px);
 }
 
 .drawer:where([data-position="top"], [data-position="bottom"]) {
+  --_drawer-size-limit: calc(100dvh - var(--_drawer-page-inset-block));
+
   inline-size: 100%;
-  max-block-size: var(--_max-size, calc(100dvh - var(--_drawer-gap) - var(--_drawer-page-inset-block)));
+  max-block-size: var(--_max-size, calc(var(--_drawer-size-limit) - var(--_drawer-gap)));
   min-block-size: var(--_min-size, 0px);
 }
 
@@ -79,14 +87,14 @@
   min-block-size: 0;
   max-inline-size: calc(
     100dvw -
-    2px -
+    var(--_drawer-borders) -
     var(--_drawer-inset-left) -
     var(--_drawer-inset-right) -
     var(--_drawer-page-inset-inline)
   );
   max-block-size: calc(
     100dvh -
-    2px -
+    var(--_drawer-borders) -
     var(--_drawer-inset-top) -
     var(--_drawer-inset-bottom) -
     var(--_drawer-page-inset-block)
@@ -97,7 +105,7 @@
 
 .handle {
   position: relative;
-  padding-block-start: calc(var(--_drawer-handle-offset) + var(--_drawer-handle-size));
+  padding-block-start: calc(var(--_drawer-handle-offset) + var(--_drawer-handle-block-size));
 }
 
 .handle::before {
@@ -105,8 +113,8 @@
   position: absolute;
   inset-block-start: var(--_drawer-handle-offset);
   inset-inline: 0;
-  inline-size: 2.5rem;
-  block-size: var(--_drawer-handle-size);
+  inline-size: var(--_drawer-handle-inline-size);
+  block-size: var(--_drawer-handle-block-size);
   margin-inline: auto;
   border-radius: 9999px;
   background: var(--_drawer-handle-color);
