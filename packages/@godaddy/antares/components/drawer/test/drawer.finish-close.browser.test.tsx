@@ -27,12 +27,16 @@ class WithholdingObserver extends NativeObserver {
 
 describe('@godaddy/antares', function antares() {
   describe('#Drawer finish close', function finishCloseTests() {
+    let listeners: AbortController;
+
     beforeEach(function withhold() {
       window.IntersectionObserver = WithholdingObserver;
+      listeners = new AbortController();
     });
 
     afterEach(function restore() {
       window.IntersectionObserver = NativeObserver;
+      listeners.abort();
     });
 
     it.each(['Escape', 'swipe'])(
@@ -145,20 +149,27 @@ describe('@godaddy/antares', function antares() {
               hasShown = true;
               return;
             }
-            document.removeEventListener('scroll', onScroll, true);
+            listeners.abort();
             scroller.scrollTo({ left: 0 });
             resolve();
           },
-          true
+          { capture: true, signal: listeners.signal }
         );
       });
 
       await getByRole('button', { name: 'Open' }).click();
       const dialog = getByRole('dialog', { name: 'Unsaved changes' });
       await swiped;
-      await new Promise(function settle(resolve) {
-        setTimeout(resolve, 600);
-      });
+      await expect
+        .poll(
+          function atRest() {
+            const panel = dialog.element().parentElement!;
+            const box = panel.getBoundingClientRect();
+            return !panel.closest('[data-entering]') && box.left >= 0 && box.right <= innerWidth;
+          },
+          { timeout: ENTER_TIMEOUT }
+        )
+        .toBe(true);
       await expect.element(dialog).toBeInTheDocument();
     });
 
