@@ -39,16 +39,17 @@ A drawer with `placement="bottom"` behaves as a bottom sheet.
   the `Content` region scrolls while the title stays pinned. The limit follows the viewport as it
   resizes. Pass `maxSize` to set a different limit.
 - **Closing**: the close button, `Escape`, a tap above the sheet, and a swipe down all close it,
-  and focus returns to the trigger. Always compose a `CloseButton`, so the sheet can be closed
-  without a gesture.
+  and focus returns to the trigger. With `preventDismissal`, only the close button does. Always
+  compose a `CloseButton`, so the sheet can be closed without a gesture.
 - **Width**: the sheet spans the full width of the viewport. Bottom sheets are meant for small
   touch screens; on wider screens, prefer a `Modal` or a side drawer.
 
 ## Safe areas
 
 A drawer pads the safe-area insets of every screen edge it touches, so notches, rounded screen
-corners, and the home indicator don't cover its content. A top drawer's `5rem` gap sits above the
-bottom safe area. Browsers report these insets only when the page opts in with
+corners, and the home indicator don't cover its content. A drawer never grows past the safe area
+on the edge facing the page, even with `maxSize` or `minSize`, and a top drawer's `5rem` gap sits
+above it. Browsers report these insets only when the page opts in with
 `<meta name="viewport" content="..., viewport-fit=cover">`.
 
 ## Accessibility
