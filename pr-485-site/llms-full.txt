@@ -1230,19 +1230,44 @@ npm install --save @godaddy/antares
 
 <Examples of={Stories.Examples} />
 
+## Customization [#customization]
+
+Compose `Box slot="track"` for the circular indicator and `Box slot="value"` or `Text slot="value"`
+for formatted or custom content. The root's children render function provides progress state,
+including `percentage`, `valueText`, and `isIndeterminate`. Custom ranges and `formatOptions` apply
+consistently to the indicator and formatted value. Use `valueLabel` to customize the accessible
+value text and the default visible value together.
+
+Use `status="default"`, `"success"`, `"warning"`, or `"critical"` to choose the fill color,
+matching ProgressBar. The default is `"default"`.
+
+The track and value share a grid area so the value is centered over the circle. Customize the
+layout with Grid props, `className`, and `style`. Omit any optional part without changing the
+progress semantics.
+
 ## Accessibility [#accessibility]
 
-### ARIA Support [#aria-support]
-
-- `role="progressbar"` on the container
-- `aria-valuenow` is omitted while indeterminate; otherwise it reflects the current value (clamped to 0–100)
-- `aria-valuemin` and `aria-valuemax` define the range (default `0`–`100`)
-- `aria-valuetext` and visible value text are omitted while indeterminate; otherwise `aria-valuetext` provides a formatted string (e.g. `"60%"`) via `Intl.NumberFormat`; the same string is rendered inside the circle. Override the text with the `aria-valuetext` prop, or control formatting with `formatOptions`
-- `aria-labelledby` associates the visible label when the `label` prop is provided
-- `aria-describedby` wires the `helperText` to the progressbar for screen readers
-- The decorative SVG and output text are hidden via `aria-hidden="true"`
+- Provide `Label`, `aria-label`, or `aria-labelledby` for the accessible name.
+- The root retains `role="progressbar"`, including when no visible value is composed.
+- `Text slot="description"` is associated automatically after hydration, preserving external `aria-describedby` references.
+  For an association in server-rendered HTML, explicitly set the description's `id` and the root's `aria-describedby`.
+- Indeterminate progress hides the value slot and omits `aria-valuenow` and `aria-valuetext`.
+  Known limitation: custom `Text slot="value"` content with `maxLines` can remain visible.
+  Omit `maxLines` or use the children render function to omit the value slot while `isIndeterminate` is true.
+- The circular track and repeated visible value are decorative and hidden from assistive technology.
+- Reduced motion stops the activity animation while keeping the indicator visible.
 
 ## Props [#props]
+
+```tsx
+<CircularProgress>
+  <Box slot="track" />
+  <Box slot="value" />
+  <Label />
+  <Text slot="description" />
+  {/* ... */}
+</CircularProgress>
+```
 
 ### CircularProgress [#circularprogress]
 
@@ -2949,7 +2974,8 @@ Grid props, `className`, and `style`.
 - Timeline (past / current / future) derived from a single `currentStep` prop
 - Auto-generated step numbers (opt out with `hideStepNumbers`)
 - Interactive (navigable) and inert (display-only) steps
-- Title truncation and RTL support
+- Horizontal steps keep full titles and scroll when they overflow, fading each edge with more steps to reveal
+- RTL support
 - Rendered as a `<nav>` landmark with an ordered list for assistive technology
 
 ## Installation [#installation]
@@ -2966,6 +2992,7 @@ npm install --save @godaddy/antares
 
 - Step numbers (`"N. "`) are prepended automatically — keep them where possible, as user testing shows people recognize the component better with them. Set `hideStepNumbers` to omit them.
 - `orientation` switches between `horizontal` (accent bar on top) and `vertical` (accent bar on the leading edge).
+- Horizontal steps share the width equally while they fit. Past that, each step keeps its full title and the list scrolls, with `data-overflow-start` and `data-overflow-end` on the scroll area while more steps remain in that direction.
 - `currentStep` is the single source of truth for the timeline. Omit it for a not-yet-started flow where every step is `future`; pass the step count for a fully completed flow where every step is `past`.
 - `status` is independent of timeline and only controls the status icon and (for `error`) the accent bar color.
 - Pass `className` to the container or an individual step to extend the styles.
@@ -2982,14 +3009,14 @@ npm install --save @godaddy/antares
 
 - Drive the timeline from `currentStep` rather than styling individual steps.
 - Provide `onPress` only for steps a user can actually navigate to; leave it off for display-only steps.
-- Keep titles short — they truncate with an ellipsis when space is tight.
+- Keep titles short so horizontal steps fit without scrolling.
 - Always give the container an `aria-label` that describes the flow (e.g. `"Checkout progress"`).
 
 ## Troubleshooting [#troubleshooting]
 
 - **No step is highlighted:** `currentStep` is omitted, negative, or out of range. Set it to the active step's 0-based index.
 - **A step isn't clickable:** it has no `onPress`, so it's inert by design. Add `onPress` to make it interactive.
-- **Titles overflow:** that's expected — titles truncate. Shorten the title.
+- **Horizontal steps scroll:** the titles don't fit side by side. Shorten the titles, give the container more room, or use `orientation="vertical"`.
 
 ## Props [#props]
 
@@ -4120,6 +4147,8 @@ npm install --save @godaddy/antares
 Components automatically add data attributes for styling different states:
 
 **ToggleButtonGroup Container:** `data-size`
+
+**ToggleButtonGroup scroll area:** `data-overflow-start` and `data-overflow-end` while more buttons remain in that direction
 
 **ToggleButton Item:** `data-selected`, `data-hovered`, `data-pressed`, `data-focus-visible`, `data-disabled`
 
