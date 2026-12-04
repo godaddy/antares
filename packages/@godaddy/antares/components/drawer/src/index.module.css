@@ -16,6 +16,18 @@
   --_drawer-side-size: min(80vw, var(--size-space-600, calc(var(--ux-1sbfig8, 0.25rem) * 100)));
   /* The panel's 1px border on each side. */
   --_drawer-borders: 2px;
+  --_drawer-perspective: 1000;
+  --_drawer-stack-depth: 120;
+  --_drawer-stack-peek: var(--size-space-050, calc(var(--ux-1sbfig8, 0.25rem) * 4));
+  /*
+    A stacked drawer recedes by the stack depth, scaling by perspective / (perspective + depth) about
+    its origin. An origin this far past its far edge makes that edge peek out by the peek size.
+  */
+  --_drawer-stack-origin-offset: calc(
+    var(--_drawer-stack-peek) *
+    (var(--_drawer-perspective) + var(--_drawer-stack-depth)) /
+    var(--_drawer-stack-depth)
+  );
   --_drawer-handle-color: color-mix(in oklch, currentColor 30%, transparent);
   --_drawer-handle-offset: var(--size-space-020, calc(var(--ux-1sbfig8, 0.25rem) * 2));
   --_drawer-handle-inline-size: var(--size-space-100, calc(var(--ux-1sbfig8, 0.25rem) * 10));
@@ -31,7 +43,7 @@
   padding: var(--_drawer-inset-top) var(--_drawer-inset-right) var(--_drawer-inset-bottom) var(--_drawer-inset-left);
   outline: none;
   overflow: clip;
-  transform: perspective(1000px);
+  transform: perspective(calc(var(--_drawer-perspective) * 1px));
   will-change: transform;
 }
 
@@ -56,7 +68,7 @@
   --_drawer-inset-top: 0px;
 
   border-radius: var(--_drawer-radius) var(--_drawer-radius) 0 0;
-  transform-origin: center -150px;
+  transform-origin: center calc(-1 * var(--_drawer-stack-origin-offset));
 }
 
 .drawer:where([data-position="top"]) {
@@ -64,21 +76,21 @@
   --_drawer-inset-bottom: 0px;
 
   border-radius: 0 0 var(--_drawer-radius) var(--_drawer-radius);
-  transform-origin: center calc(100% + 150px);
+  transform-origin: center calc(100% + var(--_drawer-stack-origin-offset));
 }
 
 .drawer:where([data-position="left"]) {
   --_drawer-page-inset-inline: env(safe-area-inset-right, 0px);
   --_drawer-inset-right: 0px;
 
-  transform-origin: calc(100% + 150px) center;
+  transform-origin: calc(100% + var(--_drawer-stack-origin-offset)) center;
 }
 
 .drawer:where([data-position="right"]) {
   --_drawer-page-inset-inline: env(safe-area-inset-left, 0px);
   --_drawer-inset-left: 0px;
 
-  transform-origin: -150px center;
+  transform-origin: calc(-1 * var(--_drawer-stack-origin-offset)) center;
 }
 
 .dialog {
@@ -139,7 +151,7 @@
 @media (prefers-reduced-motion: no-preference) {
   @keyframes drawer-stack {
     to {
-      transform: translateZ(-120px);
+      transform: translateZ(calc(var(--_drawer-stack-depth) * -1px));
     }
   }
 }
