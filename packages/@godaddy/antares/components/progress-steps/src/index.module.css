@@ -9,10 +9,21 @@
   --_title-size: calc(var(--ux-18ime9a, 1.375rem) / (var(--ux-1fnjqac, 1.125) * var(--ux-1fnjqac, 1.125)));
   --_title-line: var(--ux-18ime9a, 1.375rem);
   --_progress-steps-control-space: var(--size-space-050, calc(var(--ux-1sbfig8, 0.25rem) * 2));
+  --_progress-steps-focus-space: 4px;
 
   &:where([data-orientation="horizontal"]) {
+    .scrollArea {
+      margin: calc(-1 * var(--_progress-steps-focus-space));
+    }
+
+    .list {
+      min-width: 100%;
+      padding: var(--_progress-steps-focus-space);
+    }
+
     .step {
-      flex: 1 1 0;
+      flex: 1 0 0;
+      min-width: max-content;
     }
 
     .control {

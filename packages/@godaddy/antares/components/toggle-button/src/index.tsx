@@ -7,8 +7,12 @@ import {
   useLocale
 } from 'react-aria-components';
 import { Flex } from '#components/layout/flex';
+import { ScrollArea } from '#components/_internal/scroll-area';
 import { composeClassName } from '#utils/render-props.ts';
 import styles from './index.module.css';
+
+const scrollLabels = { previous: 'Scroll previous', next: 'Scroll next' };
+const scrollButtonProps = { className: styles.scrollBtn };
 
 export interface ToggleButtonGroupProps extends Omit<RACToggleButtonGroupProps, 'children' | 'orientation'> {
   /**
@@ -49,7 +53,9 @@ export function ToggleButtonGroup(props: ToggleButtonGroupProps) {
       data-size={size}
       className={composeClassName(className, styles.container)}
     >
-      {children}
+      <ScrollArea labels={scrollLabels} buttonProps={scrollButtonProps}>
+        <Flex className={styles.content}>{children}</Flex>
+      </ScrollArea>
     </Flex>
   );
 }

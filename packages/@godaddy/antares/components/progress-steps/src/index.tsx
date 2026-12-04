@@ -4,8 +4,12 @@ import { Button as RACButton, type ButtonProps as RACButtonProps, useLocale } fr
 import { Flex, type FlexOwnProps } from '#components/layout/flex';
 import { Icon } from '#components/icon';
 import { Text } from '#components/text';
+import { ScrollArea } from '#components/_internal/scroll-area';
 import styles from './index.module.css';
 import { textTreatmentClassName } from '#components/_internal/typography';
+
+const scrollLabels = { previous: 'Scroll previous', next: 'Scroll next' };
+const scrollButtonProps = { variant: 'minimal' } as const;
 
 /** Completion status of an individual step. Controls the status icon. */
 export type ProgressStepStatus = 'none' | 'partial' | 'complete' | 'error';
@@ -76,6 +80,18 @@ export function ProgressSteps(props: ProgressStepsProps) {
     React.isValidElement
   ) as ReactElement<ProgressStepInternalProps>[];
 
+  const list = (
+    <Flex as="ol" role="list" direction={orientation === 'vertical' ? 'column' : 'row'} className={styles.list}>
+      {steps.map((step, index) =>
+        React.cloneElement(step, {
+          key: step.key ?? index,
+          timeline: resolveTimeline(index, currentStep),
+          stepNumber: hideStepNumbers ? undefined : index + 1
+        })
+      )}
+    </Flex>
+  );
+
   return (
     <Flex
       as="nav"
@@ -86,15 +102,13 @@ export function ProgressSteps(props: ProgressStepsProps) {
       data-orientation={orientation}
       className={cx(styles.nav, className)}
     >
-      <Flex as="ol" role="list" direction={orientation === 'vertical' ? 'column' : 'row'} className={styles.list}>
-        {steps.map((step, index) =>
-          React.cloneElement(step, {
-            key: step.key ?? index,
-            timeline: resolveTimeline(index, currentStep),
-            stepNumber: hideStepNumbers ? undefined : index + 1
-          })
-        )}
-      </Flex>
+      {orientation === 'vertical' ? (
+        list
+      ) : (
+        <ScrollArea labels={scrollLabels} buttonProps={scrollButtonProps} className={styles.scrollArea}>
+          {list}
+        </ScrollArea>
+      )}
     </Flex>
   );
 }
