@@ -6,6 +6,7 @@ import { NestedExample } from '../examples/nested.tsx';
 import { PlacementsExample } from '../examples/placements.tsx';
 import { PreventDismissalExample } from '../examples/prevent-dismissal.tsx';
 import { RejectedDismissalExample } from '../examples/rejected-dismissal.tsx';
+import { ENTER_TIMEOUT } from '#test/utils/test-helpers.tsx';
 
 const NativeObserver = window.IntersectionObserver;
 
@@ -26,12 +27,16 @@ class WithholdingObserver extends NativeObserver {
 
 describe('@godaddy/antares', function antares() {
   describe('#Drawer finish close', function finishCloseTests() {
+    let listeners: AbortController;
+
     beforeEach(function withhold() {
       window.IntersectionObserver = WithholdingObserver;
+      listeners = new AbortController();
     });
 
     afterEach(function restore() {
       window.IntersectionObserver = NativeObserver;
+      listeners.abort();
     });
 
     it.each(['Escape', 'swipe'])(
@@ -66,10 +71,13 @@ describe('@godaddy/antares', function antares() {
 
         const scroller = dialog.element().closest<HTMLElement>('[data-sheet-scroll]')!;
         await expect
-          .poll(function entered() {
-            const box = dialog.element().getBoundingClientRect();
-            return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
-          })
+          .poll(
+            function entered() {
+              const box = dialog.element().getBoundingClientRect();
+              return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+            },
+            { timeout: ENTER_TIMEOUT }
+          )
           .toBe(true);
         const end = placement === 'top' || placement === 'left';
         scroller.scrollTo({
@@ -120,6 +128,49 @@ describe('@godaddy/antares', function antares() {
 
       await getByRole('button', { name: 'Discard' }).click();
       await expect.element(dialog).not.toBeInTheDocument();
+    });
+
+    it('keeps a preventDismissal drawer open when it is swiped away while entering', async function preventedEntering() {
+      const { getByRole } = await render(<PreventDismissalExample />);
+      // Swipe mid-slide, however slow the machine is. The drawer counts as shown only after it handles a
+      // scroll that reveals it, and this capturing listener runs first, so swipe on the next one.
+      const swiped = new Promise<void>(function swipeWhileEntering(resolve) {
+        let hasShown = false;
+        document.addEventListener(
+          'scroll',
+          function onScroll(event) {
+            const scroller = event.target;
+            if (!(scroller instanceof HTMLElement) || !scroller.hasAttribute('data-sheet-scroll')) return;
+            const panel = scroller.querySelector('[data-sheet-content]')?.parentElement;
+            if (!panel) return;
+            const box = panel.getBoundingClientRect();
+            if (box.left >= innerWidth || box.right <= innerWidth || !panel.closest('[data-entering]')) return;
+            if (!hasShown) {
+              hasShown = true;
+              return;
+            }
+            listeners.abort();
+            scroller.scrollTo({ left: 0 });
+            resolve();
+          },
+          { capture: true, signal: listeners.signal }
+        );
+      });
+
+      await getByRole('button', { name: 'Open' }).click();
+      const dialog = getByRole('dialog', { name: 'Unsaved changes' });
+      await swiped;
+      await expect
+        .poll(
+          function atRest() {
+            const panel = dialog.element().parentElement!;
+            const box = panel.getBoundingClientRect();
+            return !panel.closest('[data-entering]') && box.left >= 0 && box.right <= innerWidth;
+          },
+          { timeout: ENTER_TIMEOUT }
+        )
+        .toBe(true);
+      await expect.element(dialog).toBeInTheDocument();
     });
 
     it('preserves preventDismissal when observer reports are withheld', async function preventedExit() {

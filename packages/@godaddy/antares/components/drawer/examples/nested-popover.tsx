@@ -4,7 +4,7 @@ import { Button, Content, Drawer, Popover, PopoverTrigger, Text } from '@godaddy
 /**
  * Popovers rendered inside a drawer stay open without dismissing the drawer.
  * @title Nested Popover
- * @order 7
+ * @order 8
  */
 export function NestedPopoverExample() {
   const [open, setOpen] = useState(false);

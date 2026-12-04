@@ -43,10 +43,12 @@ Use `<I18nProvider>` to set the locale for formatting and calendar navigation.
 ## Mobile
 
 Below `40rem`, calendars open in a bottom drawer with continuous month scrolling. Use the month/year
-controls to jump directly. Resizing changes the presentation on the next opening.
+controls to jump directly. Resizing changes the presentation on the next opening. The drawer has no
+close button: `Escape`, a tap above it, or a swipe down closes it.
 
 - `overlay="popover"` always uses the desktop presentation.
-- `drawerProps` customizes the drawer, which defaults to `85dvh`; `popoverProps` customizes the popover.
+- `drawerProps` customizes the drawer, which uses the bottom `Drawer` height limit by default;
+  `popoverProps` customizes the popover.
 - `pageCount` sets months per popover page: one for single dates and two for ranges by default.
 - `commitBehavior` on `DateRangePickerCalendar` applies to both presentations.
 - `shouldCloseOnSelect={false}` on the picker keeps the calendar open after selection.

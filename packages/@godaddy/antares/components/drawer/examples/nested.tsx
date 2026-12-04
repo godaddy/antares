@@ -4,7 +4,7 @@ import { Button, CloseButton, Content, Drawer, DrawerTrigger, Heading, Text } fr
  * Put a `DrawerTrigger` inside a drawer to drill deeper into a flow. The new drawer stacks on top
  * and the one beneath recedes; closing or swiping away the top drawer returns to the one below.
  * @title Nested Drawers
- * @order 4
+ * @order 5
  */
 export function NestedExample() {
   return (

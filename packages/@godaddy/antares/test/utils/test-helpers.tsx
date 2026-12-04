@@ -1,5 +1,51 @@
+import { vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { set } from '#components/icon';
+
+/**
+ * Upper bound for an overlay to finish sliding in. Pass it to `vi.waitFor` and `expect.poll`, whose
+ * 1s default is shorter than a drawer's slide-in on a loaded CI runner.
+ */
+export const ENTER_TIMEOUT = 5000;
+
+/**
+ * Wait for overlays to finish entering or exiting, for running time-based animations to finish,
+ * and for the next paint. Use before a screenshot instead of a fixed delay: the Visual project
+ * turns CSS motion off, so this resolves as soon as the UI is at rest, however slow the machine.
+ *
+ * @example
+ * ```tsx
+ * import { waitForSettled } from '#test/utils/test-helpers.tsx';
+ *
+ * await getByRole('button', { name: 'Open drawer' }).click();
+ * await waitForSettled();
+ * await expect(document.body).toMatchScreenshot('open');
+ * ```
+ */
+export async function waitForSettled() {
+  await vi.waitFor(
+    function settled() {
+      if (document.querySelector('[data-entering], [data-exiting]')) {
+        throw new Error('Expected overlays to finish entering and exiting');
+      }
+    },
+    { timeout: ENTER_TIMEOUT }
+  );
+  await Promise.all(
+    document
+      .getAnimations()
+      .filter(function willFinish(animation) {
+        // Scroll-driven animations follow scroll position and never finish on their own.
+        const isTimeBased = animation.timeline instanceof DocumentTimeline;
+        return isTimeBased && animation.effect?.getComputedTiming().endTime !== Infinity;
+      })
+      .map((animation) => animation.finished.catch(() => undefined))
+  );
+  await document.fonts.ready;
+  await new Promise(function nextPaint(resolve) {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  });
+}
 
 /**
  * Move the pointer near the top-left corner of the page to take it off whatever
