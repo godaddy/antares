@@ -34,6 +34,7 @@
       }
     },
     "lint": {
+      "dependsOn": [],
       "executor": "nx:run-commands",
       "options": {
         "cwd": "apps/site",
@@ -42,6 +43,7 @@
       "cache": true
     },
     "test": {
+      "dependsOn": ["^build"],
       "executor": "nx:run-commands",
       "options": {
         "cwd": "apps/site",

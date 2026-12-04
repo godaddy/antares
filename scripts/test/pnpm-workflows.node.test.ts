@@ -6,7 +6,10 @@ import { describe, expect, it } from 'vitest';
 
 type WorkflowStep = {
   name?: string;
+  id?: string;
+  if?: string;
   uses?: string;
+  env?: Record<string, string>;
   with?: Record<string, unknown>;
   run?: string;
 };
@@ -14,6 +17,8 @@ type WorkflowStep = {
 type WorkflowJob = {
   steps?: WorkflowStep[];
   permissions?: Record<string, string>;
+  needs?: string | string[];
+  if?: string;
 };
 
 type Workflow = {
@@ -25,7 +30,11 @@ type Workflow = {
 const workflowsDir = fileURLToPath(new URL('../../.github/workflows/', import.meta.url));
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const installJobs = [
-  ['ci.yaml', 'ci'],
+  ['ci.yaml', 'quality'],
+  ['ci.yaml', 'test'],
+  ['ci.yaml', 'visual'],
+  ['ci.yaml', 'bundle'],
+  ['ci.yaml', 'site-build'],
   ['release.yaml', 'release'],
   ['docs-site-main.yaml', 'deploy'],
   ['docs-site-preview.yaml', 'build-preview'],
@@ -78,25 +87,25 @@ describe('pnpm GitHub workflows', function pnpmWorkflowsSuite() {
 
   it('installs Chromium before each CI browser test job', function installsBrowserDependencies() {
     for (const [file, job, testCommand] of [
-      ['ci.yaml', 'ci', 'pnpm run test:visual'],
+      ['ci.yaml', 'visual', 'pnpm run test:visual'],
       ['update-screenshots.yaml', 'render', 'pnpm run test:visual:update']
     ]) {
       const steps = stepsFor(file, job);
       const browserIndex = steps.findIndex(
         (step) => step.run?.trim() === 'pnpm exec playwright install --with-deps chromium'
       );
-      const testIndex = steps.findIndex((step) => step.run?.trim() === testCommand);
+      const testIndex = steps.findIndex((step) => step.run?.includes(testCommand));
       expect(browserIndex, `${file}:${job} browser install`).toBeGreaterThan(-1);
       expect(testIndex, `${file}:${job} test`).toBeGreaterThan(browserIndex);
     }
   });
 
   it('installs Chromium before the full CI test command', function installsChromiumBeforeCiTest() {
-    const steps = stepsFor('ci.yaml', 'ci');
+    const steps = stepsFor('ci.yaml', 'test');
     const browserIndex = steps.findIndex(
       (step) => step.run?.trim() === 'pnpm exec playwright install --with-deps chromium'
     );
-    const testIndex = steps.findIndex((step) => step.run?.trim() === 'pnpm run test');
+    const testIndex = steps.findIndex((step) => step.run?.includes('pnpm run test'));
 
     expect(browserIndex).toBeGreaterThan(-1);
     expect(testIndex).toBeGreaterThan(browserIndex);
@@ -147,12 +156,51 @@ describe('pnpm GitHub workflows', function pnpmWorkflowsSuite() {
   });
 
   it('builds generated docs dependencies before dependency checks', function buildsGeneratedDocsDependenciesBeforeKnip() {
-    const steps = stepsFor('ci.yaml', 'ci');
+    const steps = stepsFor('ci.yaml', 'quality');
     const generatedBuildIndex = steps.findIndex((step) => step.run === 'pnpm nx run @godaddy/generate-cdn-url:build');
     const dependencyCheckIndex = steps.findIndex((step) => step.run === 'pnpm run deps:check');
 
     expect(generatedBuildIndex).toBeGreaterThan(-1);
     expect(dependencyCheckIndex).toBeGreaterThan(generatedBuildIndex);
+  });
+
+  it('preserves a required aggregate check for all independent CI jobs', function requiresAllCiJobs() {
+    const workflow = readWorkflow('ci.yaml');
+    expect(workflow.jobs.ci.needs).toEqual(['quality', 'test-scope', 'test', 'visual', 'bundle', 'site-build']);
+    expect(workflow.jobs.ci.if).toBe('always()');
+    expect(workflow.jobs.ci.steps?.[0].run).toContain('job.result !== "success"');
+    expect(workflow.on?.push).toBeDefined();
+    expect(workflow.on?.pull_request).toBeDefined();
+    expect(workflow.on?.merge_group).toBeDefined();
+  });
+
+  it('uses the shared test scope for normal and visual tests', function usesTestScope() {
+    const workflow = readWorkflow('ci.yaml');
+    const selector = findStep(stepsFor('ci.yaml', 'test-scope'), (step) => step.name === 'Select test scope');
+    const tests = findStep(stepsFor('ci.yaml', 'test'), (step) => step.name === 'Test');
+    const visuals = findStep(stepsFor('ci.yaml', 'visual'), (step) => step.name === 'Run Visual Tests');
+    expect(selector.run).toContain('node scripts/ci-test-scope.mjs');
+    expect(selector.env?.PR_HEAD_REF).toBe('${{ github.head_ref }}');
+    expect(workflow.jobs.test.needs).toBe('test-scope');
+    expect(workflow.jobs.visual.needs).toBe('test-scope');
+    for (const job of ['test-scope', 'test', 'visual']) {
+      const checkout = findStep(stepsFor('ci.yaml', job), (step) => step.name === 'Checkout Repo');
+      expect(checkout.with?.['fetch-depth']).toBe(0);
+    }
+    expect(tests.run).toContain('NX_LEGACY_AFFECTED=true pnpm nx affected -t test ');
+    expect(tests.run).toContain('pnpm run test');
+    expect(tests.env?.NX_BASE).toBe('${{ needs.test-scope.outputs.base }}');
+    expect(tests.env?.NX_HEAD).toBe('${{ needs.test-scope.outputs.head }}');
+    expect(visuals.run).toContain('NX_LEGACY_AFFECTED=true pnpm nx affected -t test:visual ');
+    expect(visuals.run).toContain('pnpm run test:visual');
+  });
+
+  it('uploads only artifacts belonging to the failed check', function uploadsRelevantArtifacts() {
+    const visual = findStep(stepsFor('ci.yaml', 'visual'), (step) => step.name === 'Upload Visual Test Artifacts');
+    const bundle = findStep(stepsFor('ci.yaml', 'bundle'), (step) => step.name === 'Upload Bundle Reports');
+    expect(visual.if).toContain("steps.visual.outcome == 'failure'");
+    expect(bundle.if).toContain("steps.build.outcome == 'failure'");
+    expect(bundle.if).toContain("steps.budgets.outcome == 'failure'");
   });
 
   it('runs docs and Storybook deployments when workspace metadata changes', function watchesWorkspaceMetadata() {

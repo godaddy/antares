@@ -20,9 +20,44 @@
         "default",
         "^default",
         "{workspaceRoot}/configs/vitest.config.mts",
-        "{workspaceRoot}/configs/vitest.setup.mts"
+        "{workspaceRoot}/configs/vitest.setup.mts",
+        "{workspaceRoot}/apps/docs/.storybook/legacy-tokens.css"
       ],
       "cache": true
+    },
+    "test:browser": {
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/configs/vitest.config.mts",
+        "{workspaceRoot}/configs/vitest.setup.mts",
+        "{workspaceRoot}/apps/docs/.storybook/legacy-tokens.css"
+      ]
+    },
+    "test:visual": {
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/configs/vitest.config.mts",
+        "{workspaceRoot}/configs/vitest.setup.mts",
+        "{workspaceRoot}/apps/docs/.storybook/legacy-tokens.css"
+      ]
+    },
+    "vite:test": {
+      "inputs": [
+        "default",
+        "^default",
+        {
+          "json": "{workspaceRoot}/configs/tsconfig.json",
+          "fields": ["compilerOptions"]
+        },
+        { "externalDependencies": ["vitest"] },
+        { "env": "CI" },
+        { "dependentTasksOutputFiles": "**/*.js", "transitive": true },
+        "{workspaceRoot}/configs/vitest.config.mts",
+        "{workspaceRoot}/configs/vitest.setup.mts",
+        "{workspaceRoot}/apps/docs/.storybook/legacy-tokens.css"
+      ]
     },
     "lint": {
       "dependsOn": ["build"],

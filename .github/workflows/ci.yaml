@@ -5,75 +5,216 @@ on:
   pull_request:
     branches:
       - main
-  # Run CI when changesets bot pushes to release branches
-  # This satisfies required status checks since GITHUB_TOKEN doesn't trigger pull_request events
+  merge_group:
+    types: [checks_requested]
   push:
     branches:
+      - main
       - 'changeset-release/**'
 
-# Avoid redundant runs for same PRs
+permissions:
+  actions: read
+  contents: read
+
 concurrency:
-  group: ci-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  ci:
+  quality:
     runs-on: ubuntu-latest
-    env:
-      TURBO_TELEMETRY_DISABLED: 1
     steps:
       - name: Checkout Repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 12.16.1
-
       - name: Setup Node
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
-
       - name: Validate shadcn Registry Schema
         run: pnpm run registry:validate
-
       - name: Build docs dependencies
         run: pnpm nx run @godaddy/generate-cdn-url:build
-
       - name: Run Dependency Checks
         run: pnpm run deps:check
-
       - name: Run Type Check
         run: pnpm run typecheck
-
       - name: Lint
-        run: pnpm run lint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          read -r scope base head <<< "$(node scripts/ci-lint-scope.mjs)"
+          echo "Lint scope: $scope"
+          if [ "$scope" = affected ]; then
+            NX_BASE="$base" NX_HEAD="$head" pnpm nx affected -t lint --output-style=static
+          else
+            pnpm run lint
+          fi
 
+  test-scope:
+    runs-on: ubuntu-latest
+    outputs:
+      scope: ${{ steps.select.outputs.scope }}
+      base: ${{ steps.select.outputs.base }}
+      head: ${{ steps.select.outputs.head }}
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+      - name: Select test scope
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD_REF: ${{ github.head_ref }}
+        run: |
+          read -r scope base head <<< "$(node scripts/ci-test-scope.mjs)"
+          echo "Test scope: $scope"
+          printf 'scope=%s\nbase=%s\nhead=%s\n' "$scope" "$base" "$head" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: test-scope
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.16.1
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
-
       - name: Test
-        run: pnpm run test
+        env:
+          TEST_SCOPE: ${{ needs.test-scope.outputs.scope }}
+          NX_BASE: ${{ needs.test-scope.outputs.base }}
+          NX_HEAD: ${{ needs.test-scope.outputs.head }}
+        run: |
+          if [ "$TEST_SCOPE" = affected ]; then
+            NX_LEGACY_AFFECTED=true pnpm nx affected -t test --output-style=static
+          else
+            pnpm run test
+          fi
 
+  visual:
+    needs: test-scope
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.16.1
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Select visual tests
+        id: select
+        env:
+          TEST_SCOPE: ${{ needs.test-scope.outputs.scope }}
+          NX_BASE: ${{ needs.test-scope.outputs.base }}
+          NX_HEAD: ${{ needs.test-scope.outputs.head }}
+        run: |
+          if [ "$TEST_SCOPE" = affected ]; then
+            projects="$(NX_LEGACY_AFFECTED=true pnpm nx show projects --affected --withTarget=test:visual --json)"
+            selected="$(node -e 'const projects = JSON.parse(process.argv[1]); if (!Array.isArray(projects)) throw new Error("Expected a project array"); console.log(projects.length ? "true" : "false")' "$projects")"
+            echo "run=$selected" >> "$GITHUB_OUTPUT"
+          else
+            echo 'run=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build Antares
+        if: steps.select.outputs.run == 'true'
+        run: pnpm nx run @godaddy/antares:build
+      - name: Install Playwright Chromium
+        if: steps.select.outputs.run == 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Run Visual Tests
+        id: visual
+        if: steps.select.outputs.run == 'true'
+        env:
+          TEST_SCOPE: ${{ needs.test-scope.outputs.scope }}
+          NX_BASE: ${{ needs.test-scope.outputs.base }}
+          NX_HEAD: ${{ needs.test-scope.outputs.head }}
+        run: |
+          if [ "$TEST_SCOPE" = affected ]; then
+            NX_LEGACY_AFFECTED=true pnpm nx affected -t test:visual --output-style=static
+          else
+            pnpm run test:visual
+          fi
+      - name: Upload Visual Test Artifacts
+        uses: actions/upload-artifact@v7
+        if: failure() && steps.visual.outcome == 'failure'
+        with:
+          name: visual-test-diffs-${{ github.event.pull_request.number || github.run_id }}
+          path: packages/@godaddy/antares/.vitest/attachments/
+          include-hidden-files: true
+          retention-days: 2
+          if-no-files-found: ignore
+
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.16.1
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
       - name: Build Bundle Reports
+        id: build
         timeout-minutes: 45
         run: pnpm run bundle-size:build
-
       - name: Check Bundle Budgets
+        id: budgets
         run: pnpm run bundle-size:check
-
-      - name: Run Visual Tests
-        run: pnpm run test:visual
-
       - name: Upload Bundle Reports
         uses: actions/upload-artifact@v7
-        if: failure()
+        if: failure() && (steps.build.outcome == 'failure' || steps.budgets.outcome == 'failure')
         with:
           name: bundle-analysis-${{ github.event.pull_request.number || github.run_id }}
           path: .bundle-analysis/
@@ -81,12 +222,36 @@ jobs:
           retention-days: 2
           if-no-files-found: ignore
 
-      - name: Upload Visual Test Artifacts
-        uses: actions/upload-artifact@v7
-        if: failure()
+  site-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: visual-test-diffs-${{ github.event.pull_request.number || github.run_id }}
-          path: packages/@godaddy/antares/.vitest/attachments/
-          include-hidden-files: true
-          retention-days: 2
-          if-no-files-found: ignore
+          persist-credentials: false
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.16.1
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build Site
+        run: pnpm nx run site:build
+
+  # Preserve the existing required status context and fail if any job is skipped.
+  ci:
+    if: always()
+    needs: [quality, test-scope, test, visual, bundle, site-build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check all jobs
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          node -e 'const jobs = JSON.parse(process.env.RESULTS); for (const [name, job] of Object.entries(jobs)) { console.log(`${name}: ${job.result}`); if (job.result !== "success") process.exitCode = 1; }'
