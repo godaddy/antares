@@ -9,6 +9,12 @@ import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import assume from 'assume';
 
+function getScrollArea(): HTMLElement {
+  const scrollArea = page.getByRole('radiogroup').element().firstElementChild?.firstElementChild;
+  if (!(scrollArea instanceof HTMLElement)) throw new Error('Scroll area not found');
+  return scrollArea;
+}
+
 describe('@godaddy/antares', function antares() {
   describe('#SegmentedController', function segmentedControllerTests() {
     it('renders DefaultExample as a radiogroup with radio items', async function defaultRenders() {
@@ -208,9 +214,7 @@ describe('@godaddy/antares', function antares() {
 
       const prev = page.getByLabelText('Scroll previous');
       const next = page.getByLabelText('Scroll next');
-      const scrollArea = page.getByRole('radiogroup').element().firstElementChild;
-
-      if (!scrollArea) throw new Error('Scroll area not found');
+      const scrollArea = getScrollArea();
 
       scrollArea.scrollLeft = scrollArea.scrollWidth;
 
@@ -263,8 +267,7 @@ describe('@godaddy/antares', function antares() {
       const user = userEvent.setup();
       await render(<RTLExample />);
 
-      const scrollArea = page.getByRole('radiogroup').element().firstElementChild;
-      if (!scrollArea) throw new Error('Scroll area not found');
+      const scrollArea = getScrollArea();
 
       const initialScrollLeft = scrollArea.scrollLeft;
 
@@ -295,11 +298,12 @@ describe('@godaddy/antares', function antares() {
     it('flips scroll button icons via CSS transform in RTLExample', async function rtlIconTransform() {
       await render(<RTLExample />);
 
-      const prevBtn = page.getByLabelText('Scroll previous').element();
-      const nextBtn = page.getByLabelText('Scroll next').element();
+      const prevIcon = page.getByLabelText('Scroll previous').element().querySelector('svg');
+      const nextIcon = page.getByLabelText('Scroll next').element().querySelector('svg');
+      if (!prevIcon || !nextIcon) throw new Error('Scroll icons not found');
 
-      const prevTransform = getComputedStyle(prevBtn).transform;
-      const nextTransform = getComputedStyle(nextBtn).transform;
+      const prevTransform = getComputedStyle(prevIcon).transform;
+      const nextTransform = getComputedStyle(nextIcon).transform;
 
       // scaleX(-1) is represented as matrix(-1, 0, 0, 1, 0, 0) in computed styles
       assume(prevTransform).includes('-1');

@@ -1,5 +1,5 @@
 import { render } from 'vitest-browser-react';
-import { describe, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import assume from 'assume';
 import { DefaultExample } from '../examples/default.tsx';
@@ -9,6 +9,7 @@ import { DisabledExample } from '../examples/disabled.tsx';
 import { IconOnlyExample } from '../examples/icon-only.tsx';
 import { RTLExample } from '../examples/rtl.tsx';
 import { WithDropdownExample } from '../examples/with-dropdown.tsx';
+import { OverflowExample } from '../examples/overflow.tsx';
 import { ToggleButtonGroup, ToggleButton } from '@godaddy/antares';
 import type { Key } from 'react-aria-components';
 
@@ -278,6 +279,27 @@ describe('@godaddy/antares', function antares() {
       await user.keyboard('{ArrowDown}{Enter}');
 
       assume(page.getByRole('button', { name: 'Align Center' }).query()).is.not.equal(null);
+    });
+
+    it('fades and adds scroll controls inside the group when buttons overflow', async function overflow() {
+      const user = userEvent.setup();
+      await render(<OverflowExample />);
+      const viewport = page.getByRole('radiogroup').element().firstElementChild?.firstElementChild;
+      const previous = page.getByLabelText('Scroll previous');
+
+      await expect.element(page.getByLabelText('Scroll next')).toBeVisible();
+      await expect.element(previous).toHaveAttribute('disabled');
+      assume(viewport?.hasAttribute('data-overflow-end')).equals(true);
+
+      await user.click(page.getByLabelText('Scroll next'));
+      await expect.element(previous).not.toHaveAttribute('disabled');
+    });
+
+    it('has no scroll controls when the buttons fit', async function fits() {
+      await render(<OverflowExample maxWidth="1000px" />);
+
+      assume(page.getByLabelText('Scroll next').query()).equals(null);
+      assume(page.getByLabelText('Scroll previous').query()).equals(null);
     });
   });
 });

@@ -13,13 +13,26 @@
   --button-group-font-size: var(--ux-cxbe8g, 1rem);
   --button-group-line-height: var(--ux-jw5s9j, 1.375);
 
-  gap: 1px;
+  max-width: 100%;
   overflow: clip;
   border: 1px solid var(--button-group-border-color);
   border-radius: var(--button-group-radius);
+  background-color: var(--button-group-item-bg);
 
-  /* Container background shows through the 1px gap = hairline separators */
-  background-color: var(--button-group-border-color);
+  :where(.content) {
+    width: max-content;
+    gap: 1px;
+
+    /* Content background shows through the 1px gap = hairline separators */
+    background-color: var(--button-group-border-color);
+  }
+
+  :where(.scrollBtn) {
+    align-self: stretch;
+    height: auto;
+    padding-block: 0;
+    border-radius: 0;
+  }
 }
 
 .container[data-size="sm"] .item {
