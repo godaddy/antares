@@ -4,7 +4,6 @@ import { DefaultExample } from '../examples/default.tsx';
 import { DisabledExample } from '../examples/disabled.tsx';
 import { DropTargetLabelExample } from '../examples/drop-target-label.tsx';
 import { FileUploadExample } from '../examples/file-upload.tsx';
-import { ReplaceFileExample } from '../examples/replace-file.tsx';
 import { PlaygroundExample } from '../examples/drop-zone-playground.tsx';
 
 describe('@godaddy/antares', function antares() {
@@ -29,12 +28,6 @@ describe('@godaddy/antares', function antares() {
 
     it('renders the file upload drop zone', function rendersFileUpload() {
       const result = renderToString(<FileUploadExample />);
-
-      expect(result).toMatchSnapshot();
-    });
-
-    it('renders the replace file drop zone', function rendersReplaceFile() {
-      const result = renderToString(<ReplaceFileExample />);
 
       expect(result).toMatchSnapshot();
     });

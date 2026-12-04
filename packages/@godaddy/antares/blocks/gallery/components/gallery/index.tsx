@@ -5,13 +5,15 @@ import {
   Alert,
   Box,
   Button,
+  Icon,
+  CloseButton,
+  Content,
   Detail,
   type DropEvent,
   type DropOptions,
   FileTrigger,
   Flex,
   Heading,
-  Icon,
   Label,
   ProgressBar,
   SegmentedController,
@@ -175,23 +177,20 @@ export function Gallery({ initialImages = [], defaultView = 'grid', limits, onIm
           </Flex>
 
           {errors.length ? (
-            <Alert
-              id={uploadErrorId}
-              emphasis="critical"
-              aria-label="Upload issues"
-              ariaLabels={{ close: 'Dismiss upload issues' }}
-              onClose={function dismissUploadIssues() {
-                addButton.current?.focus({ preventScroll: true });
-                dismissErrors();
-              }}
-            >
-              <Flex direction="column" gap="xs">
+            <Alert id={uploadErrorId} emphasis="critical" aria-label="Upload issues">
+              <Icon slot="indicator" icon="alert" />
+              <Content gap="xs">
                 {errors.map((error) => (
-                  <Text key={error} size="sm">
-                    {error}
-                  </Text>
+                  <Text key={error}>{error}</Text>
                 ))}
-              </Flex>
+              </Content>
+              <CloseButton
+                aria-label="Dismiss upload issues"
+                onPress={function dismissUploadIssues() {
+                  addButton.current?.focus({ preventScroll: true });
+                  dismissErrors();
+                }}
+              />
             </Alert>
           ) : null}
           <Detail role="status" aria-label="Gallery updates" aria-atomic="true" className={styles.notice}>
