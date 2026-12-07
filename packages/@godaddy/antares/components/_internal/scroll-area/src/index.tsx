@@ -53,8 +53,9 @@ function prefersReducedMotion() {
 
 /**
  * A horizontal scroll area that fades each edge with more content to reveal and adds previous and
- * next controls while its content overflows. The controls scroll 80% of the viewport unless
- * `getScrollDelta` returns a distance, and scroll instantly when the user prefers reduced motion.
+ * next controls while its content overflows. The controls scroll 80% of the viewport, or straight to
+ * the end when the rest fits in view, unless `getScrollDelta` returns a distance, and scroll
+ * instantly when the user prefers reduced motion.
  *
  * @param props - The properties {@link ScrollAreaProps} passed to the component.
  */
@@ -106,7 +107,9 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
   function scroll(action: ScrollAction) {
     const viewport = viewportRef.current;
     if (!viewport) return;
-    const page = viewport.clientWidth * PAGE_SCROLL_SHARE_OF_VIEWPORT;
+    const position = Math.abs(viewport.scrollLeft);
+    const remaining = action === 'next' ? viewport.scrollWidth - viewport.clientWidth - position : position;
+    const page = remaining <= viewport.clientWidth ? remaining : viewport.clientWidth * PAGE_SCROLL_SHARE_OF_VIEWPORT;
     const fallback = (action === 'next') !== isRTL ? page : -page;
     const left = getScrollDelta?.(viewport, action, isRTL) ?? fallback;
     viewport.scrollBy({ left, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });

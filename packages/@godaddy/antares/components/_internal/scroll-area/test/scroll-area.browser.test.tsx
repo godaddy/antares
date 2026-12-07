@@ -74,7 +74,7 @@ describe('@godaddy/antares', function packageTests() {
 
     it('scrolls most of a viewport with the default controls', async function defaultPaging() {
       const user = userEvent.setup();
-      await render(<DefaultExample />);
+      await render(<DefaultExample width="200px" />);
       const viewport = getViewport();
 
       await user.click(page.getByRole('button', { name: 'Next items' }));
@@ -83,6 +83,26 @@ describe('@godaddy/antares', function packageTests() {
 
       await user.click(page.getByRole('button', { name: 'Previous items' }));
       await expect.poll(() => viewport.scrollLeft).toBe(0);
+    });
+
+    it('scrolls straight to the end when the rest fits in view', async function finishPaging() {
+      const user = userEvent.setup();
+      await render(<DefaultExample />);
+      const viewport = getViewport();
+      const maxScroll = viewport.scrollWidth - viewport.clientWidth;
+      const nearEnd = maxScroll - viewport.clientWidth * 0.9;
+      viewport.scrollLeft = nearEnd;
+      await expect.poll(() => viewport.scrollLeft).toBe(nearEnd);
+
+      await user.click(page.getByRole('button', { name: 'Next items' }));
+      await expect.element(page.getByRole('button', { name: 'Next items' })).toBeDisabled();
+      await expect.element(viewport).not.toHaveAttribute('data-overflow-end');
+
+      viewport.scrollLeft = viewport.clientWidth * 0.9;
+      await expect.poll(() => viewport.scrollLeft).toBe(viewport.clientWidth * 0.9);
+      await user.click(page.getByRole('button', { name: 'Previous items' }));
+      await expect.element(page.getByRole('button', { name: 'Previous items' })).toBeDisabled();
+      assume(viewport.scrollLeft).equals(0);
     });
 
     it('scrolls instantly when the user prefers reduced motion', async function reducedMotion() {

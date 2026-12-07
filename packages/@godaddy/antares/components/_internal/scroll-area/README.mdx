@@ -13,7 +13,7 @@ import * as Stories from './scroll-area.stories.tsx';
 
 - Fades each edge that has more content to reveal, and drops the fade when nothing overflows.
 - Shows previous and next controls only while the content is wider than the area.
-- By default the controls scroll 80% of the viewport. `onScrollPrevious` and `onScrollNext` replace that, as Tabs does to move one tab at a time.
+- By default the controls scroll 80% of the viewport, or straight to the end when the rest fits in view. `getScrollDelta` replaces that distance, as Tabs does to move one tab at a time.
 - Pads scrolling by the fade width so snapped and focused items land clear of the fade.
 - Follows the reading direction, and turns the fade off in forced-colors mode.
 
