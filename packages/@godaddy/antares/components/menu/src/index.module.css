@@ -33,12 +33,12 @@
   outline: none;
 }
 
-/* Trigger gap. A caller-supplied `offset` (`data-own-offset`) replaces it. Submenus are excluded. */
 .overlay {
-  --_menu-offset: var(--menu-offset, var(--size-space-010, var(--ux-1sbfig8, 4px)));
+  --_menu-offset: var(--size-space-020, var(--ux-1sbfig8, 0.25rem));
 }
 
-.overlay[data-trigger="MenuTrigger"]:not([data-own-offset]) {
+/* `[data-placement]` stays outside `:where()` so these beat Popover's per-placement margin in any load order. */
+.overlay:where([data-trigger="MenuTrigger"]:not([data-own-offset])[data-noarrow="true"]) {
   &[data-placement="bottom"] {
     margin-top: var(--_menu-offset);
   }

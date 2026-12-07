@@ -36,6 +36,7 @@ describe('@godaddy/antares', function antares() {
       const trigger = page.getByRole('button', { name: 'Menu Playground' }).element().getBoundingClientRect();
       const popover = page.getByRole('menu').element().closest('[data-trigger]') as HTMLElement;
 
+      await expect.poll(() => popover.getAnimations().length).toBe(0);
       await expect.poll(() => popover.getBoundingClientRect().top - trigger.bottom).toBeCloseTo(20, 0);
     });
 
