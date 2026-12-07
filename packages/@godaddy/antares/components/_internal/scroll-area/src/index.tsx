@@ -20,7 +20,7 @@ export interface ScrollAreaProps extends Omit<FlexProps<'div'>, 'as' | 'children
   getScrollDelta?: (viewport: HTMLDivElement, action: ScrollAction, isRTL: boolean) => number | undefined;
   viewportProps?: Pick<HTMLAttributes<HTMLDivElement>, 'className'>;
   controlsProps?: Pick<HTMLAttributes<HTMLDivElement>, 'className'>;
-  buttonProps?: Pick<ButtonProps, 'variant' | 'className'>;
+  buttonProps?: Pick<ButtonProps, 'variant' | 'size' | 'className'>;
 }
 
 interface OverflowState {
@@ -131,7 +131,7 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
         >
           <Button
             {...buttonProps}
-            size="md"
+            size={buttonProps?.size ?? 'md'}
             aria-label={labels.previous}
             isDisabled={!state.canScrollPrevious}
             onPress={() => scroll('previous')}
@@ -140,7 +140,7 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
           </Button>
           <Button
             {...buttonProps}
-            size="md"
+            size={buttonProps?.size ?? 'md'}
             aria-label={labels.next}
             isDisabled={!state.canScrollNext}
             onPress={() => scroll('next')}

@@ -64,6 +64,9 @@
   }
 
   :where(.scrollBtn) {
+    align-self: stretch;
+    height: auto;
+    padding-block: 0;
     background: transparent;
   }
 

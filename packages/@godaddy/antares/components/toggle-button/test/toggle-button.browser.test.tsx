@@ -10,6 +10,7 @@ import { IconOnlyExample } from '../examples/icon-only.tsx';
 import { RTLExample } from '../examples/rtl.tsx';
 import { WithDropdownExample } from '../examples/with-dropdown.tsx';
 import { OverflowExample } from '../examples/overflow.tsx';
+import { SizesExample } from '../examples/sizes.tsx';
 import { ToggleButtonGroup, ToggleButton } from '@godaddy/antares';
 import type { Key } from 'react-aria-components';
 
@@ -300,6 +301,22 @@ describe('@godaddy/antares', function antares() {
 
       assume(page.getByLabelText('Scroll next').query()).equals(null);
       assume(page.getByLabelText('Scroll previous').query()).equals(null);
+    });
+
+    it('sizes its scroll controls with the group', async function sizeParity() {
+      await render(<SizesExample />);
+      const widths: number[] = [];
+
+      for (const group of page.getByRole('radiogroup').elements()) {
+        const fitHeight = group.getBoundingClientRect().height;
+        group.style.maxWidth = '120px';
+        const next = page.elementLocator(group).getByLabelText('Scroll next');
+        await expect.element(next).toBeVisible();
+        assume(group.getBoundingClientRect().height).equals(fitHeight);
+        widths.push(next.element().getBoundingClientRect().width);
+      }
+
+      assume(widths[0]).is.below(widths[1]);
     });
   });
 });

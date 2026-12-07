@@ -4,6 +4,7 @@ import { DisabledExample } from '../examples/disabled.tsx';
 import { IconOnlyExample } from '../examples/icon-only.tsx';
 import { OverflowExample } from '../examples/overflow.tsx';
 import { RTLExample } from '../examples/rtl.tsx';
+import { SizesExample } from '../examples/sizes.tsx';
 import { render } from 'vitest-browser-react';
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -308,6 +309,17 @@ describe('@godaddy/antares', function antares() {
       // scaleX(-1) is represented as matrix(-1, 0, 0, 1, 0, 0) in computed styles
       assume(prevTransform).includes('-1');
       assume(nextTransform).includes('-1');
+    });
+
+    it('keeps each size the same height when its scroll controls appear', async function sizeParity() {
+      await render(<SizesExample />);
+
+      for (const group of page.getByRole('radiogroup').elements()) {
+        const fitHeight = group.getBoundingClientRect().height;
+        group.style.maxWidth = '120px';
+        await expect.element(page.elementLocator(group).getByLabelText('Scroll next')).toBeVisible();
+        assume(group.getBoundingClientRect().height).equals(fitHeight);
+      }
     });
   });
 });

@@ -14,7 +14,6 @@ import { composeClassName } from '#utils/render-props.ts';
 import styles from './index.module.css';
 
 const scrollLabels = { previous: 'Scroll previous', next: 'Scroll next' };
-const scrollButtonProps = { className: styles.scrollBtn };
 
 export interface SegmentedControllerProps
   extends Omit<RACToggleButtonGroupProps, 'onSelectionChange'>,
@@ -71,7 +70,7 @@ export function SegmentedController(props: SegmentedControllerProps) {
       dir={direction}
       className={composeClassName(className, styles.container)}
     >
-      <ScrollArea labels={scrollLabels} buttonProps={scrollButtonProps}>
+      <ScrollArea labels={scrollLabels} buttonProps={{ className: styles.scrollBtn, size }}>
         <Flex gap="xs" padding="xs" className={styles.content}>
           {children}
         </Flex>
