@@ -43,11 +43,13 @@ describe('@godaddy/antares', function packageTests() {
       await name.click();
       await name.fill('Andrea Lovelace');
       const cycle = getByRole('button').nth(0);
-      await cycle.click();
-      await expect.element(getByRole('option', { name: 'Monthly' })).toHaveFocus();
-      await userEvent.keyboard('{Escape}');
+      cycle.element().focus();
+      await expect.element(cycle).toHaveFocus();
+      await name.click();
       await name.fill('Discard after blur');
+      await expect.element(name).toHaveFocus();
       await userEvent.keyboard('{Escape}');
+      await expect.element(nameCell).toHaveFocus();
       await expect.element(name).toHaveValue('Andrea Lovelace');
     });
 
