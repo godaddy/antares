@@ -36,6 +36,7 @@ const preview: Preview = {
       storySort: {
         order: [
           'Welcome',
+          'Guidance',
           'components',
           'Blocks',
           'Bento',
