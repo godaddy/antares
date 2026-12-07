@@ -15,7 +15,7 @@ import {
   yAccessor as defaultYAccessor,
   isValidColorIndex
 } from '../../utils.ts';
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useNormalizedSeries } from '#components/chart/_internal/use-normalized-series';
 import { useScrollableXYChart } from '#components/chart/_internal/use-scrollable-xy-chart';
 import { chartColorForIndex } from '#components/chart/_internal/use-chart-color';
@@ -23,7 +23,7 @@ import { AxisBottom, AxisLeft, AxisRight } from '@visx/axis';
 import { AxisTitle } from '#components/chart/_internal/axis-title';
 import { GridColumns, GridRows } from '@visx/grid';
 import { Legend } from '#components/chart/_internal/legend';
-import { Tooltip, TooltipContainer } from '#components/chart/_internal/tooltip';
+import { Tooltip, TooltipContainer, type TooltipFrame } from '#components/chart/_internal/tooltip';
 import { Flex } from '#components/layout/flex';
 import { Box } from '#components/layout/box';
 import { createPortal } from 'react-dom';
@@ -209,6 +209,22 @@ export interface BarChartPropsBase<
    * Return null, undefined, or a boolean to render no popover.
    */
   renderTooltip?: (props: BarChartTooltipRenderProps<T, S>) => ReactNode;
+
+  /**
+   * Padding and corner rounding of the tooltip popover, for the built-in tooltip and a custom
+   * {@link BarChartPropsBase.renderTooltip} alike.
+   *
+   * @default { padding: 'md', rounding: '2xl' }
+   */
+  tooltipFrame?: TooltipFrame;
+
+  /**
+   * Whether a custom {@link BarChartPropsBase.renderTooltip} popover draws the arrow pointing at
+   * its bar group, as the built-in tooltip does.
+   *
+   * @default false
+   */
+  tooltipArrow?: boolean;
 
   /** Outer container width (omitted = 100%) */
   width?: number;
@@ -409,6 +425,8 @@ export function BarChart<
     tooltip = true,
     tooltipValueFormatter,
     renderTooltip: renderTooltipContent,
+    tooltipFrame,
+    tooltipArrow = false,
     xNumTicks,
     yNumTicks,
     xDomain,
@@ -568,11 +586,16 @@ export function BarChart<
         if (content === null || content === undefined || typeof content === 'boolean') {
           return null;
         }
-        return <TooltipContainer>{content}</TooltipContainer>;
+        return (
+          <TooltipContainer frame={tooltipFrame} showArrow={tooltipArrow}>
+            {content}
+          </TooltipContainer>
+        );
       }
 
       return (
         <Tooltip
+          frame={tooltipFrame}
           // Narrow to DataPoint overload; Tooltip overloads can't resolve generic T. The bar
           // tooltip payload is a structural subset of visx's TooltipData, hence the double cast.
           tooltipData={data as unknown as TooltipData<DataPoint>}
@@ -587,7 +610,15 @@ export function BarChart<
         />
       );
     },
-    [renderTooltipContent, seriesWithColor, categoryAccessor, valueAccessor, tooltipValueFormatter]
+    [
+      renderTooltipContent,
+      seriesWithColor,
+      categoryAccessor,
+      valueAccessor,
+      tooltipValueFormatter,
+      tooltipFrame,
+      tooltipArrow
+    ]
   );
 
   const effectiveLegendPosition = resolveLegendPosition(legendPosition, series.length);
@@ -599,6 +630,14 @@ export function BarChart<
 
   function renderBarHitbox(catValue: any, groupIndex: number) {
     const dataIndex = rtl ? categoryValues.length - 1 - groupIndex : groupIndex;
+
+    // A focused bar group opens its tooltip as hovering does, so keyboard users reach the same values.
+    function showOnFocus() {
+      handleBarHover(dataIndex);
+    }
+    function hideOnEscape(event: KeyboardEvent<SVGGElement>) {
+      if (event.key === 'Escape') handleBarLeave();
+    }
 
     const xPos = isVertical ? xScale(catValue) || 0 : undefined;
     const hitboxWidth = isVertical ? categoryScale.step() : Math.max(innerWidth, 20);
@@ -623,6 +662,9 @@ export function BarChart<
         top={!isVertical ? hitboxTop : undefined}
         tabIndex={0}
         role="group"
+        onFocus={showOnFocus}
+        onBlur={handleBarLeave}
+        onKeyDown={hideOnEscape}
       >
         <rect
           x={0}
