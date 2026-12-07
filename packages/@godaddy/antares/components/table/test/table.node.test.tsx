@@ -25,14 +25,20 @@ describe('@godaddy/antares', function packageTests() {
       expect(renderToString(<SearchResultsExample />)).toMatchSnapshot();
     });
 
-    it('renders the initial virtual grid before measuring rows', function virtualMarkup() {
-      vi.stubEnv('VIRT_ON', '1');
-      try {
-        expect(renderToString(<VirtualizedExample />)).toMatchSnapshot();
-      } finally {
-        vi.unstubAllEnvs();
+    it.each([{ pageFlow: false }, { pageFlow: true }])(
+      'renders the initial virtual grid before measuring rows with pageFlow=$pageFlow',
+      function virtualMarkup({ pageFlow }) {
+        vi.stubEnv('VIRT_ON', '1');
+        try {
+          const markup = renderToString(<VirtualizedExample pageFlow={pageFlow} recordCount={36} />);
+          expect(markup).toContain('aria-rowcount="73"');
+          expect(markup).not.toContain('Plan for Account 1');
+          expect(markup).toMatchSnapshot();
+        } finally {
+          vi.unstubAllEnvs();
+        }
       }
-    });
+    );
 
     it('renders controlled sorting, selection and an open detail for hydration', async function controlledMarkup() {
       const markup = renderToString(<ControlledTableFixture />);

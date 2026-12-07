@@ -12,7 +12,15 @@ import {
   TableRow,
   TableLayout
 } from '@godaddy/antares';
-import { createContext, useContext, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useState,
+  type Dispatch,
+  type RefObject,
+  type SetStateAction
+} from 'react';
 
 const accounts = Array.from({ length: 1000 }, (_, index) => ({
   id: `ac-${index + 1}`,
@@ -70,10 +78,17 @@ interface VirtualizedExampleProps {
   pageFlow?: boolean;
   footerRef?: RefObject<HTMLElement | null>;
   pinnedRows?: number;
+  recordCount?: number;
 }
 
 /** Browse a windowed collection and retain edits and detail by record ID. */
-export function VirtualizedExample({ pageFlow = false, footerRef, pinnedRows = 0 }: VirtualizedExampleProps = {}) {
+export function VirtualizedExample({
+  pageFlow = false,
+  footerRef,
+  pinnedRows = 0,
+  recordCount = accounts.length
+}: VirtualizedExampleProps = {}) {
+  const records = useMemo(() => accounts.slice(0, recordCount), [recordCount]);
   const [drafts, setDrafts] = useState<PlanValues>({});
   const [values, setValues] = useState<PlanValues>({});
   const [expanded, setExpanded] = useState<Set<string | number>>(new Set());
@@ -113,7 +128,7 @@ export function VirtualizedExample({ pageFlow = false, footerRef, pinnedRows = 0
               Details
             </TableColumn>
           </TableHeader>
-          <TableBody items={accounts}>
+          <TableBody items={records}>
             {function accountRow(account) {
               return (
                 <TableRow id={account.id} textValue={account.name}>
