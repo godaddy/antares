@@ -10,6 +10,12 @@ describe('site', function siteTests() {
       );
     });
 
+    it('returns the component folder README path for guidance pages', function guidancePath() {
+      assume(getGithubPath({ slugs: ['guidance', 'structure'], path: 'guidance/structure.mdx' })).equals(
+        'packages/@godaddy/antares/components/structure/README.mdx'
+      );
+    });
+
     it('returns nested component README path for nested component pages', function nestedComponentPath() {
       assume(getGithubPath({ slugs: ['components', 'layout', 'flex'], path: 'components/layout/flex.mdx' })).equals(
         'packages/@godaddy/antares/components/layout/flex/README.mdx'
