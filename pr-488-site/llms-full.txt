@@ -2484,10 +2484,6 @@ npm install --save @godaddy/antares
 
 <Examples of={Stories.Examples} />
 
-## Customization [#customization]
-
-Use `offset` on `Popover` to set the distance between the trigger and the menu, or set `--menu-offset` on `:root` to change the default.
-
 ## Accessibility [#accessibility]
 
 ### Keyboard [#keyboard]
