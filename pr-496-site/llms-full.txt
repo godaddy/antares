@@ -3836,6 +3836,8 @@ Use estimated heights for wrapping text. The layout remeasures rendered items. F
 
 For page-flow virtualization, omit the grid height. The document owns vertical scroll and the grid owns horizontal position. See **Virtualized document** for the page boundary and sticky header release.
 
+For uniform rows, the document example passes fixed `rowHeight` and `headingHeight` through `layoutOptions`. The bounded example uses `estimatedRowHeight` and `estimatedHeadingHeight` with `shouldObserveItemSize` to measure its visible rows. Set `stickyHeader`, `pinnedColumns` and `pinnedRows` on Table. Table supplies those settings to `TableLayout`.
+
 Virtualization limits mounted cells. Loading, filtering, sorting and pagination remain decisions about the data. Server rendering still builds the collection, and the browser measures the viewport before it can display a window of rows. For expensive initial data, page or progressively load the records.
 
 ## Customization [#customization]
@@ -3854,7 +3856,7 @@ In a native table the header sticks by default. Set `stickyHeader={false}` for a
 
 ### Who should scroll? [#who-should-scroll]
 
-A table inside a custom modal follows the modal content's vertical scroll. If the footer overlays the lower rows, the modal shares the footer's position and leaves space at the end of its scroll region. Pass a ref to the covering footer through `footerRef` and give the modal content trailing padding at least as tall as the overlapping footer. That padding lets the final row and its actions move above the footer. If the modal reserves space for its footer outside the scrollable content, omit the ref. [Modal with fixed footer in Figma](https://www.figma.com/design/NzYlCWQBnqS6LzkfdYH4AO/Table-Specs?node-id=2548-43513)
+A table inside a custom modal follows the modal content's vertical scroll. If the footer overlays the lower rows, the modal shares the footer's position and leaves space at the end of its scroll region. Pass a ref to the covering footer through `footerRef` and give the modal content trailing padding at least as tall as the overlapping footer. That padding lets the final row and its actions move above the footer. If the modal reserves space for its footer outside the scrollable content, omit the ref. Open **Table in a custom modal** to try the overlaid footer and its resize action. [Modal with fixed footer in Figma](https://www.figma.com/design/NzYlCWQBnqS6LzkfdYH4AO/Table-Specs?node-id=2548-43513)
 
 | Layout | Example to open | What to check |
 | --- | --- | --- |
@@ -3879,6 +3881,8 @@ The application chooses when to commit an edit and how to validate or save it. T
 ## Accessibility [#accessibility]
 
 Name the table with `aria-label` or `aria-labelledby`. Mark at least one meaningful column `isRowHeader`. Give blank headers for an action or checkbox an accessible name. A row id stays the same through sorting and editing. Set `textValue` on rows with composed content.
+
+Set `scrollbarLabel` to localize the name of the auxiliary horizontal scrollbar. The default is “Horizontal table scroll.”
 
 Use `Checkbox slot="selection"` in the header and each selectable row. RAC manages the mixed state and the association with the row. Keep the row's text and background stable during selection and hover. Preserve a visible keyboard focus indicator.
 
