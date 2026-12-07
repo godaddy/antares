@@ -4,7 +4,7 @@ import { Content, Header, Footer, ButtonGroup, Group, CornerActions } from './sr
 import { PlaygroundExample } from './examples/structure-playground.tsx';
 
 export default getMeta({
-  title: 'components/Structure'
+  title: 'Guidance/Structure'
 });
 
 export const ContentProps = getComponentDocs(Content);
