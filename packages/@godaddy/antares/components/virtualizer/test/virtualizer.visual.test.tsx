@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
-import { render } from 'vitest-browser-react';
+import { cleanup, render } from 'vitest-browser-react';
 import { preloadTestIcons, resetHover } from '#test/utils/test-helpers.tsx';
 import { RTLProvider } from '#utils/rtl-locale-provider.tsx';
 import { CardGroupExample } from '../examples/card-group.tsx';
@@ -17,7 +17,8 @@ describe('@godaddy/antares', function packageTests() {
     beforeEach(function enableWindowing() {
       vi.stubGlobal('process', { env: { VIRT_ON: '1' } });
     });
-    afterEach(function restoreGlobals() {
+    afterEach(async function restoreGlobals() {
+      await cleanup();
       vi.unstubAllGlobals();
     });
 
