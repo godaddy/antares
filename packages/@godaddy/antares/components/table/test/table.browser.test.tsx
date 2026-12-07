@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { cleanup, render } from 'vitest-browser-react';
+import { ExpandableExample } from '../examples/expandable.tsx';
+import { PlaygroundExample } from '../examples/table-playground.tsx';
+import { SelectionAndSortingExample } from '../examples/selection-and-sorting.tsx';
+import { TanStackTableExample } from '../examples/tanstack-table.tsx';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
+import { page } from 'vitest/browser';
+import { ControlledTableFixture } from './fixtures/table-test-states.tsx';
+
+describe('@godaddy/antares', function packageTests() {
+  describe('#Table', function tableTests() {
+    it('preserves a selected account when the order changes', async function selectAndSort() {
+      const { getByRole } = await render(<SelectionAndSortingExample />);
+      const andrea = getByRole('checkbox', { name: 'Select Andrea' });
+      andrea.element().focus();
+      await userEvent.keyboard(' ');
+      await expect.element(andrea).toBeChecked();
+      await expect.element(getByRole('checkbox', { name: 'Select All' })).toBePartiallyChecked();
+      const fee = getByRole('columnheader', { name: 'Monthly fee' });
+      await fee.click();
+      await expect.element(fee).toHaveAttribute('aria-sort', 'ascending');
+      await expect.element(andrea).toBeChecked();
+    });
+
+    it('reveals detail content through its disclosure', async function expand() {
+      const { getByRole } = await render(<ExpandableExample />);
+      const details = getByRole('button', { name: 'Details Queen' });
+      await details.click();
+      await expect.element(getByRole('button', { name: 'Manage account' })).toBeVisible();
+      await details.click();
+      await expect.element(getByRole('button', { name: 'Manage account' })).not.toBeInTheDocument();
+    });
+
+    it('sorts all accounts before paging and retains selection by account ID', async function paginatedSelection() {
+      const { getByRole, getByText } = await render(<TanStackTableExample />);
+      await getByRole('columnheader', { name: 'Monthly fee' }).click();
+      const selectPage = getByRole('checkbox', { name: 'Select this page' });
+      await expect.element(getByRole('rowheader', { name: 'Queen' })).toBeVisible();
+      await expect.element(getByRole('rowheader', { name: 'Andrea' })).toBeVisible();
+      selectPage.element().focus();
+      await userEvent.keyboard(' ');
+      await expect.element(getByText('2 accounts selected')).toBeVisible();
+      await getByRole('button', { name: 'Next page' }).click();
+      await expect.element(getByRole('rowheader', { name: 'Veronica' })).toBeVisible();
+      await expect.element(selectPage).not.toBeChecked();
+      await getByRole('button', { name: 'Previous page' }).click();
+      await expect.element(selectPage).toBeChecked();
+    });
+
+    it('hydrates the server-rendered grid without losing controlled state', async function hydrateTable() {
+      const container = document.createElement('div');
+      document.body.append(container);
+      container.innerHTML = renderToString(<ControlledTableFixture />);
+      const errors: unknown[] = [];
+      const root = hydrateRoot(container, <ControlledTableFixture />, {
+        onRecoverableError: (error) => errors.push(error)
+      });
+      try {
+        const grid = page.getByRole('treegrid', { name: 'Controlled accounts' });
+        await expect
+          .element(grid.getByRole('columnheader', { name: 'Fee' }))
+          .toHaveAttribute('aria-sort', 'descending');
+        await expect.element(grid.getByRole('rowheader', { name: 'Beatriz' })).toBeVisible();
+        await expect.element(grid.getByRole('checkbox', { name: 'Select Beatriz' })).toBeChecked();
+        const action = grid.getByRole('button', { name: 'Manage Beatriz' });
+        await action.click();
+        await expect.element(action).toHaveFocus();
+        expect(errors).toEqual([]);
+      } finally {
+        root.unmount();
+        container.remove();
+      }
+    });
+
+    it('reaches the last column from a clipped table using the horizontal control', async function visibleRail() {
+      try {
+        const { getByRole } = await render(
+          <div style={{ inlineSize: '18rem', blockSize: '8rem', overflow: 'hidden' }} data-testid="table-clip">
+            <PlaygroundExample maxBlockSize="14rem" stickyHeader pinnedColumns={2} />
+          </div>
+        );
+        const grid = getByRole('grid', { name: 'Account renewals' }).element();
+        const port = grid.parentElement;
+        if (!port) throw new Error('Table scroll region is missing');
+        const rail = getByRole('scrollbar', { name: 'Horizontal table scroll' });
+        await expect.element(rail).toBeVisible();
+        expect(port.scrollWidth).toBeGreaterThan(port.clientWidth);
+        const clip = page.getByTestId('table-clip').element();
+        expect(rail.element().getBoundingClientRect().bottom).toBeCloseTo(clip.getBoundingClientRect().bottom, 0);
+        rail.element().focus();
+        await userEvent.keyboard('{End}');
+        await expect.poll(() => port.scrollLeft).toBe(port.scrollWidth - port.clientWidth);
+        await userEvent.keyboard('{Home}');
+        await expect.poll(() => port.scrollLeft).toBe(0);
+      } finally {
+        await cleanup();
+        window.scrollTo(0, 0);
+      }
+    });
+  });
+});

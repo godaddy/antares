@@ -1,0 +1,402 @@
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import styles from './scroll-surface.module.css';
+
+interface SurfaceProps {
+  stickyHeader: boolean;
+  pinnedColumns: number;
+  pinnedRows: number;
+  maxBlockSize?: CSSProperties['maxBlockSize'];
+  footerRef?: RefObject<HTMLElement | null>;
+  virtualized?: boolean;
+  children: ReactNode;
+}
+
+function overflowClips(overflow: string) {
+  return /^(auto|scroll|hidden|clip)$/.test(overflow);
+}
+
+function pinCount(value: number, limit: number) {
+  return Math.max(0, Math.min(limit, Math.floor(value) || 0));
+}
+
+function measureColumns(table: HTMLTableElement) {
+  const columns = new Map<number, HTMLTableCellElement>();
+  for (const row of Array.from(table.tHead?.rows ?? [])) {
+    let nextIndex = 0;
+    for (const cell of Array.from(row.cells)) {
+      const index = Number(cell.getAttribute('aria-colindex')) - 1;
+      const start = index >= 0 ? index : nextIndex;
+      if (cell.colSpan === 1) columns.set(start, cell);
+      nextIndex = start + cell.colSpan;
+    }
+  }
+
+  return Array.from(columns.entries())
+    .sort(([a], [b]) => a - b)
+    .map(function measureColumn([index, cell]) {
+      const width = cell.getBoundingClientRect().width;
+      const minWidth = getComputedStyle(cell).minInlineSize;
+      return {
+        index,
+        width,
+        minimum: minWidth.endsWith('px') ? Number.parseFloat(minWidth) : width,
+        identifier: cell.hasAttribute('data-table-row-header'),
+        data: !cell.querySelector('input[type="checkbox"], [role="checkbox"]')
+      };
+    });
+}
+
+function pinnedColumnOffsets(table: HTMLTableElement, requested: number, visibleWidth: number) {
+  const columns = measureColumns(table);
+  const pinned = columns.slice(0, pinCount(requested, columns.length));
+  const identifier = pinned.find((column) => column.identifier);
+  const reserveColumn =
+    columns.slice(pinned.length).find((column) => column.data) ??
+    columns.findLast((column) => column.data && column !== identifier) ??
+    columns.findLast((column) => column !== identifier);
+  const reserve = Math.min(visibleWidth, reserveColumn?.minimum ?? visibleWidth);
+  const budget = Math.max(0, visibleWidth - reserve);
+  let width = pinned.reduce((sum, column) => sum + column.width, 0);
+  const offsets = new Map<number, number>();
+  if (identifier && identifier.width > budget) return offsets;
+
+  for (let index = pinned.length - 1; index >= 0 && width > budget; index--) {
+    const column = pinned[index];
+    if (column === identifier) continue;
+    width -= column.width;
+    pinned.splice(index, 1);
+  }
+
+  let offset = 0;
+  for (const column of pinned) {
+    offsets.set(column.index, offset);
+    offset += column.width;
+  }
+  return offsets;
+}
+
+function measurePins(
+  table: HTMLTableElement,
+  stickyHeader: boolean,
+  pinnedColumns: number,
+  pinnedRows: number,
+  visibleWidth: number
+) {
+  const offsets =
+    pinnedColumns > 0 ? pinnedColumnOffsets(table, pinnedColumns, visibleWidth) : new Map<number, number>();
+  const lastPinnedColumn = Array.from(offsets.keys()).at(-1);
+  const bodyRows = Array.from(table.tBodies).flatMap((section) => Array.from(section.rows));
+  const topRows = [
+    ...(stickyHeader ? Array.from(table.tHead?.rows ?? []) : []),
+    ...bodyRows
+      .filter((row) => !row.cells[0]?.hasAttribute('data-detail'))
+      .slice(0, pinCount(pinnedRows, bodyRows.length))
+  ];
+  const topOffsets = new Map<HTMLTableRowElement, number>();
+  let topHeight = 0;
+  for (const row of topRows) {
+    topOffsets.set(row, topHeight);
+    topHeight += row.getBoundingClientRect().height;
+  }
+
+  for (const row of Array.from(table.rows)) {
+    const top = topOffsets.get(row);
+    let nextIndex = 0;
+    for (const cell of Array.from(row.cells)) {
+      const index = Number(cell.getAttribute('aria-colindex')) - 1;
+      const start = index >= 0 ? index : nextIndex;
+      const end = start + cell.colSpan;
+      const inline = offsets.get(start);
+      const pinStart =
+        inline !== undefined &&
+        Array.from({ length: cell.colSpan }, (_, offset) => offsets.has(start + offset)).every(Boolean);
+      cell.toggleAttribute('data-pin-start', pinStart);
+      cell.toggleAttribute('data-pin-edge', pinStart && end - 1 === lastPinnedColumn);
+      cell.toggleAttribute('data-pin-top', top !== undefined);
+      cell.toggleAttribute('data-pin-bottom', row === topRows.at(-1));
+      if (pinStart) cell.style.setProperty('--_table-pin-start', `${inline}px`);
+      else cell.style.removeProperty('--_table-pin-start');
+      if (top !== undefined) cell.style.setProperty('--_table-pin-top', `${top}px`);
+      else cell.style.removeProperty('--_table-pin-top');
+      nextIndex = end;
+    }
+  }
+  return topHeight;
+}
+
+/** Keeps the original grid and its scroll position while a horizontal bar is out of view. */
+export function ScrollSurface({
+  children,
+  stickyHeader,
+  pinnedColumns,
+  pinnedRows,
+  maxBlockSize,
+  footerRef,
+  virtualized
+}: SurfaceProps) {
+  const surface = useRef<HTMLDivElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const thumb = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(
+    function trackVisibility() {
+      const shellElement = surface.current;
+      const wrapper = viewport.current;
+      const barElement = track.current;
+      const handleElement = thumb.current;
+      const gridElement = wrapper?.querySelector<HTMLElement>(
+        virtualized ? '[role="grid"], [role="treegrid"]' : ':scope > table'
+      );
+      const portElement = virtualized ? gridElement : wrapper;
+      if (!shellElement || !portElement || !gridElement || !barElement || !handleElement) return;
+      const shell = shellElement;
+      const port = portElement;
+      const grid = gridElement;
+      const bar = barElement;
+      const handle = handleElement;
+      if (grid.id) bar.setAttribute('aria-controls', grid.id);
+      const visualViewport = window.visualViewport;
+      const ancestors: HTMLElement[] = [];
+      let ancestor = port.parentElement;
+      while (ancestor && ancestor !== document.body && ancestor !== document.documentElement) {
+        ancestors.push(ancestor);
+        ancestor = ancestor.parentElement;
+      }
+
+      const clipAncestors = ancestors.filter(function isClipAncestor(element) {
+        const style = getComputedStyle(element);
+        return overflowClips(style.overflowX) || overflowClips(style.overflowY);
+      });
+      let virtualHeader: HTMLElement | null | undefined;
+      let frame = 0;
+      let needsMeasurement = false;
+      let pinnedHeight = 0;
+      let virtualShift = 0;
+      let max = 0;
+      let pendingScroll = 0;
+      let nativeSticky = false;
+      let rtl = false;
+      let dragging: { id: number; x: number; value: number } | undefined;
+
+      function getBounds() {
+        let top = visualViewport?.offsetTop ?? 0;
+        let bottom = top + (visualViewport?.height ?? window.innerHeight);
+        let left = visualViewport?.offsetLeft ?? 0;
+        let right = left + (visualViewport?.width ?? window.innerWidth);
+        for (const element of clipAncestors) {
+          const rect = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          if (overflowClips(style.overflowY)) {
+            top = Math.max(top, rect.top + element.clientTop);
+            bottom = Math.min(bottom, rect.top + element.clientTop + element.clientHeight);
+          }
+          if (overflowClips(style.overflowX)) {
+            left = Math.max(left, rect.left + element.clientLeft);
+            right = Math.min(right, rect.left + element.clientLeft + element.clientWidth);
+          }
+        }
+        const footer = footerRef?.current;
+        if (footer) bottom = Math.min(bottom, footer.getBoundingClientRect().top);
+        return { top, bottom, left, right };
+      }
+
+      function logicalScroll() {
+        return Math.max(0, Math.min(max, rtl ? -port.scrollLeft : port.scrollLeft));
+      }
+
+      function updateBar() {
+        const portRect = port.getBoundingClientRect();
+        const shellRect = shell.getBoundingClientRect();
+        const gridRect = grid.getBoundingClientRect();
+        const bounds = getBounds();
+        const left = Math.max(portRect.left + port.clientLeft, bounds.left);
+        const right = Math.min(portRect.left + port.clientLeft + port.clientWidth, bounds.right);
+        const bottom = Math.min(portRect.bottom, bounds.bottom);
+        const visible = bottom > Math.max(portRect.top, bounds.top) && right > left;
+        const offset = nativeSticky
+          ? port.scrollTop
+          : Math.max(0, Math.min(bounds.top - gridRect.top, gridRect.height - pinnedHeight));
+        const value = logicalScroll();
+        const nativeTrack = port.offsetHeight - port.clientHeight;
+        const showBar = max > 0 && visible && (nativeTrack <= 0 || portRect.bottom > bounds.bottom + 0.5);
+
+        grid.style.setProperty('--_table-scroll-top', `${offset}px`);
+        grid.toggleAttribute('data-scrolled-down', offset > 0.5);
+        grid.toggleAttribute('data-scrolled-inline', value > 0.5);
+        if (virtualized && !virtualHeader?.isConnected) {
+          virtualHeader = grid
+            .querySelector('[role="columnheader"]')
+            ?.closest<HTMLElement>('[role="rowgroup"]')?.parentElement;
+          virtualShift = 0;
+        }
+        if (virtualHeader) {
+          if (stickyHeader && !nativeSticky) {
+            const naturalTop = virtualHeader.getBoundingClientRect().top - virtualShift;
+            const desiredTop = Math.min(gridRect.bottom - pinnedHeight, Math.max(gridRect.top, bounds.top));
+            virtualShift = desiredTop - naturalTop;
+            virtualHeader.style.translate = `0 ${virtualShift}px`;
+          } else {
+            virtualShift = 0;
+            virtualHeader.style.translate = '';
+          }
+        }
+
+        if (!showBar && bar === document.activeElement) grid.focus({ preventScroll: true });
+        bar.hidden = !showBar;
+        if (!showBar) return;
+
+        bar.style.left = `${left - shellRect.left}px`;
+        bar.style.width = `${right - left}px`;
+        bar.style.bottom = `${shellRect.bottom - bottom}px`;
+        bar.style.direction = rtl ? 'rtl' : 'ltr';
+        const length = Math.min(right - left, Math.max(24, ((right - left) * port.clientWidth) / port.scrollWidth));
+        handle.style.inlineSize = `${length}px`;
+        handle.style.insetInlineStart = `${((right - left - length) * value) / max}px`;
+        bar.setAttribute('aria-valuemax', String(max));
+        bar.setAttribute('aria-valuenow', String(Math.round(value)));
+      }
+
+      function measure() {
+        const previous = max;
+        max = Math.max(0, port.scrollWidth - port.clientWidth);
+        rtl = getComputedStyle(grid!).direction === 'rtl';
+        nativeSticky = port.scrollHeight > port.clientHeight + 1;
+        grid.toggleAttribute('data-native-sticky', nativeSticky);
+        if (grid instanceof HTMLTableElement) {
+          pinnedHeight = measurePins(grid, stickyHeader, max ? pinnedColumns : 0, pinnedRows, port.clientWidth);
+        } else if (virtualHeader) {
+          pinnedHeight = virtualHeader.offsetHeight;
+        }
+        if (previous === 0 && max > 0) pendingScroll = 0;
+      }
+
+      function scheduleUpdate() {
+        if (frame) return;
+        frame = requestAnimationFrame(function updateFrame() {
+          frame = 0;
+          if (needsMeasurement) {
+            needsMeasurement = false;
+            measure();
+          }
+          updateBar();
+        });
+      }
+
+      function scheduleMeasure() {
+        needsMeasurement = true;
+        scheduleUpdate();
+      }
+
+      function moveTo(value: number) {
+        pendingScroll = Math.max(0, Math.min(max, value));
+        port.scrollLeft = rtl ? -pendingScroll : pendingScroll;
+        scheduleUpdate();
+      }
+
+      function onKeyDown(event: KeyboardEvent) {
+        const value = logicalScroll();
+        const forward = rtl ? -1 : 1;
+        const step = Math.max(24, port.clientWidth * 0.1);
+        const positions: Record<string, number> = {
+          ArrowLeft: value - forward * step,
+          ArrowRight: value + forward * step,
+          ArrowDown: value + step,
+          ArrowUp: value - step,
+          PageDown: value + port.clientWidth,
+          PageUp: value - port.clientWidth,
+          Home: 0,
+          End: max
+        };
+        if (!(event.key in positions)) return;
+        event.preventDefault();
+        moveTo(positions[event.key]);
+      }
+
+      function onPointerDown(event: PointerEvent) {
+        if (event.button !== 0) return;
+        const bounds = bar.getBoundingClientRect();
+        const length = handle.getBoundingClientRect().width;
+        const fromStart = rtl ? bounds.right - event.clientX : event.clientX - bounds.left;
+        if (event.target !== handle && bounds.width > length) {
+          moveTo(((fromStart - length / 2) / (bounds.width - length)) * max);
+        } else {
+          pendingScroll = logicalScroll();
+        }
+        dragging = { id: event.pointerId, x: event.clientX, value: pendingScroll };
+        bar.setPointerCapture(event.pointerId);
+      }
+
+      function onPointerMove(event: PointerEvent) {
+        if (dragging?.id !== event.pointerId) return;
+        const range = bar.clientWidth - handle.getBoundingClientRect().width;
+        if (range <= 0) return;
+        const delta = (event.clientX - dragging.x) * (rtl ? -1 : 1);
+        moveTo(dragging.value + (delta / range) * max);
+      }
+
+      function onPointerEnd() {
+        dragging = undefined;
+      }
+
+      const resize = new ResizeObserver(scheduleMeasure);
+      const mutation = new MutationObserver(scheduleMeasure);
+      for (const element of new Set([port, grid, ...clipAncestors, footerRef?.current])) {
+        if (element) resize.observe(element);
+      }
+      if (grid instanceof HTMLTableElement && grid.tHead) resize.observe(grid.tHead);
+      mutation.observe(grid, { childList: true, subtree: true, characterData: true });
+      window.addEventListener('scroll', scheduleUpdate, { capture: true, passive: true });
+      window.addEventListener('resize', scheduleMeasure, { passive: true });
+      visualViewport?.addEventListener('scroll', scheduleUpdate, { passive: true });
+      visualViewport?.addEventListener('resize', scheduleMeasure, { passive: true });
+      bar.addEventListener('keydown', onKeyDown);
+      bar.addEventListener('pointerdown', onPointerDown);
+      bar.addEventListener('pointermove', onPointerMove);
+      bar.addEventListener('lostpointercapture', onPointerEnd);
+      measure();
+      updateBar();
+
+      return function stopTracking() {
+        cancelAnimationFrame(frame);
+        resize.disconnect();
+        mutation.disconnect();
+        window.removeEventListener('scroll', scheduleUpdate, true);
+        window.removeEventListener('resize', scheduleMeasure);
+        visualViewport?.removeEventListener('scroll', scheduleUpdate);
+        visualViewport?.removeEventListener('resize', scheduleMeasure);
+        bar.removeEventListener('keydown', onKeyDown);
+        bar.removeEventListener('pointerdown', onPointerDown);
+        bar.removeEventListener('pointermove', onPointerMove);
+        bar.removeEventListener('lostpointercapture', onPointerEnd);
+      };
+    },
+    [stickyHeader, pinnedColumns, pinnedRows, maxBlockSize, footerRef, virtualized]
+  );
+
+  return (
+    <div ref={surface} className={styles.surface}>
+      <div
+        ref={viewport}
+        className={virtualized ? undefined : styles.port}
+        style={virtualized ? undefined : { maxBlockSize }}
+      >
+        {children}
+      </div>
+      <div
+        ref={track}
+        hidden
+        role="scrollbar"
+        aria-label="Horizontal table scroll"
+        aria-orientation="horizontal"
+        aria-valuemin={0}
+        aria-valuemax={0}
+        aria-valuenow={0}
+        tabIndex={0}
+        className={styles.track}
+      >
+        <span ref={thumb} className={styles.thumb} />
+      </div>
+    </div>
+  );
+}

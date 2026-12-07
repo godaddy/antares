@@ -1,0 +1,62 @@
+.truncate {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.editable {
+  --_table-cell-background: var(--color-input-background-default, var(--ux-1nu8itt, Canvas));
+  color: var(--color-input-text-default, var(--ux-1glcx6s, CanvasText));
+}
+
+.inlineEditor,
+.editable :where([data-table-editor="trigger"]) {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.22em;
+}
+
+.editable :where([data-table-editor="trigger"]) {
+  display: flex;
+  justify-content: flex-start;
+}
+
+@media (hover: hover) {
+  .editable:where(:hover) {
+    --_table-cell-background: var(--color-action-background-control-hovered, var(--ux-11rtwg8, Canvas));
+    color: var(--color-action-text-control-hovered, var(--ux-1e4ese5, CanvasText));
+  }
+}
+
+.editable:where(:focus-within) {
+  --_table-cell-background: var(--ux-1bhon5o, var(--color-input-background-default, Canvas));
+  --_table-cell-focus: inset 0 0 0 2px var(--ux-1im0suq, Highlight);
+  color: var(--ux-1klhlu1, CanvasText);
+}
+
+.inlineEditor:where(:focus),
+.editable :where([data-table-editor="trigger"]:focus) {
+  outline: none;
+  box-shadow: none;
+  text-decoration: none;
+}
+
+@media (forced-colors: active) {
+  .editable:where(:focus-within) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

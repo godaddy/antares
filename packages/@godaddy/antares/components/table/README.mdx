@@ -1,0 +1,173 @@
+---
+title: Table
+description: Compare records, sort values, select rows and compose controls in cells.
+---
+
+import { ArgTypes, Meta } from '@storybook/addon-docs/blocks';
+import { Examples } from '@bento/storybook-addon-helpers/runtime';
+import * as Stories from './table.stories.tsx';
+
+<Meta of={Stories} name="Overview" />
+
+A table helps people find a record, compare values in the same column and take action on a row. Choose a short label for each column and identify the column that names the row.
+
+## Features
+
+- Static JSX or keyed collections of records and columns.
+- Sortable column labels, selection checkboxes and composed cell content.
+- Three sizes. Document scrolling, bounded scrolling, pinned headers and leading columns.
+- Alpha examples for editable values and details that span a row.
+
+## Installation
+
+The public entry point is `@godaddy/antares/Table`. The examples below use the package root.
+
+```tsx
+import { Table, TableHeader, TableColumn, TableBody, TableRow, TableCell } from '@godaddy/antares';
+
+<Table aria-label="Subscriptions">
+  <TableHeader>
+    <TableColumn id="customer" isRowHeader>Customer</TableColumn>
+    <TableColumn id="price" align="end">Monthly fee</TableColumn>
+  </TableHeader>
+  <TableBody>
+    <TableRow id="account-27">
+      <TableCell>Queen</TableCell>
+      <TableCell align="end">$8</TableCell>
+    </TableRow>
+  </TableBody>
+</Table>
+```
+
+## Examples
+
+<Examples of={Stories.Examples} />
+
+### Using TanStack Table v8
+
+If your application already uses TanStack, keep its column definitions and row model. The **TanStack Table** example above renders a flat collection with one active sort column and two accounts per page. Applications using this recipe can install its dependency with `pnpm add @tanstack/react-table@8`.
+
+- Pass a business key to `getRowId`, then use `row.id` on `TableRow`. Render `model.getRowModel().rows` so the visible rows follow the current sort and page.
+- Let the Antares column handle pointer and keyboard activation. Translate its `onSortChange` to `model.setSorting` and derive `sortDescriptor` from that same state. Attach the sort action once.
+- Give Antares `Pagination` the value `pageIndex + 1` and translate its `onChange` back to `page - 1`. Sorting applies to the full collection before the page is sliced.
+
+For a remote collection, send sorting and pagination together with the request, and configure TanStack for manual sorting and pagination. [TanStack sorting](https://tanstack.com/table/v8/docs/guide/sorting) · [TanStack pagination](https://tanstack.com/table/v8/docs/guide/pagination)
+
+### Virtualizing a large table
+
+The **Virtualized table** example uses the existing Antares `Virtualizer` and `TableLayout` from the Table entry point. Give the Table a definite block size for a grid that scrolls inside the page. The grid owns both axes. Use stable record IDs so row selection survives when a row leaves the DOM.
+
+```tsx
+<Virtualizer layout={TableLayout} layoutOptions={{ estimatedRowHeight: 49, estimatedHeadingHeight: 49 }} shouldObserveItemSize>
+  <Table aria-label="Account directory" style={{ blockSize: '16rem' }}>
+    {/* Compose TableHeader and TableBody as in the full example above. */}
+  </Table>
+</Virtualizer>
+```
+
+Use estimated heights for wrapping text. The layout remeasures rendered items. For uniform rows with known heights, `rowHeight` and `headingHeight` take pixel values. The base table layout keeps its header visible in a bounded grid. Custom pinned columns and body rows belong to the layout in this mode. Table supplies its sticky options to the Antares `TableLayout`.
+
+For page-flow virtualization, omit the grid height. The document owns vertical scroll and the grid owns horizontal position. See **Virtualized document** for the page boundary and sticky header release.
+
+Virtualization limits mounted cells. Loading, filtering, sorting and pagination remain decisions about the data. Server rendering still builds the collection, and the browser measures the viewport before it can display a window of rows. For expensive initial data, page or progressively load the records.
+
+## Customization
+
+`size` sets the cell padding, base type and size context. Choose `sm`, `md` or `lg`. An explicit size wins over a surrounding `SizeProvider`. Medium is the default. Set the size of nested tags and text lockups to the intended tier when composing them.
+
+| Table size | Block / inline padding | Space between items | Icon | Text lockup / tag |
+| --- | --- | --- | --- | --- |
+| Small | 0.5 / 1 GU | 0.5 GU | 20 px | xs / sm |
+| Medium | 1.5 / 2 GU | 1 GU | 24 px | sm / md |
+| Large | 2.5 / 3 GU | 1.5 GU | 28 px | md / lg |
+
+Use `align="end"` for comparable numbers and trailing actions. Match column and cell alignment. Editable numbers align to the start. Cell text wraps by default. For `overflow="truncate"`, give the column a bounded width and provide a way to read the whole value with keyboard, touch and assistive technology.
+
+In a native table the header sticks by default. Set `stickyHeader={false}` for a short table in an overlay. `pinnedColumns={2}` keeps the first two columns in reading order. A selection column counts toward that number. `pinnedRows` counts additional leading body rows. Give the table a `maxBlockSize` only when it needs its own vertical scroll area. By default, scrolling belongs to the page or enclosing dialog.
+
+### Who should scroll?
+
+A table inside a custom modal follows the modal content's vertical scroll. If the footer overlays the lower rows, the modal shares the footer's position and leaves space at the end of its scroll region. Pass a ref to the covering footer through `footerRef` and give the modal content trailing padding at least as tall as the overlapping footer. That padding lets the final row and its actions move above the footer. If the modal reserves space for its footer outside the scrollable content, omit the ref. [Modal with fixed footer in Figma](https://www.figma.com/design/NzYlCWQBnqS6LzkfdYH4AO/Table-Specs?node-id=2548-43513)
+
+| Layout | Example to open | What to check |
+| --- | --- | --- |
+| Report with content above and below the table | **Scroll with the page**. Leave the height unset. | At a narrow width, scroll to Account 18. Reach its fee horizontally, then continue down past Account 36. The header should leave with the table. |
+| Work area with filters and actions that stay in view | **Pinned**. Reserve the available height for the table. In a full-height grid, `auto minmax(0, 1fr) auto` lets the filters and footer take their natural heights. | With tall filters, zoom, or wrapped rows, the horizontal bar at the bottom of the panel must still be reachable. A fixed maximum caps the panel's height but cannot tell how far down the page the panel starts. |
+| Large data set in a bounded region | **Virtualized table**. Set the available height on the grid inside the virtualizer. | Move focus beyond the mounted rows, scroll to the last column, then return to the selected account. |
+
+### Editing in a cell
+
+Use Antares `Input` with `slot="inline-editor"` inside `TableCell variant="editable"`. The cell supplies spacing, typography and focus treatment. A Select trigger or a button that opens a form can opt into the editable trigger treatment with `data-table-editor="trigger"`.
+
+```tsx
+<TableCell variant="editable">
+  <Input slot="inline-editor" aria-label="Account name" />
+</TableCell>
+```
+
+A conventional field fits in a form opened from the cell. The **Editable** example uses `TextField`, `Label` and `Input` for the amount in that popover. Editable numbers align to the start in English. [Input Tables in Figma](https://www.figma.com/design/NzYlCWQBnqS6LzkfdYH4AO/Table-Specs?node-id=4127-19317)
+
+The application chooses when to commit an edit and how to validate or save it. The **Editable** and **Expandable** examples are Alpha patterns for tables. The application supplies the content of expanded rows and decides when to load it.
+
+## Accessibility
+
+Name the table with `aria-label` or `aria-labelledby`. Mark at least one meaningful column `isRowHeader`. Give blank headers for an action or checkbox an accessible name. A row id stays the same through sorting and editing. Set `textValue` on rows with composed content.
+
+Use `Checkbox slot="selection"` in the header and each selectable row. RAC manages the mixed state and the association with the row. Keep the row's text and background stable during selection and hover. Preserve a visible keyboard focus indicator.
+
+The application decides which records its bulk action selects and whether selection persists after paging or filtering. Use `selectedKeys` and `onSelectionChange` to control selection. In an application that selects one page at a time, label the action **Select this page**. An application that selects across pages can provide a bulk action with a label such as **Select all 1,000 results** and manage those records in its data model.
+
+Sorting uses `allowsSorting`, `sortDescriptor` and `onSortChange`. The application returns records in the requested order. Use a numeric comparison for amounts and a locale-aware comparison for names.
+
+For a text editor, preserve caret navigation and IME composition. Label the control with its row and column when several rows can be edited. Restore focus when an anchored editor closes. Give every disclosure and icon-only action an accessible name.
+
+## Best Practices
+
+- Keep column labels to one or two words where possible. Align headers to the bottom and data cells to the top.
+- Compose a status with `Tag` or text and an icon. Use the existing controls for actions, selection and overlays.
+- A popover containing a table works best as a short, passive reading aid. Design suggests roughly three to five rows as an upper guide for small surfaces, including bottom sheets. Fit the columns to the available width. The entire popover scrolls together. A popover opened **from** an editable cell can contain labeled controls, help and Save/Cancel.
+- A tooltip can supply a short passive description. Keep its trigger outside the tooltip. An actionable comparison belongs in a dialog or on the page.
+- Place a large comparison on a page or in a full-screen surface. In a modal, keep the close control, content and action footer accessible as the table scrolls with the content.
+
+## Troubleshooting
+
+A missing row name usually means that the collection has no meaningful row-header column. A sort arrow without reordered data means the application updated the descriptor and still passed items in their previous order. If a cell grows wider while truncation is active, check its column width and the containing layout.
+
+## Props
+
+```tsx
+<Table>
+  <TableHeader>
+    <TableColumn />
+  </TableHeader>
+  <TableBody>
+    <TableRow>
+      <TableCell>{/* composed content */}</TableCell>
+    </TableRow>
+  </TableBody>
+</Table>
+```
+
+### Table
+
+<ArgTypes of={Stories.Props} />
+
+### TableHeader
+
+<ArgTypes of={Stories.HeaderProps} />
+
+### TableColumn
+
+<ArgTypes of={Stories.ColumnProps} />
+
+### TableBody
+
+<ArgTypes of={Stories.BodyProps} />
+
+### TableRow
+
+<ArgTypes of={Stories.RowProps} />
+
+### TableCell
+
+<ArgTypes of={Stories.CellProps} />
