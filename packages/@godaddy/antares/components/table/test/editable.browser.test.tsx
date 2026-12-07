@@ -44,8 +44,11 @@ describe('@godaddy/antares', function packageTests() {
       await name.fill('Andrea Lovelace');
       const cycle = getByRole('button').nth(0);
       await cycle.click();
-      await expect.element(name).toHaveValue('Andrea Lovelace');
       await expect.element(getByRole('option', { name: 'Monthly' })).toHaveFocus();
+      await userEvent.keyboard('{Escape}');
+      await name.fill('Discard after blur');
+      await userEvent.keyboard('{Escape}');
+      await expect.element(name).toHaveValue('Andrea Lovelace');
     });
 
     it('commits dropdown choices and preserves them when the popover is canceled', async function dropdownAndPopover() {

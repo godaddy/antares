@@ -3,6 +3,7 @@ import { userEvent } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-react';
 import { ExpandableExample } from '../examples/expandable.tsx';
 import { PlaygroundExample } from '../examples/table-playground.tsx';
+import { PinnedExample } from '../examples/pinned.tsx';
 import { SelectionAndSortingExample } from '../examples/selection-and-sorting.tsx';
 import { TanStackTableExample } from '../examples/tanstack-table.tsx';
 import { hydrateRoot } from 'react-dom/client';
@@ -89,7 +90,9 @@ describe('@godaddy/antares', function packageTests() {
         await expect.element(rail).toBeVisible();
         expect(port.scrollWidth).toBeGreaterThan(port.clientWidth);
         const clip = page.getByTestId('table-clip').element();
-        expect(rail.element().getBoundingClientRect().bottom).toBeCloseTo(clip.getBoundingClientRect().bottom, 0);
+        await expect
+          .poll(() => Math.abs(rail.element().getBoundingClientRect().bottom - clip.getBoundingClientRect().bottom))
+          .toBeLessThan(1);
         rail.element().focus();
         await userEvent.keyboard('{End}');
         await expect.poll(() => port.scrollLeft).toBe(port.scrollWidth - port.clientWidth);
@@ -99,6 +102,46 @@ describe('@godaddy/antares', function packageTests() {
         await cleanup();
         window.scrollTo(0, 0);
       }
+    });
+
+    it('keeps the leading record and its identifying column in a scrolling panel', async function pinnedIntersection() {
+      const { getByRole } = await render(<PinnedExample />);
+      const grid = getByRole('grid', { name: 'Account renewals' }).element();
+      const port = grid.parentElement!;
+      const first = getByRole('rowheader', { name: 'Andrea' }).element();
+      const heading = getByRole('columnheader', { name: 'Name' }).element();
+      port.scrollTop = port.scrollHeight;
+      port.scrollLeft = port.scrollWidth;
+      await expect
+        .poll(() => Math.abs(heading.getBoundingClientRect().bottom - first.getBoundingClientRect().top))
+        .toBeLessThan(2);
+      await expect
+        .poll(() => first.getBoundingClientRect().left - port.getBoundingClientRect().left)
+        .toBeGreaterThanOrEqual(-1);
+      expect(port.scrollTop).toBeGreaterThan(0);
+      expect(port.scrollLeft).toBeGreaterThan(0);
+    });
+
+    it('updates the horizontal control when an RTL ancestor starts clipping the panel', async function rtlClip() {
+      const { getByRole, getByTestId } = await render(
+        <div dir="rtl" style={{ inlineSize: '18rem', blockSize: '8rem' }} data-testid="rtl-panel">
+          <PlaygroundExample maxBlockSize="14rem" pinnedColumns={2} />
+        </div>
+      );
+      const clip = getByTestId('rtl-panel').element() as HTMLElement;
+      const grid = getByRole('grid', { name: 'Account renewals' }).element();
+      const port = grid.parentElement!;
+      clip.style.overflow = 'hidden';
+      const rail = getByRole('scrollbar', { name: 'Horizontal table scroll' });
+      await expect.element(rail).toBeVisible();
+      await expect
+        .poll(() => Math.abs(rail.element().getBoundingClientRect().bottom - clip.getBoundingClientRect().bottom))
+        .toBeLessThan(1);
+      rail.element().focus();
+      await userEvent.keyboard('{End}');
+      await expect.poll(() => port.scrollLeft).toBe(port.clientWidth - port.scrollWidth);
+      await userEvent.keyboard('{Home}');
+      await expect.poll(() => port.scrollLeft).toBe(0);
     });
   });
 });

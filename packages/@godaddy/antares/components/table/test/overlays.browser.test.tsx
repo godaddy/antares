@@ -43,5 +43,25 @@ describe('@godaddy/antares', function packageTests() {
       await userEvent.keyboard('{Escape}');
       await expect.element(trigger).toHaveFocus();
     });
+
+    it('reveals the final row action above an overlaid footer', async function overlaidAction() {
+      const { getByRole } = await render(<OverlaysExample />);
+      await getByRole('button', { name: 'Review with overlaid actions' }).click();
+      const dialog = getByRole('dialog', { name: 'Review accounts' });
+      const rail = dialog.getByRole('scrollbar', { name: 'Horizontal table scroll' });
+      await expect.element(rail).toBeVisible();
+      rail.element().focus();
+      await userEvent.keyboard('{End}');
+      const resize = dialog.getByRole('button', { name: 'Resize footer' });
+      await resize.click();
+      const final = dialog.getByRole('button', { name: 'Open Account 36' });
+      const footer = resize.element().closest('[style*="position: absolute"]')!;
+      final.element().focus();
+      await expect.element(final).toHaveFocus();
+      await expect
+        .poll(() => final.element().getBoundingClientRect().bottom <= footer.getBoundingClientRect().top + 1)
+        .toBe(true);
+      await final.click();
+    });
   });
 });

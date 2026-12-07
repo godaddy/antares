@@ -100,6 +100,18 @@
   block-size: 100%;
 }
 
+.table :where([data-table-virtual-pin]) {
+  /* LayoutInfo retains the column. The grid supplies the inline position consistently across engines. */
+  position: absolute !important;
+  inset-inline-start: calc(var(--_table-virtual-pin) + var(--_table-scroll-inline, 0px)) !important;
+  inset-block-start: 0 !important;
+}
+
+.table :where([data-table-virtual-row]) {
+  position: absolute !important;
+  inset-block-start: calc(var(--_table-virtual-row-top) + var(--_table-scroll-top, 0px)) !important;
+}
+
 .table:where([data-virtualized]) :where([role="columnheader"], [role="gridcell"], [role="rowheader"]) {
   box-sizing: border-box;
   min-block-size: 100%;

@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-react';
 import { VirtualizedExample } from '../examples/virtualized.tsx';
-import { OverlaidFooterFixture } from './fixtures/overlay-tables.tsx';
+import { VirtualizedDocumentExample } from '../examples/virtualized-document.tsx';
+import { OverlaidFooter } from '../examples/overlaid-footer.tsx';
 
 describe('@godaddy/antares', function packageTests() {
   describe('#Table in Virtualizer', function virtualTableTests() {
@@ -51,10 +52,24 @@ describe('@godaddy/antares', function packageTests() {
       expect(cell.top).toBeLessThan(grid.getBoundingClientRect().bottom);
       expect(cell.bottom).toBeGreaterThan(grid.getBoundingClientRect().top);
     });
+
+    it('retains the leading body row at the top of a distant window', async function keepLeadingRow() {
+      const { getByRole } = await render(<VirtualizedExample pinnedRows={1} />);
+      const grid = getByRole('treegrid', { name: 'Account directory' }).element();
+      const leading = getByRole('rowheader', { name: 'Account 1' });
+      const heading = getByRole('columnheader', { name: 'Account' });
+      grid.scrollTop = grid.scrollHeight;
+      await expect.element(getByRole('rowheader', { name: 'Account 1000' })).toBeVisible();
+      await expect
+        .poll(() =>
+          Math.abs(heading.element().getBoundingClientRect().bottom - leading.element().getBoundingClientRect().top)
+        )
+        .toBeLessThan(3);
+    });
     it('keeps the header and horizontal control in reach during page scroll', async function pageFlow() {
       const { getByRole } = await render(
         <article style={{ inlineSize: '24rem', maxInlineSize: '100%' }}>
-          <VirtualizedExample pageFlow />
+          <VirtualizedDocumentExample />
         </article>
       );
       const grid = getByRole('treegrid', { name: 'Account directory' }).element();
@@ -77,35 +92,48 @@ describe('@godaddy/antares', function packageTests() {
     });
 
     it('retains an unsaved value and expanded detail when a record leaves the window', async function recycleDraftAndDetail() {
+      const original = { width: window.innerWidth, height: window.innerHeight };
+      await page.viewport(900, 700);
       const { getByRole, getByText } = await render(<VirtualizedExample />);
       const grid = getByRole('treegrid', { name: 'Account directory' }).element();
       const editor = getByRole('textbox', { name: 'Plan for Account 2' });
-      grid.scrollLeft = grid.scrollWidth;
-      const trigger = getByRole('button', { name: 'Details Account 2' });
-      await expect.element(trigger).toBeVisible();
-      await expect.poll(() => getComputedStyle(trigger.element()).pointerEvents).toBe('auto');
-      trigger.element().focus({ preventScroll: true });
-      await userEvent.keyboard('{Enter}');
-      const detail = getByText('Billing preferences and renewal history for Account 2.');
-      await expect.element(detail).toBeVisible();
-      grid.scrollLeft = 0;
-      await editor.fill('Retained draft');
-      getByRole('rowheader', { name: 'Account 2' }).element().focus();
-      grid.scrollTop = grid.scrollHeight;
-      const last = getByRole('rowheader', { name: 'Account 1000' });
-      await expect.element(last).toBeVisible();
-      last.element().focus();
-      await expect.element(editor).not.toBeInTheDocument();
-      grid.scrollTop = 0;
-      await expect.element(editor).toHaveValue('Retained draft');
-      await expect.element(detail).toBeVisible();
+      const row = getByRole('row', { name: 'Account 2' });
+      try {
+        await expect.element(row).toHaveAttribute('aria-expanded', 'false');
+        row.element().focus();
+        await userEvent.keyboard('{ArrowRight}');
+        await expect.element(row).toHaveAttribute('aria-expanded', 'true');
+        const detail = getByText('Billing preferences and renewal history for Account 2.');
+        await expect.element(detail).toBeVisible();
+        await editor.fill('Retained draft');
+        await expect.element(editor).toHaveValue('Retained draft');
+        grid.focus({ preventScroll: true });
+        grid.scrollTo({ top: 12000, behavior: 'instant' });
+        await expect.poll(() => grid.scrollTop).toBeGreaterThan(1000);
+        function distantRow() {
+          return [...grid.querySelectorAll<HTMLElement>('[role="rowheader"]')].find(function visibleCell(cell) {
+            const rect = cell.getBoundingClientRect();
+            const bounds = grid.getBoundingClientRect();
+            return rect.top >= bounds.top + 56 && rect.bottom < bounds.bottom;
+          });
+        }
+        await expect.poll(distantRow).toBeInstanceOf(HTMLElement);
+        expect(distantRow()?.textContent).not.toBe('Account 2');
+        distantRow()?.focus({ preventScroll: true });
+        await expect.element(editor).not.toBeInTheDocument();
+        grid.focus({ preventScroll: true });
+        grid.scrollTop = 0;
+        await expect.poll(() => grid.scrollTop).toBeLessThan(2);
+        await expect.element(editor).toHaveValue('Retained draft');
+        await expect.element(detail).toBeVisible();
+      } finally {
+        await page.viewport(original.width, original.height);
+      }
     });
 
     it('keeps the virtual horizontal bar above an overlaid footer as it grows', async function virtualFooter() {
       const { getByRole } = await render(
-        <OverlaidFooterFixture>
-          {(footerRef) => <VirtualizedExample pageFlow footerRef={footerRef} />}
-        </OverlaidFooterFixture>
+        <OverlaidFooter>{(footerRef) => <VirtualizedExample pageFlow footerRef={footerRef} />}</OverlaidFooter>
       );
       await getByRole('button', { name: 'Review with overlaid actions' }).click();
       const dialog = getByRole('dialog', { name: 'Review accounts' });

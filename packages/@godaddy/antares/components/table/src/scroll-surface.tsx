@@ -7,6 +7,7 @@ interface SurfaceProps {
   pinnedRows: number;
   maxBlockSize?: CSSProperties['maxBlockSize'];
   footerRef?: RefObject<HTMLElement | null>;
+  scrollbarLabel?: string;
   virtualized?: boolean;
   children: ReactNode;
 }
@@ -121,7 +122,27 @@ function measurePins(
       nextIndex = end;
     }
   }
-  return topHeight;
+  return { height: topHeight, rows: topRows };
+}
+
+function positionVirtualPins(grid: HTMLElement) {
+  const offsets = new Map<string, number>();
+  let offset = 0;
+  for (const column of grid.querySelectorAll('[role="columnheader"][aria-colindex]')) {
+    const wrapper = column.parentElement;
+    if (wrapper?.style.position !== 'sticky') continue;
+    offsets.set(column.getAttribute('aria-colindex')!, offset);
+    offset += Number.parseFloat(wrapper.style.width) || 0;
+  }
+  for (const cell of grid.querySelectorAll('[aria-colindex]')) {
+    const wrapper = cell.parentElement;
+    if (wrapper?.getAttribute('role') !== 'presentation') continue;
+    const columnOffset = offsets.get(cell.getAttribute('aria-colindex')!);
+    const pinned = wrapper.style.position === 'sticky' && columnOffset !== undefined;
+    wrapper.toggleAttribute('data-table-virtual-pin', pinned);
+    if (pinned) wrapper.style.setProperty('--_table-virtual-pin', `${columnOffset}px`);
+    else wrapper.style.removeProperty('--_table-virtual-pin');
+  }
 }
 
 /** Keeps the original grid and its scroll position while a horizontal bar is out of view. */
@@ -132,6 +153,7 @@ export function ScrollSurface({
   pinnedRows,
   maxBlockSize,
   footerRef,
+  scrollbarLabel = 'Horizontal table scroll',
   virtualized
 }: SurfaceProps) {
   const surface = useRef<HTMLDivElement>(null);
@@ -164,15 +186,16 @@ export function ScrollSurface({
         ancestor = ancestor.parentElement;
       }
 
-      const clipAncestors = ancestors.filter(function isClipAncestor(element) {
-        const style = getComputedStyle(element);
-        return overflowClips(style.overflowX) || overflowClips(style.overflowY);
-      });
+      let clipAncestors: { element: HTMLElement; inline: boolean; block: boolean }[] = [];
+      let observedFooter: HTMLElement | null | undefined;
       let virtualHeader: HTMLElement | null | undefined;
+      let virtualRows: HTMLElement[] = [];
+      let nativeRows: HTMLTableRowElement[] = [];
       let frame = 0;
       let needsMeasurement = false;
       let pinnedHeight = 0;
       let virtualShift = 0;
+      let nativeTrack = 0;
       let max = 0;
       let pendingScroll = 0;
       let nativeSticky = false;
@@ -184,14 +207,13 @@ export function ScrollSurface({
         let bottom = top + (visualViewport?.height ?? window.innerHeight);
         let left = visualViewport?.offsetLeft ?? 0;
         let right = left + (visualViewport?.width ?? window.innerWidth);
-        for (const element of clipAncestors) {
+        for (const { element, inline, block } of clipAncestors) {
           const rect = element.getBoundingClientRect();
-          const style = getComputedStyle(element);
-          if (overflowClips(style.overflowY)) {
+          if (block) {
             top = Math.max(top, rect.top + element.clientTop);
             bottom = Math.min(bottom, rect.top + element.clientTop + element.clientHeight);
           }
-          if (overflowClips(style.overflowX)) {
+          if (inline) {
             left = Math.max(left, rect.left + element.clientLeft);
             right = Math.min(right, rect.left + element.clientLeft + element.clientWidth);
           }
@@ -209,27 +231,19 @@ export function ScrollSurface({
         const portRect = port.getBoundingClientRect();
         const shellRect = shell.getBoundingClientRect();
         const gridRect = grid.getBoundingClientRect();
+        const portWidth = port.clientWidth;
+        const portStart = portRect.left + port.clientLeft;
         const bounds = getBounds();
-        const left = Math.max(portRect.left + port.clientLeft, bounds.left);
-        const right = Math.min(portRect.left + port.clientLeft + port.clientWidth, bounds.right);
+        const left = Math.max(portStart, bounds.left);
+        const right = Math.min(portStart + portWidth, bounds.right);
         const bottom = Math.min(portRect.bottom, bounds.bottom);
         const visible = bottom > Math.max(portRect.top, bounds.top) && right > left;
         const offset = nativeSticky
           ? port.scrollTop
           : Math.max(0, Math.min(bounds.top - gridRect.top, gridRect.height - pinnedHeight));
         const value = logicalScroll();
-        const nativeTrack = port.offsetHeight - port.clientHeight;
         const showBar = max > 0 && visible && (nativeTrack <= 0 || portRect.bottom > bounds.bottom + 0.5);
 
-        grid.style.setProperty('--_table-scroll-top', `${offset}px`);
-        grid.toggleAttribute('data-scrolled-down', offset > 0.5);
-        grid.toggleAttribute('data-scrolled-inline', value > 0.5);
-        if (virtualized && !virtualHeader?.isConnected) {
-          virtualHeader = grid
-            .querySelector('[role="columnheader"]')
-            ?.closest<HTMLElement>('[role="rowgroup"]')?.parentElement;
-          virtualShift = 0;
-        }
         if (virtualHeader) {
           if (stickyHeader && !nativeSticky) {
             const naturalTop = virtualHeader.getBoundingClientRect().top - virtualShift;
@@ -241,7 +255,14 @@ export function ScrollSurface({
             virtualHeader.style.translate = '';
           }
         }
-
+        if (virtualized) {
+          grid.style.setProperty('--_table-scroll-top', `${offset}px`);
+          grid.style.setProperty('--_table-scroll-inline', `${value}px`);
+        } else if (!nativeSticky) {
+          for (const row of nativeRows) row.style.setProperty('--_table-scroll-top', `${offset}px`);
+        }
+        grid.toggleAttribute('data-scrolled-down', offset > 0.5);
+        grid.toggleAttribute('data-scrolled-inline', value > 0.5);
         if (!showBar && bar === document.activeElement) grid.focus({ preventScroll: true });
         bar.hidden = !showBar;
         if (!showBar) return;
@@ -250,7 +271,7 @@ export function ScrollSurface({
         bar.style.width = `${right - left}px`;
         bar.style.bottom = `${shellRect.bottom - bottom}px`;
         bar.style.direction = rtl ? 'rtl' : 'ltr';
-        const length = Math.min(right - left, Math.max(24, ((right - left) * port.clientWidth) / port.scrollWidth));
+        const length = Math.min(right - left, Math.max(24, ((right - left) * portWidth) / (portWidth + max)));
         handle.style.inlineSize = `${length}px`;
         handle.style.insetInlineStart = `${((right - left - length) * value) / max}px`;
         bar.setAttribute('aria-valuemax', String(max));
@@ -258,15 +279,56 @@ export function ScrollSurface({
       }
 
       function measure() {
+        clipAncestors = ancestors
+          .map(function readOverflow(element) {
+            const style = getComputedStyle(element);
+            return { element, inline: overflowClips(style.overflowX), block: overflowClips(style.overflowY) };
+          })
+          .filter(({ inline, block }) => inline || block);
+        if (observedFooter !== footerRef?.current) {
+          if (observedFooter) resize.unobserve(observedFooter);
+          observedFooter = footerRef?.current;
+          if (observedFooter) resize.observe(observedFooter);
+        }
         const previous = max;
         max = Math.max(0, port.scrollWidth - port.clientWidth);
-        rtl = getComputedStyle(grid!).direction === 'rtl';
+        rtl = getComputedStyle(grid).direction === 'rtl';
+        const portStyle = getComputedStyle(port);
+        nativeTrack =
+          port.offsetHeight -
+          port.clientHeight -
+          Number.parseFloat(portStyle.borderTopWidth) -
+          Number.parseFloat(portStyle.borderBottomWidth);
         nativeSticky = port.scrollHeight > port.clientHeight + 1;
         grid.toggleAttribute('data-native-sticky', nativeSticky);
         if (grid instanceof HTMLTableElement) {
-          pinnedHeight = measurePins(grid, stickyHeader, max ? pinnedColumns : 0, pinnedRows, port.clientWidth);
-        } else if (virtualHeader) {
-          pinnedHeight = virtualHeader.offsetHeight;
+          const pins = measurePins(grid, stickyHeader, max ? pinnedColumns : 0, pinnedRows, port.clientWidth);
+          pinnedHeight = pins.height;
+          nativeRows = pins.rows;
+        } else {
+          positionVirtualPins(grid);
+          if (!virtualHeader?.isConnected) {
+            virtualHeader = grid
+              .querySelector('[role="columnheader"]')
+              ?.closest<HTMLElement>('[role="rowgroup"]')?.parentElement;
+            virtualShift = 0;
+          }
+          virtualRows = [];
+          if (pinnedRows > 0) {
+            for (const row of grid.querySelectorAll('[role="row"]')) {
+              const wrapper = row.parentElement;
+              const group = row.closest('[role="rowgroup"]')?.parentElement;
+              if (wrapper?.style.position !== 'sticky' || !group || row.querySelector('[role="columnheader"]'))
+                continue;
+              const top = Number.parseFloat(wrapper.style.top) - (Number.parseFloat(group.style.top) || 0);
+              wrapper.toggleAttribute('data-table-virtual-row', true);
+              wrapper.style.setProperty('--_table-virtual-row-top', `${top}px`);
+              virtualRows.push(wrapper);
+            }
+          }
+          pinnedHeight =
+            (stickyHeader ? (virtualHeader?.offsetHeight ?? 0) : 0) +
+            virtualRows.reduce((height, row) => height + row.offsetHeight, 0);
         }
         if (previous === 0 && max > 0) pendingScroll = 0;
       }
@@ -341,8 +403,11 @@ export function ScrollSurface({
 
       const resize = new ResizeObserver(scheduleMeasure);
       const mutation = new MutationObserver(scheduleMeasure);
-      for (const element of new Set([port, grid, ...clipAncestors, footerRef?.current])) {
-        if (element) resize.observe(element);
+      for (const element of new Set([port, grid, ...ancestors])) {
+        resize.observe(element);
+      }
+      for (const ancestor of ancestors) {
+        mutation.observe(ancestor, { attributes: true, attributeFilter: ['class', 'style', 'dir'] });
       }
       if (grid instanceof HTMLTableElement && grid.tHead) resize.observe(grid.tHead);
       mutation.observe(grid, { childList: true, subtree: true, characterData: true });
@@ -387,7 +452,7 @@ export function ScrollSurface({
         ref={track}
         hidden
         role="scrollbar"
-        aria-label="Horizontal table scroll"
+        aria-label={scrollbarLabel}
         aria-orientation="horizontal"
         aria-valuemin={0}
         aria-valuemax={0}

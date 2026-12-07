@@ -2,6 +2,7 @@ import { useContext, useMemo } from 'react';
 import { TableLayout as RACTableLayout, type TableLayoutProps as RACTableLayoutProps } from 'react-aria-components';
 import { TableLayoutContext, type TableLayoutSettings } from './table-layout-context.ts';
 
+/** React Aria sizing options and the pinning settings supplied by Antares Table. */
 export interface TableLayoutOptions extends RACTableLayoutProps, TableLayoutSettings {}
 
 function useTableLayoutOptions(base: RACTableLayoutProps): TableLayoutOptions {
@@ -68,14 +69,6 @@ export class TableLayout extends RACTableLayout<unknown, TableLayoutOptions> {
     return header;
   }
 
-  protected override buildHeaderRow(
-    ...args: Parameters<RACTableLayout<unknown>['buildHeaderRow']>
-  ): ReturnType<RACTableLayout<unknown>['buildHeaderRow']> {
-    const row = super.buildHeaderRow(...args);
-    row.layoutInfo.allowOverflow = true;
-    return row;
-  }
-
   protected override buildRowGroup(
     ...args: Parameters<RACTableLayout<unknown>['buildRowGroup']>
   ): ReturnType<RACTableLayout<unknown>['buildRowGroup']> {
@@ -84,22 +77,16 @@ export class TableLayout extends RACTableLayout<unknown, TableLayoutOptions> {
     return group;
   }
 
-  protected override buildRow(
-    ...args: Parameters<RACTableLayout<unknown>['buildRow']>
-  ): ReturnType<RACTableLayout<unknown>['buildRow']> {
-    const row = super.buildRow(...args);
-    row.layoutInfo.allowOverflow = true;
-    return row;
-  }
-
   override getVisibleLayoutInfos(rect: Parameters<RACTableLayout<unknown>['getVisibleLayoutInfos']>[0]) {
     const visible = super.getVisibleLayoutInfos(rect);
     if (!this.leadingRows || rect.height <= 1) return visible;
 
-    const group = this.layoutNodes.get(this.collection.body.key);
     const keys = new Set(visible.map((info) => info.key));
-    for (const row of group?.children?.slice(0, this.leadingRows) ?? []) {
-      const info = this.getLayoutInfo(row.layoutInfo.key);
+    let remaining = this.leadingRows;
+    for (const row of this.collection.getChildren?.(this.collection.body.key) ?? []) {
+      if (row.type !== 'item') continue;
+      if (remaining-- === 0) break;
+      const info = this.getLayoutInfo(row.key);
       if (!info) continue;
       info.isSticky = true;
       info.zIndex = 2;

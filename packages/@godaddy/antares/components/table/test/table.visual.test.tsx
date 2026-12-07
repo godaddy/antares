@@ -2,6 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { cleanup, render } from 'vitest-browser-react';
 import { preloadTestIcons, resetHover } from '#test/utils/test-helpers.tsx';
 import { EditableExample } from '../examples/editable.tsx';
+import { CellContentExample } from '../examples/cell-content.tsx';
 import { ExpandableExample } from '../examples/expandable.tsx';
 import { PlaygroundExample } from '../examples/table-playground.tsx';
 import { VirtualizedExample } from '../examples/virtualized.tsx';
@@ -30,6 +31,11 @@ describe('@godaddy/antares', function packageTests() {
     it('shows expanded record content within its row', async function expansion() {
       const { container } = await render(<ExpandableExample expanded />);
       await expect(container).toMatchScreenshot('table-expanded');
+    });
+
+    it('uses the table density with composed Antares cell content', async function composedCells() {
+      const { container } = await render(<CellContentExample />);
+      await expect(container).toMatchScreenshot('table-cell-content');
     });
 
     it('renders the scrolled virtual grid', async function virtualWindow() {

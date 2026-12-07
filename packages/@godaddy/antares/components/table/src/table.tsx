@@ -30,11 +30,25 @@ export interface TableProps extends Omit<RACTableProps, 'dragAndDropHooks'> {
 
   /** Footer covering the lower edge of the outer dialog scroll region. */
   footerRef?: RefObject<HTMLElement | null>;
+
+  /** Localized accessible name for the auxiliary horizontal scrollbar. */
+  scrollbarLabel?: string;
 }
 
 /** A named data grid with rows, columns and composed Antares controls. */
 export const Table = forwardRef<HTMLTableElement | HTMLDivElement, TableProps>(function Table(
-  { className, size, stickyHeader = true, pinnedColumns = 0, pinnedRows = 0, maxBlockSize, footerRef, style, ...props },
+  {
+    className,
+    size,
+    stickyHeader = true,
+    pinnedColumns = 0,
+    pinnedRows = 0,
+    maxBlockSize,
+    footerRef,
+    scrollbarLabel,
+    style,
+    ...props
+  },
   ref
 ) {
   const density = useDeclaredSize(size) ?? 'md';
@@ -62,7 +76,7 @@ export const Table = forwardRef<HTMLTableElement | HTMLDivElement, TableProps>(f
     <SizeProvider size={density}>
       <ScrollSurface
         virtualized={isVirtualized}
-        {...{ stickyHeader, pinnedColumns, pinnedRows, maxBlockSize, footerRef }}
+        {...{ stickyHeader, pinnedColumns, pinnedRows, maxBlockSize, footerRef, scrollbarLabel }}
       >
         {isVirtualized ? (
           <TableLayoutContext.Provider value={layoutSettings}>

@@ -1,9 +1,10 @@
-import { forwardRef } from 'react';
+import { forwardRef, useContext, type ReactNode, type RefAttributes } from 'react';
 import {
   Cell as RACCell,
   DEFAULT_SLOT,
   composeRenderProps,
-  type CellProps as RACCellProps
+  type CellProps as RACCellProps,
+  type InputProps
 } from 'react-aria-components';
 import { InputContext } from '#components/input';
 import { composeClassName } from '#utils/render-props.ts';
@@ -20,12 +21,27 @@ export interface TableCellProps extends RACCellProps {
   variant?: 'editable';
 }
 
-const editableInput = {
-  slots: {
-    [DEFAULT_SLOT]: {},
-    'inline-editor': { className: styles.inlineEditor }
-  }
-};
+function EditableInputProvider({ children }: { children: ReactNode }) {
+  const context = useContext(InputContext);
+  interface SlotProps extends InputProps, RefAttributes<HTMLInputElement> {}
+  const slots: Record<string | symbol, SlotProps> =
+    context && 'slots' in context
+      ? (context.slots ?? {})
+      : { [DEFAULT_SLOT]: (context as SlotProps | undefined) ?? {} };
+  const editor = slots['inline-editor'] ?? slots[DEFAULT_SLOT];
+  return (
+    <InputContext.Provider
+      value={{
+        slots: {
+          ...slots,
+          'inline-editor': { ...editor, className: composeClassName(editor?.className, styles.inlineEditor) }
+        }
+      }}
+    >
+      {children}
+    </InputContext.Provider>
+  );
+}
 
 /** A data cell that can hold text, composed controls or a rendered detail. */
 export const TableCell = forwardRef<HTMLTableCellElement | HTMLDivElement, TableCellProps>(function TableCell(
@@ -41,11 +57,7 @@ export const TableCell = forwardRef<HTMLTableCellElement | HTMLDivElement, Table
     >
       {composeRenderProps(children, function renderCell(content) {
         const body = overflow === 'truncate' ? <span className={styles.truncate}>{content}</span> : content;
-        return variant === 'editable' ? (
-          <InputContext.Provider value={editableInput}>{body}</InputContext.Provider>
-        ) : (
-          body
-        );
+        return variant === 'editable' ? <EditableInputProvider>{body}</EditableInputProvider> : body;
       })}
     </RACCell>
   );
