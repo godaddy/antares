@@ -3,7 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-react';
 import { VirtualizedExample } from '../examples/virtualized.tsx';
 import { VirtualizedDocumentExample } from '../examples/virtualized-document.tsx';
-import { OverlaidFooter } from '../examples/overlaid-footer.tsx';
+import { OverlaidFooterExample } from '../examples/overlaid-footer.tsx';
 
 describe('@godaddy/antares', function packageTests() {
   describe('#Table in Virtualizer', function virtualTableTests() {
@@ -133,7 +133,9 @@ describe('@godaddy/antares', function packageTests() {
 
     it('keeps the virtual horizontal bar above an overlaid footer as it grows', async function virtualFooter() {
       const { getByRole } = await render(
-        <OverlaidFooter>{(footerRef) => <VirtualizedExample pageFlow footerRef={footerRef} />}</OverlaidFooter>
+        <OverlaidFooterExample>
+          {(footerRef) => <VirtualizedExample pageFlow footerRef={footerRef} />}
+        </OverlaidFooterExample>
       );
       await getByRole('button', { name: 'Review with overlaid actions' }).click();
       const dialog = getByRole('dialog', { name: 'Review accounts' });

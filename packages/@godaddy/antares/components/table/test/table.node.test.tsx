@@ -2,6 +2,7 @@ import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { DefaultExample } from '../examples/default.tsx';
 import { EditableExample } from '../examples/editable.tsx';
+import { OverlaidFooterExample } from '../examples/overlaid-footer.tsx';
 import { SearchResultsExample } from '../examples/search-results.tsx';
 import { TanStackTableExample } from '../examples/tanstack-table.tsx';
 import { VirtualizedExample } from '../examples/virtualized.tsx';
@@ -23,6 +24,10 @@ describe('@godaddy/antares', function packageTests() {
 
     it('renders the search results example', function searchMarkup() {
       expect(renderToString(<SearchResultsExample />)).toMatchSnapshot();
+    });
+
+    it('renders the documented custom modal with its default table', function modalMarkup() {
+      expect(renderToString(<OverlaidFooterExample />)).toContain('Review with overlaid actions');
     });
 
     it.each([{ pageFlow: false }, { pageFlow: true }])(

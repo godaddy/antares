@@ -2,7 +2,16 @@ import { useCallback, useLayoutEffect, useRef, useState, type ReactNode, type Re
 import { Button, ButtonGroup, CloseButton, Content, Heading, Modal, ModalTrigger } from '@godaddy/antares';
 import { DocumentScrollExample } from './document-scroll.tsx';
 
-export function OverlaidFooter({ children }: { children: (footerRef: RefObject<HTMLElement | null>) => ReactNode }) {
+/**
+ * Keep the final row and horizontal scrollbar reachable under an overlaid action footer.
+ * @title Table in a custom modal
+ * @order 10
+ */
+export function OverlaidFooterExample({
+  children
+}: {
+  children?: (footerRef: RefObject<HTMLElement | null>) => ReactNode;
+} = {}) {
   const footer = useRef<HTMLDivElement | null>(null);
   const [footerElement, setFooterElement] = useState<HTMLDivElement | null>(null);
   const [footerHeight, setFooterHeight] = useState(0);
@@ -42,7 +51,7 @@ export function OverlaidFooter({ children }: { children: (footerRef: RefObject<H
                 scrollPaddingBlockEnd: footerHeight
               }}
             >
-              {children(footer)}
+              {children ? children(footer) : <DocumentScrollExample footerRef={footer} actions />}
             </div>
             <div
               ref={connectFooter}
@@ -66,13 +75,4 @@ export function OverlaidFooter({ children }: { children: (footerRef: RefObject<H
       </Modal>
     </ModalTrigger>
   );
-}
-
-/**
- * Keep the final row and horizontal scrollbar reachable under an overlaid action footer.
- * @title Table in a custom modal
- * @order 10
- */
-export function OverlaidFooterExample() {
-  return <OverlaidFooter>{(footerRef) => <DocumentScrollExample footerRef={footerRef} actions />}</OverlaidFooter>;
 }
