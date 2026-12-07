@@ -4,6 +4,13 @@
     "enabled": false,
     "autoExit": true
   },
+  "namedInputs": {
+    "vitest": [
+      "{workspaceRoot}/configs/vitest.config.mts",
+      "{workspaceRoot}/configs/vitest.setup.mts",
+      "{workspaceRoot}/apps/docs/.storybook/legacy-tokens.css"
+    ]
+  },
   "targetDefaults": {
     "typecheck": {
       "dependsOn": ["^build"]
@@ -16,47 +23,28 @@
     },
     "test": {
       "dependsOn": ["build"],
-      "inputs": [
-        "default",
-        "^default",
-        "{workspaceRoot}/configs/vitest.config.mts",
-        "{workspaceRoot}/configs/vitest.setup.mts",
-        "{workspaceRoot}/apps/docs/.storybook/legacy-tokens.css"
-      ],
+      "inputs": ["default", "^default", "vitest"],
       "cache": true
     },
     "test:browser": {
-      "inputs": [
-        "default",
-        "^default",
-        "{workspaceRoot}/configs/vitest.config.mts",
-        "{workspaceRoot}/configs/vitest.setup.mts",
-        "{workspaceRoot}/apps/docs/.storybook/legacy-tokens.css"
-      ]
+      "inputs": ["default", "^default", "vitest"]
     },
     "test:visual": {
-      "inputs": [
-        "default",
-        "^default",
-        "{workspaceRoot}/configs/vitest.config.mts",
-        "{workspaceRoot}/configs/vitest.setup.mts",
-        "{workspaceRoot}/apps/docs/.storybook/legacy-tokens.css"
-      ]
+      "dependsOn": ["build"],
+      "inputs": ["default", "^default", "vitest"]
     },
     "vite:test": {
       "inputs": [
         "default",
         "^default",
+        "vitest",
         {
           "json": "{workspaceRoot}/configs/tsconfig.json",
           "fields": ["compilerOptions"]
         },
         { "externalDependencies": ["vitest"] },
         { "env": "CI" },
-        { "dependentTasksOutputFiles": "**/*.js", "transitive": true },
-        "{workspaceRoot}/configs/vitest.config.mts",
-        "{workspaceRoot}/configs/vitest.setup.mts",
-        "{workspaceRoot}/apps/docs/.storybook/legacy-tokens.css"
+        { "dependentTasksOutputFiles": "**/*.js", "transitive": true }
       ]
     },
     "lint": {

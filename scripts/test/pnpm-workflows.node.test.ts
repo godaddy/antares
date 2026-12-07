@@ -25,6 +25,7 @@ type Workflow = {
   jobs: Record<string, WorkflowJob>;
   on?: Record<string, { paths?: string[] }>;
   permissions?: Record<string, string>;
+  concurrency?: { group?: string; 'cancel-in-progress'?: boolean | string };
 };
 
 const workflowsDir = fileURLToPath(new URL('../../.github/workflows/', import.meta.url));
@@ -166,31 +167,36 @@ describe('pnpm GitHub workflows', function pnpmWorkflowsSuite() {
 
   it('preserves a required aggregate check for all independent CI jobs', function requiresAllCiJobs() {
     const workflow = readWorkflow('ci.yaml');
-    expect(workflow.jobs.ci.needs).toEqual(['quality', 'test-scope', 'test', 'visual', 'bundle', 'site-build']);
+    expect(workflow.jobs.ci.needs).toEqual(['quality', 'test', 'visual', 'bundle', 'site-build']);
     expect(workflow.jobs.ci.if).toBe('always()');
     expect(workflow.jobs.ci.steps?.[0].run).toContain('job.result !== "success"');
     expect(workflow.on?.push).toBeDefined();
     expect(workflow.on?.pull_request).toBeDefined();
     expect(workflow.on?.merge_group).toBeDefined();
+    expect(workflow.concurrency?.['cancel-in-progress']).toBe("${{ github.ref != 'refs/heads/main' }}");
   });
 
-  it('uses the shared test scope for normal and visual tests', function usesTestScope() {
+  it('uses the unified CI scope script for lint, test, and visual jobs', function usesUnifiedScope() {
     const workflow = readWorkflow('ci.yaml');
-    const selector = findStep(stepsFor('ci.yaml', 'test-scope'), (step) => step.name === 'Select test scope');
+    const lint = findStep(stepsFor('ci.yaml', 'quality'), (step) => step.name === 'Lint');
     const tests = findStep(stepsFor('ci.yaml', 'test'), (step) => step.name === 'Test');
+    const selectVisual = findStep(stepsFor('ci.yaml', 'visual'), (step) => step.name === 'Select visual tests');
     const visuals = findStep(stepsFor('ci.yaml', 'visual'), (step) => step.name === 'Run Visual Tests');
-    expect(selector.run).toContain('node scripts/ci-test-scope.mjs');
-    expect(selector.env?.PR_HEAD_REF).toBe('${{ github.head_ref }}');
-    expect(workflow.jobs.test.needs).toBe('test-scope');
-    expect(workflow.jobs.visual.needs).toBe('test-scope');
-    for (const job of ['test-scope', 'test', 'visual']) {
+    expect(workflow.jobs['test-scope']).toBeUndefined();
+    expect(workflow.jobs.test.needs).toBeUndefined();
+    expect(workflow.jobs.visual.needs).toBeUndefined();
+    for (const job of ['quality', 'test', 'visual']) {
       const checkout = findStep(stepsFor('ci.yaml', job), (step) => step.name === 'Checkout Repo');
       expect(checkout.with?.['fetch-depth']).toBe(0);
     }
-    expect(tests.run).toContain('NX_LEGACY_AFFECTED=true pnpm nx affected -t test ');
+    expect(lint.run).toContain('node scripts/ci-scope.mjs lint');
+    expect(lint.env?.PR_HEAD_REF).toBe('${{ github.head_ref }}');
+    expect(tests.run).toContain('node scripts/ci-scope.mjs test');
+    expect(tests.env?.PR_HEAD_REF).toBe('${{ github.head_ref }}');
+    expect(tests.run).toContain('NX_LEGACY_AFFECTED=true NX_BASE="$base" NX_HEAD="$head" pnpm nx affected -t test ');
     expect(tests.run).toContain('pnpm run test');
-    expect(tests.env?.NX_BASE).toBe('${{ needs.test-scope.outputs.base }}');
-    expect(tests.env?.NX_HEAD).toBe('${{ needs.test-scope.outputs.head }}');
+    expect(selectVisual.run).toContain('node scripts/ci-scope.mjs test');
+    expect(selectVisual.env?.PR_HEAD_REF).toBe('${{ github.head_ref }}');
     expect(visuals.run).toContain('NX_LEGACY_AFFECTED=true pnpm nx affected -t test:visual ');
     expect(visuals.run).toContain('pnpm run test:visual');
   });

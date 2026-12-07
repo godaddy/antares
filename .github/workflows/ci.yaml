@@ -18,7 +18,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   quality:
@@ -52,8 +52,10 @@ jobs:
       - name: Lint
         env:
           GH_TOKEN: ${{ github.token }}
+          PR_HEAD_REF: ${{ github.head_ref }}
         run: |
-          read -r scope base head <<< "$(node scripts/ci-lint-scope.mjs)"
+          selection="$(node scripts/ci-scope.mjs lint)"
+          read -r scope base head <<< "$selection"
           echo "Lint scope: $scope"
           if [ "$scope" = affected ]; then
             NX_BASE="$base" NX_HEAD="$head" pnpm nx affected -t lint --output-style=static
@@ -61,34 +63,7 @@ jobs:
             pnpm run lint
           fi
 
-  test-scope:
-    runs-on: ubuntu-latest
-    outputs:
-      scope: ${{ steps.select.outputs.scope }}
-      base: ${{ steps.select.outputs.base }}
-      head: ${{ steps.select.outputs.head }}
-    steps:
-      - name: Checkout Repo
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Setup Node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version-file: .nvmrc
-      - name: Select test scope
-        id: select
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_HEAD_REF: ${{ github.head_ref }}
-        run: |
-          read -r scope base head <<< "$(node scripts/ci-test-scope.mjs)"
-          echo "Test scope: $scope"
-          printf 'scope=%s\nbase=%s\nhead=%s\n' "$scope" "$base" "$head" >> "$GITHUB_OUTPUT"
-
   test:
-    needs: test-scope
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repo
@@ -112,18 +87,19 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       - name: Test
         env:
-          TEST_SCOPE: ${{ needs.test-scope.outputs.scope }}
-          NX_BASE: ${{ needs.test-scope.outputs.base }}
-          NX_HEAD: ${{ needs.test-scope.outputs.head }}
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD_REF: ${{ github.head_ref }}
         run: |
-          if [ "$TEST_SCOPE" = affected ]; then
-            NX_LEGACY_AFFECTED=true pnpm nx affected -t test --output-style=static
+          selection="$(node scripts/ci-scope.mjs test)"
+          read -r scope base head <<< "$selection"
+          echo "Test scope: $scope"
+          if [ "$scope" = affected ]; then
+            NX_LEGACY_AFFECTED=true NX_BASE="$base" NX_HEAD="$head" pnpm nx affected -t test --output-style=static
           else
             pnpm run test
           fi
 
   visual:
-    needs: test-scope
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repo
@@ -146,20 +122,18 @@ jobs:
       - name: Select visual tests
         id: select
         env:
-          TEST_SCOPE: ${{ needs.test-scope.outputs.scope }}
-          NX_BASE: ${{ needs.test-scope.outputs.base }}
-          NX_HEAD: ${{ needs.test-scope.outputs.head }}
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD_REF: ${{ github.head_ref }}
         run: |
-          if [ "$TEST_SCOPE" = affected ]; then
-            projects="$(NX_LEGACY_AFFECTED=true pnpm nx show projects --affected --withTarget=test:visual --json)"
-            selected="$(node -e 'const projects = JSON.parse(process.argv[1]); if (!Array.isArray(projects)) throw new Error("Expected a project array"); console.log(projects.length ? "true" : "false")' "$projects")"
-            echo "run=$selected" >> "$GITHUB_OUTPUT"
-          else
-            echo 'run=true' >> "$GITHUB_OUTPUT"
+          selection="$(node scripts/ci-scope.mjs test)"
+          read -r scope base head <<< "$selection"
+          echo "Visual test scope: $scope"
+          run=true
+          if [ "$scope" = affected ]; then
+            projects="$(NX_LEGACY_AFFECTED=true NX_BASE="$base" NX_HEAD="$head" pnpm nx show projects --affected --withTarget=test:visual --json)"
+            run="$(node -e 'const projects = JSON.parse(process.argv[1]); if (!Array.isArray(projects)) throw new Error("Expected a project array"); console.log(projects.length > 0)' "$projects")"
           fi
-      - name: Build Antares
-        if: steps.select.outputs.run == 'true'
-        run: pnpm nx run @godaddy/antares:build
+          printf 'run=%s\nscope=%s\nbase=%s\nhead=%s\n' "$run" "$scope" "$base" "$head" >> "$GITHUB_OUTPUT"
       - name: Install Playwright Chromium
         if: steps.select.outputs.run == 'true'
         run: pnpm exec playwright install --with-deps chromium
@@ -167,9 +141,9 @@ jobs:
         id: visual
         if: steps.select.outputs.run == 'true'
         env:
-          TEST_SCOPE: ${{ needs.test-scope.outputs.scope }}
-          NX_BASE: ${{ needs.test-scope.outputs.base }}
-          NX_HEAD: ${{ needs.test-scope.outputs.head }}
+          TEST_SCOPE: ${{ steps.select.outputs.scope }}
+          NX_BASE: ${{ steps.select.outputs.base }}
+          NX_HEAD: ${{ steps.select.outputs.head }}
         run: |
           if [ "$TEST_SCOPE" = affected ]; then
             NX_LEGACY_AFFECTED=true pnpm nx affected -t test:visual --output-style=static
@@ -247,7 +221,7 @@ jobs:
   # Preserve the existing required status context and fail if any job is skipped.
   ci:
     if: always()
-    needs: [quality, test-scope, test, visual, bundle, site-build]
+    needs: [quality, test, visual, bundle, site-build]
     runs-on: ubuntu-latest
     steps:
       - name: Check all jobs
