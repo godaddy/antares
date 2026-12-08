@@ -84,7 +84,7 @@ describe('@godaddy/antares', function packageTests() {
       grid.scrollTop = grid.scrollHeight;
       await expect.element(getByRole('rowheader', { name: 'Account 1000' })).toBeVisible();
       await expect
-        .poll(() => {
+        .poll(function pinnedBounds() {
           const viewport = grid.getBoundingClientRect();
           const header = heading.element().getBoundingClientRect();
           const first = leading.element().getBoundingClientRect();

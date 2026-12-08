@@ -151,7 +151,7 @@ describe('@godaddy/antares', function packageTests() {
       port.scrollTop = port.scrollHeight;
       port.scrollLeft = port.scrollWidth;
       await expect
-        .poll(() => {
+        .poll(function pinnedBounds() {
           const viewport = port.getBoundingClientRect();
           const header = heading.getBoundingClientRect();
           const leading = first.getBoundingClientRect();
