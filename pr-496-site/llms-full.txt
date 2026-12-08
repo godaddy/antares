@@ -3894,6 +3894,8 @@ Sorting uses `allowsSorting`, `sortDescriptor` and `onSortChange`. The applicati
 
 For a text editor, preserve caret navigation and IME composition. Label the control with its row and column when several rows can be edited. Restore focus when an anchored editor closes. Give every disclosure and icon-only action an accessible name.
 
+If filtering removes the row behind an open editor, keep its draft by record key and move focus to a visible cell in the same column. Focus the named grid when that column has no visible focus target.
+
 ## Best Practices [#best-practices]
 
 - Keep column labels to one or two words where possible. Align headers to the bottom and data cells to the top.
