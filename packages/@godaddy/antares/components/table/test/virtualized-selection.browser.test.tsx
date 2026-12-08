@@ -1,10 +1,21 @@
+import {
+  Calendar,
+  Table,
+  TableBody,
+  TableCell,
+  TableColumn,
+  TableHeader,
+  TableLayout,
+  TableRow,
+  Virtualizer
+} from '@godaddy/antares';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-react';
 import { VirtualizedExample } from '../examples/virtualized.tsx';
 
 describe('@godaddy/antares', function packageTests() {
-  describe('#Table virtualized detail selection', function virtualizedDetailSelectionTests() {
+  describe('#Table virtualized composition', function virtualizedCompositionTests() {
     beforeEach(function enableWindowing() {
       vi.stubGlobal('process', { env: { VIRT_ON: '1' } });
     });
@@ -45,6 +56,38 @@ describe('@godaddy/antares', function packageTests() {
       detailCell.focus();
       await userEvent.keyboard('{ArrowUp}');
       await expect.poll(() => (document.activeElement as HTMLElement | null)?.closest('[role="row"]')).toBe(accountRow);
+    });
+
+    it('preserves the appearance of a calendar inside a virtual cell', async function scopedVirtualStyles() {
+      const { getByRole } = await render(
+        <Virtualizer layout={TableLayout}>
+          <Table aria-label="Booking schedule" style={{ blockSize: 420 }}>
+            <TableHeader>
+              <TableColumn id="booking" isRowHeader>
+                Booking
+              </TableColumn>
+            </TableHeader>
+            <TableBody>
+              <TableRow id="booking-1" textValue="Booking 1">
+                <TableCell>
+                  <Calendar aria-label="Booking date" />
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </Virtualizer>
+      );
+      const calendar = getByRole('grid', { name: /^Booking date,/ }).element();
+      const dateCell = calendar.querySelector('td[role="gridcell"]');
+      if (!dateCell) throw new Error('Calendar date cell is missing');
+
+      expect(getComputedStyle(dateCell).paddingInlineStart).toBe('0px');
+      expect(getComputedStyle(dateCell).borderBlockStartWidth).toBe('0px');
+      const enclosingCell = getByRole('grid', { name: 'Booking schedule' })
+        .element()
+        .querySelector('div[role="rowheader"]');
+      if (!enclosingCell) throw new Error('Table row header is missing');
+      expect(getComputedStyle(enclosingCell).borderBlockStartWidth).toBe('1px');
     });
   });
 });

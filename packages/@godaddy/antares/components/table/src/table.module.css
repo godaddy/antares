@@ -97,7 +97,7 @@
   overflow: auto;
 }
 
-.table:where([data-virtualized]) :where([role="rowgroup"], [role="row"]) {
+.table:where([data-virtualized]) :where(div[role="rowgroup"], div[role="row"]) {
   block-size: 100%;
 }
 
@@ -116,7 +116,9 @@
   ) !important;
 }
 
-.table:where([data-virtualized]) :where([role="columnheader"], [role="gridcell"], [role="rowheader"]) {
+/* Table cells declare alignment. Nested grids can use the same ARIA roles. */
+.table:where([data-virtualized])
+  :where(div[data-align]:is([role="columnheader"], [role="gridcell"], [role="rowheader"])) {
   box-sizing: border-box;
   min-block-size: 100%;
   padding: var(--_table-block) var(--_table-inline);
@@ -124,15 +126,15 @@
   box-shadow: var(--_table-cell-focus, none);
 }
 
-.table:where([data-virtualized]) :where([role="gridcell"], [role="rowheader"]) {
+.table:where([data-virtualized]) :where(div[data-align]:is([role="gridcell"], [role="rowheader"])) {
   border-block-start: 1px solid var(--_table-line);
 }
 
-.table:where([data-virtualized]) :where([role="columnheader"]) {
+.table:where([data-virtualized]) :where(div[data-align][role="columnheader"]) {
   align-content: end;
 }
 
-.table:where([data-virtualized]) :where([data-detail]) {
+.table:where([data-virtualized]) :where(div[data-align][data-detail]) {
   border-block-start: 0;
   padding-block-start: 0;
 }
