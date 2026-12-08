@@ -51,7 +51,7 @@ export function OverlaidFooterExample({
                 scrollPaddingBlockEnd: footerHeight
               }}
             >
-              {children ? children(footer) : <DocumentScrollExample footerRef={footer} actions />}
+              {children ? children(footer) : <DocumentScrollExample footerRef={footer} actions showReportEnd={false} />}
             </div>
             <div
               ref={connectFooter}

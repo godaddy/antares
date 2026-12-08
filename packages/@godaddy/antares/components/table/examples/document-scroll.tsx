@@ -1,4 +1,4 @@
-import { Button, Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from '@godaddy/antares';
+import { Button, Table, TableBody, TableCell, TableColumn, TableHeader, TableRow, Text } from '@godaddy/antares';
 import type { RefObject } from 'react';
 
 const accounts = Array.from({ length: 36 }, (_, index) => ({
@@ -17,12 +17,14 @@ const accounts = Array.from({ length: 36 }, (_, index) => ({
  */
 export function DocumentScrollExample({
   footerRef,
-  actions = false
+  actions = false,
+  showReportEnd = true
 }: {
   footerRef?: RefObject<HTMLElement | null>;
   actions?: boolean;
+  showReportEnd?: boolean;
 } = {}) {
-  return (
+  const table = (
     <Table aria-label="Renewals by account" pinnedColumns={1} footerRef={footerRef} style={{ minInlineSize: '40rem' }}>
       <TableHeader>
         <TableColumn id="account" isRowHeader>
@@ -53,5 +55,16 @@ export function DocumentScrollExample({
         )}
       </TableBody>
     </Table>
+  );
+
+  if (!showReportEnd) return table;
+
+  return (
+    <>
+      {table}
+      <Text as="p" style={{ minBlockSize: '100vh' }}>
+        End of the {accounts.length}-account renewals report. Monthly fees are shown in USD.
+      </Text>
+    </>
   );
 }

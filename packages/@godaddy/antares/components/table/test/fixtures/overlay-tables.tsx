@@ -58,7 +58,7 @@ export function OverlaysExample() {
           <Heading slot="title">Monthly renewals</Heading>
           <CloseButton />
           <Content>
-            <DocumentScrollExample />
+            <DocumentScrollExample showReportEnd={false} />
           </Content>
           <ButtonGroup>
             <Button slot="close">Done</Button>
