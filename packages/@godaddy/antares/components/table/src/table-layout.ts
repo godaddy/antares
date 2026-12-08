@@ -1,13 +1,28 @@
 import { useContext, useMemo } from 'react';
-import { TableLayout as RACTableLayout, type TableLayoutProps as RACTableLayoutProps } from 'react-aria-components';
+import {
+  TableColumnResizeStateContext,
+  TableLayout as RACTableLayout,
+  type Key,
+  type TableLayoutProps as RACTableLayoutProps
+} from 'react-aria-components';
 import { TableLayoutContext, type TableLayoutSettings } from './table-layout-context.ts';
 
 /** React Aria sizing options and the pinning settings supplied by Antares Table. */
 export interface TableLayoutOptions extends RACTableLayoutProps, TableLayoutSettings {}
 
+const columnMinimum = Symbol('columnMinimum');
+
+interface VirtualTableLayoutOptions extends TableLayoutOptions {
+  [columnMinimum]?: (key: Key) => number;
+}
+
 function useTableLayoutOptions(base: RACTableLayoutProps): TableLayoutOptions {
   const settings = useContext(TableLayoutContext);
-  return useMemo(() => ({ ...base, ...settings }), [base, settings]);
+  const getColumnMinWidth = useContext(TableColumnResizeStateContext)?.getColumnMinWidth;
+  return useMemo<VirtualTableLayoutOptions>(
+    () => ({ ...base, ...settings, [columnMinimum]: getColumnMinWidth }),
+    [base, settings, getColumnMinWidth]
+  );
 }
 
 /** Retains pinned cells in a virtualized Antares grid without creating a second collection. */
@@ -30,7 +45,13 @@ export class TableLayout extends RACTableLayout<unknown, TableLayoutOptions> {
   }
 
   override update(context: Parameters<RACTableLayout<unknown, TableLayoutOptions>['update']>[0]) {
-    const { pinnedColumns = 0, pinnedRows = 0, stickyHeader = true, columnWidths } = context.layoutOptions ?? {};
+    const {
+      pinnedColumns = 0,
+      pinnedRows = 0,
+      stickyHeader = true,
+      columnWidths,
+      [columnMinimum]: getColumnMinWidth
+    }: VirtualTableLayoutOptions = context.layoutOptions ?? {};
     this.leadingRows = Math.max(0, Math.floor(pinnedRows) || 0);
     this.stickyHeader = stickyHeader;
     const columns = this.collection.columns;
@@ -39,7 +60,9 @@ export class TableLayout extends RACTableLayout<unknown, TableLayoutOptions> {
     const identifier = requested.find((column) => this.collection.rowHeaderColumnKeys.has(column.key));
     const getWidth = (column: (typeof columns)[number]) => columnWidths?.get(column.key) ?? 0;
     const reserveColumn = columns[requested.length] ?? columns.findLast((column) => column !== identifier);
-    const reserve = reserveColumn ? Math.min(width, getWidth(reserveColumn)) : width;
+    const reserve = reserveColumn
+      ? Math.min(width, getColumnMinWidth?.(reserveColumn.key) ?? getWidth(reserveColumn))
+      : width;
     const budget = Math.max(0, width - reserve);
     let pinnedWidth = requested.reduce((sum, column) => sum + getWidth(column), 0);
 

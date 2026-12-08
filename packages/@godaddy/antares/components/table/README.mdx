@@ -85,7 +85,11 @@ Virtualization limits mounted cells. Loading, filtering, sorting and pagination 
 
 Use `align="end"` for comparable numbers and trailing actions. Match column and cell alignment. Editable numbers align to the start. Cell text wraps by default. For `overflow="truncate"`, give the column a bounded width and provide a way to read the whole value with keyboard, touch and assistive technology.
 
-In a native table the header sticks by default. Set `stickyHeader={false}` for a short table in an overlay. `pinnedColumns={2}` keeps the first two columns in reading order. A selection column counts toward that number. `pinnedRows` counts additional leading body rows. Give the table a `maxBlockSize` only when it needs its own vertical scroll area. By default, scrolling belongs to the page or enclosing dialog.
+In a native table the header sticks by default. Set `stickyHeader={false}` for a short table in an overlay. `pinnedColumns={2}` requests the first two columns in reading order. A selection column counts toward that number. `pinnedRows` counts additional leading body rows. Give the table a `maxBlockSize` only when it needs its own vertical scroll area. By default, scrolling belongs to the page or enclosing dialog.
+
+When the table overflows, it reserves space for a scrollable column. As the available width shrinks, it releases pins and keeps the first requested `isRowHeader` column pinned while it fits alongside the reserved space. The requested pins return as space becomes available. Set a minimum on the first data `TableColumn` after the requested pins to control that reserve. In a native table use `style={{ minInlineSize: 120 }}`. In a virtualized table use `minWidth={120}`. Without an explicit minimum, the native table uses the rendered width and the virtualized table uses React Aria's default minimum. [Pinned column behavior in Figma](https://www.figma.com/design/NzYlCWQBnqS6LzkfdYH4AO/Table-Specs?node-id=4385-51108)
+
+For RTL, set `dir="rtl"` on the table or an ancestor and pass your application's RTL locale to React Aria's `I18nProvider`. This keeps logical positioning and keyboard navigation in the same direction in both table modes.
 
 When the browser hides its scrollbar, the table reserves space for the horizontal control so the final row can scroll clear of it.
 
