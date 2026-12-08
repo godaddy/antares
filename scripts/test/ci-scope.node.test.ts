@@ -1,14 +1,30 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { canUseAffectedLint, canUseAffectedTests, selectCiScope } from '../ci-scope.mjs';
+import { canUseAffectedLint, canUseAffectedTests, discoverNxProjectRoots, selectCiScope } from '../ci-scope.mjs';
 
 const base = 'a'.repeat(40);
 const head = 'b'.repeat(40);
 const pullRequest = { eventName: 'pull_request', repository: 'godaddy/antares', headRef: 'feature/button' };
+const defaultProjectRoots = [
+  'apps/docs',
+  'apps/site',
+  'packages/@bento/button',
+  'packages/@godaddy/antares',
+  'packages/dev/environment',
+  'scripts'
+];
 
-function mockCommands(paths: string[], workflowRuns = [{ head_sha: base }]) {
+function nxGraphJson(projectRoots: string[]) {
+  const nodes = Object.fromEntries(projectRoots.map((root, index) => [`project-${index}`, { data: { root } }]));
+  return JSON.stringify({ graph: { nodes } });
+}
+
+function mockCommands(paths: string[], workflowRuns = [{ head_sha: base }], projectRoots = defaultProjectRoots) {
   return vi.fn(function runCommand(command: string, args: string[]) {
     if (command === 'gh') return JSON.stringify({ workflow_runs: workflowRuns });
+    if (command === 'pnpm' && args[0] === 'nx' && args[1] === 'graph' && args[2] === '--print') {
+      return nxGraphJson(projectRoots);
+    }
     if (args[0] === 'rev-parse') return `${head}\n`;
     if (args[0] === 'merge-base') return '';
     if (args[0] === 'diff') return `${paths.join('\0')}\0`;
@@ -42,13 +58,14 @@ describe('CI scope selection', function ciScopeSuite() {
       const run = mockCommands(['packages/@bento/button/src/index.tsx', 'scripts/test/bundle-analysis.node.test.ts']);
       expect(selectCiScope('test', pullRequest, run)).toEqual({ scope: 'affected', base, head });
       expect(run.mock.calls.find(([, args]) => args[0] === 'diff')?.[1]).toContain('--no-renames');
+      expect(run.mock.calls.find(([command]) => command === 'pnpm')?.[1]).toEqual(['nx', 'graph', '--print']);
     });
 
     it.each([
       { paths: ['.changeset/small-fix.md'] },
       { paths: ['.changeset/small-fix.md', 'packages/@bento/button/src/index.tsx'] }
     ])('allows changeset Markdown in affected PRs: $paths', function changesetMarkdown({ paths }) {
-      expect(canUseAffectedTests(paths)).toBe(true);
+      expect(canUseAffectedTests(paths, defaultProjectRoots)).toBe(true);
       expect(selectCiScope('test', pullRequest, mockCommands(paths))).toEqual({ scope: 'affected', base, head });
     });
 
@@ -69,10 +86,74 @@ describe('CI scope selection', function ciScopeSuite() {
       { paths: ['packages/@bento/button/project.json'] },
       { paths: ['apps/docs/tsconfig.json'] },
       { paths: ['apps/new-project/index.ts'] },
+      { paths: ['packages/dev/unregistered-project/helper.ts'] },
+      { paths: ['packages/@bento/unregistered/src/index.tsx'] },
+      { paths: ['packages/@godaddy/unregistered/index.ts'] },
+      { paths: ['packages/@bento/button-extra/src/index.tsx'] },
+      { paths: ['packages/@bento/button/src/index.tsx', 'packages/dev/unregistered-project/helper.ts'] },
       { paths: ['apps/site/app/page.tsx', 'package.json'] }
     ])('runs the full suite for shared or unknown files: $paths', function sharedFiles({ paths }) {
-      expect(canUseAffectedTests(paths)).toBe(false);
+      expect(canUseAffectedTests(paths, defaultProjectRoots)).toBe(false);
       expect(selectCiScope('test', pullRequest, mockCommands(paths))).toEqual({ scope: 'full' });
+    });
+
+    it('falls back to full when Nx project ownership cannot be verified', function ownershipFallback() {
+      const paths = ['packages/@bento/button/src/index.tsx'];
+      for (const invalidRoots of [undefined, null, [], ['.'], [''], ['/abs'], ['../outside']]) {
+        expect(canUseAffectedTests(paths, invalidRoots as unknown as string[])).toBe(false);
+        expect(canUseAffectedTests(['.changeset/small-fix.md'], invalidRoots as unknown as string[])).toBe(false);
+      }
+
+      const graphFailure = vi.fn(function runCommand(command: string, args: string[]) {
+        if (command === 'pnpm') throw new Error('nx graph failed');
+        return mockCommands(paths)(command, args);
+      });
+      expect(discoverNxProjectRoots(graphFailure)).toBeNull();
+      expect(selectCiScope('test', pullRequest, graphFailure)).toEqual({ scope: 'full' });
+
+      for (const badPayload of [
+        'not json',
+        JSON.stringify({}),
+        JSON.stringify({ graph: {} }),
+        JSON.stringify({ graph: { nodes: [] } }),
+        JSON.stringify({ graph: { nodes: {} } }),
+        JSON.stringify({ graph: { nodes: { broken: { data: {} } } } }),
+        JSON.stringify({ graph: { nodes: { root: { data: { root: '.' } } } } }),
+        JSON.stringify({ graph: { nodes: { invalid: { data: { root: '../outside' } } } } }),
+        JSON.stringify({ graph: { nodes: { invalid: { data: { root: '/abs/path' } } } } })
+      ]) {
+        const badGraph = vi.fn(function runCommand(command: string, args: string[]) {
+          if (command === 'pnpm') return badPayload;
+          return mockCommands(paths)(command, args);
+        });
+        expect(discoverNxProjectRoots(badGraph), badPayload).toBeNull();
+        expect(selectCiScope('test', pullRequest, badGraph), badPayload).toEqual({ scope: 'full' });
+      }
+    });
+
+    it('ignores a workspace root node while keeping subdirectory project roots', function ignoresWorkspaceRoot() {
+      const roots = ['.', './packages/@bento/button/', 'scripts'];
+      const run = mockCommands(['packages/@bento/button/src/index.tsx'], [{ head_sha: base }], roots);
+      expect(discoverNxProjectRoots(run)).toEqual(['packages/@bento/button', 'scripts']);
+      expect(selectCiScope('test', pullRequest, run)).toEqual({ scope: 'affected', base, head });
+      expect(selectCiScope('test', pullRequest, mockCommands(['nx.json'], [{ head_sha: base }], roots))).toEqual({
+        scope: 'full'
+      });
+    });
+
+    it('discovers real Nx project roots from the workspace graph', function realWorkspaceRoots() {
+      const roots = discoverNxProjectRoots();
+      expect(roots).toEqual(
+        expect.arrayContaining([
+          'apps/docs',
+          'apps/site',
+          'packages/@bento/button',
+          'packages/@godaddy/antares',
+          'scripts'
+        ])
+      );
+      expect(canUseAffectedTests(['packages/@bento/button/src/index.tsx'], roots)).toBe(true);
+      expect(canUseAffectedTests(['packages/dev/unregistered-project/helper.ts'], roots)).toBe(false);
     });
 
     it('keeps the shared browser stylesheet in cached test inputs and builds before visual tests', function sharedStylesheetInputs() {
