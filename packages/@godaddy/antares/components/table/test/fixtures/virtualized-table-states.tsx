@@ -16,6 +16,30 @@ import {
   TextField,
   Virtualizer
 } from '@godaddy/antares';
+import { VirtualizedExample } from '../../examples/virtualized.tsx';
+
+export type VirtualHydrationMode = 'bounded' | 'page-flow' | 'modal';
+
+const initialAccounts = { recordCount: 36, defaultSelectedKeys: ['ac-1'], defaultExpandedKeys: ['ac-1'] };
+
+/** The modal case renders the scrollable content and its footer without the client-side portal. */
+export function VirtualizedHydrationFixture({ mode }: { mode: VirtualHydrationMode }) {
+  const footerRef = useRef<HTMLElement>(null);
+  if (mode !== 'modal') {
+    return <VirtualizedExample {...initialAccounts} pageFlow={mode === 'page-flow'} />;
+  }
+
+  return (
+    <section style={{ position: 'relative', inlineSize: '26rem' }}>
+      <div style={{ blockSize: '16rem', overflowY: 'auto', paddingBlockEnd: '3rem', scrollPaddingBlockEnd: '3rem' }}>
+        <VirtualizedExample {...initialAccounts} pageFlow footerRef={footerRef} />
+      </div>
+      <footer ref={footerRef} style={{ position: 'absolute', inset: 'auto 0 0', blockSize: '3rem' }}>
+        <Button>Finish account review</Button>
+      </footer>
+    </section>
+  );
+}
 
 const accounts = Array.from({ length: 80 }, (_, index) => ({
   id: String(index + 1),

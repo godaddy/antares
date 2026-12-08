@@ -5,8 +5,8 @@ import { EditableExample } from '../examples/editable.tsx';
 import { OverlaidFooterExample } from '../examples/overlaid-footer.tsx';
 import { SearchResultsExample } from '../examples/search-results.tsx';
 import { TanStackTableExample } from '../examples/tanstack-table.tsx';
-import { VirtualizedExample } from '../examples/virtualized.tsx';
 import { ControlledTableFixture } from './fixtures/table-test-states.tsx';
+import { VirtualizedHydrationFixture } from './fixtures/virtualized-table-states.tsx';
 
 describe('@godaddy/antares', function packageTests() {
   describe('#Table', function tableTests() {
@@ -30,15 +30,13 @@ describe('@godaddy/antares', function packageTests() {
       expect(renderToString(<OverlaidFooterExample />)).toContain('Review with overlaid actions');
     });
 
-    it.each([{ pageFlow: false }, { pageFlow: true }])(
-      'renders the initial virtual grid before measuring rows with pageFlow=$pageFlow',
-      function virtualMarkup({ pageFlow }) {
+    it.each(['bounded', 'page-flow', 'modal'] as const)(
+      'renders the virtual grid for %s before measuring rows',
+      async function virtualMarkup(mode) {
         vi.stubEnv('VIRT_ON', '1');
         try {
-          const markup = renderToString(<VirtualizedExample pageFlow={pageFlow} recordCount={36} />);
-          expect(markup).toContain('aria-rowcount="73"');
-          expect(markup).not.toContain('Plan for Account 1');
-          expect(markup).toMatchSnapshot();
+          const markup = renderToString(<VirtualizedHydrationFixture mode={mode} />);
+          await expect(markup).toMatchFileSnapshot(`./__snapshots__/table-virtual-${mode}.ssr.txt`);
         } finally {
           vi.unstubAllEnvs();
         }

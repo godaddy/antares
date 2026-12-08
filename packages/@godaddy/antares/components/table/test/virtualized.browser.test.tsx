@@ -1,10 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-react';
+import { hydrateRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { VirtualizedExample } from '../examples/virtualized.tsx';
 import { VirtualizedDocumentExample } from '../examples/virtualized-document.tsx';
 import { OverlaidFooterExample } from '../examples/overlaid-footer.tsx';
-import { VirtualizedPopoverFixture } from './fixtures/virtualized-table-states.tsx';
+import { VirtualizedHydrationFixture, VirtualizedPopoverFixture } from './fixtures/virtualized-table-states.tsx';
+
+const virtualSnapshots = [
+  { mode: 'bounded', url: new URL('./__snapshots__/table-virtual-bounded.ssr.txt', import.meta.url) },
+  { mode: 'page-flow', url: new URL('./__snapshots__/table-virtual-page-flow.ssr.txt', import.meta.url) },
+  { mode: 'modal', url: new URL('./__snapshots__/table-virtual-modal.ssr.txt', import.meta.url) }
+] as const;
 
 describe('@godaddy/antares', function packageTests() {
   describe('#Table in Virtualizer', function virtualTableTests() {
@@ -16,6 +24,56 @@ describe('@godaddy/antares', function packageTests() {
       await cleanup();
       vi.unstubAllGlobals();
     });
+
+    it.each(virtualSnapshots)(
+      'preserves the populated $mode grid through SSR and hydration',
+      async function hydrateVirtualTable({ mode, url }) {
+        const response = await fetch(url);
+        expect(response.ok).toBe(true);
+        const server = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const serverGrid = server.querySelector('[role="treegrid"]');
+        expect(serverGrid).toHaveAttribute('aria-label', 'Account directory');
+        expect(serverGrid).toHaveAttribute('aria-rowcount', '73');
+        expect(serverGrid).toHaveAttribute('aria-colcount', '5');
+        expect(serverGrid?.querySelectorAll('[role="row"]').length).toBe(1);
+        expect(serverGrid?.querySelector('[role="columnheader"][aria-colindex="2"]')).toHaveTextContent('Account');
+
+        const fixture = <VirtualizedHydrationFixture mode={mode} />;
+        const container = document.createElement('div');
+        // Render with the same CSS modules and icon assets that the Browser project will hydrate.
+        container.innerHTML = renderToString(fixture);
+        document.body.append(container);
+        const consoleError = vi.spyOn(console, 'error');
+        const onRecoverableError = vi.fn();
+        let root: Root | undefined;
+        try {
+          const grid = page.getByRole('treegrid', { name: 'Account directory' });
+          const preHydrationGrid = grid.element();
+
+          root = hydrateRoot(container, fixture, { onRecoverableError });
+          const first = grid.getByRole('row', { name: 'Account 1', exact: true });
+          const account = first.getByRole('rowheader', { name: 'Account 1' });
+          await expect.element(account).toBeVisible();
+          expect(grid.element()).toBe(preHydrationGrid);
+          await expect.element(first).toHaveAttribute('data-key', 'ac-1');
+          await expect.element(first).toHaveAttribute('aria-expanded', 'true');
+          await expect.element(first.getByRole('checkbox', { name: 'Select Account 1' })).toBeChecked();
+          await expect.element(account).toHaveAttribute('aria-colindex', '2');
+          const detail = grid.getByText('Billing preferences and renewal history for Account 1.');
+          await expect.element(detail).toBeVisible();
+          account.element().focus();
+          await userEvent.keyboard('{ArrowDown}');
+          await expect.element(detail).toHaveFocus();
+          expect(onRecoverableError).not.toHaveBeenCalled();
+          expect(consoleError).not.toHaveBeenCalled();
+        } finally {
+          root?.unmount();
+          container.remove();
+          consoleError.mockRestore();
+          window.scrollTo(0, 0);
+        }
+      }
+    );
 
     it('keeps the header in view and preserves selection across distant rows', async function scrollCollection() {
       const { getByRole } = await render(<VirtualizedExample />);
@@ -82,7 +140,9 @@ describe('@godaddy/antares', function packageTests() {
       expect(grid.scrollTop).toBe(1600);
 
       await rerender(<VirtualizedPopoverFixture showEditedAccount />);
-      grid.scrollTop = 0;
+      getByRole('columnheader', { name: 'Plan' }).element().focus({ preventScroll: true });
+      grid.scrollTo({ top: 0, behavior: 'instant' });
+      await expect.poll(() => grid.scrollTop).toBe(0);
       await trigger.click();
       await expect.element(draft).toHaveValue('Retained draft');
       await userEvent.keyboard('{Escape}');
@@ -255,8 +315,8 @@ describe('@godaddy/antares', function packageTests() {
         expect(distantRow()?.textContent).not.toBe('Account 2');
         distantRow()?.focus({ preventScroll: true });
         await expect.element(editor).not.toBeInTheDocument();
-        grid.focus({ preventScroll: true });
-        grid.scrollTop = 0;
+        getByRole('columnheader', { name: 'Account' }).element().focus({ preventScroll: true });
+        grid.scrollTo({ top: 0, behavior: 'instant' });
         await expect.poll(() => grid.scrollTop).toBeLessThan(2);
         await expect.element(editor).toHaveValue('Retained draft');
         await expect.element(detail).toBeVisible();

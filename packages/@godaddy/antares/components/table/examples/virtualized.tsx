@@ -79,6 +79,8 @@ interface VirtualizedExampleProps {
   footerRef?: RefObject<HTMLElement | null>;
   pinnedRows?: number;
   recordCount?: number;
+  defaultSelectedKeys?: Iterable<string | number>;
+  defaultExpandedKeys?: Iterable<string | number>;
 }
 
 /** Browse a windowed collection and retain edits and detail by record ID. */
@@ -86,12 +88,14 @@ export function VirtualizedExample({
   pageFlow = false,
   footerRef,
   pinnedRows = 0,
-  recordCount = accounts.length
+  recordCount = accounts.length,
+  defaultSelectedKeys,
+  defaultExpandedKeys
 }: VirtualizedExampleProps = {}) {
   const records = useMemo(() => accounts.slice(0, recordCount), [recordCount]);
   const [drafts, setDrafts] = useState<PlanValues>({});
   const [values, setValues] = useState<PlanValues>({});
-  const [expanded, setExpanded] = useState<Set<string | number>>(new Set());
+  const [expanded, setExpanded] = useState(() => new Set(defaultExpandedKeys));
 
   return (
     <PlanContext.Provider value={{ drafts, values, setDrafts, setValues }}>
@@ -103,6 +107,7 @@ export function VirtualizedExample({
         <Table
           aria-label="Account directory"
           selectionMode="multiple"
+          defaultSelectedKeys={defaultSelectedKeys}
           pinnedColumns={2}
           pinnedRows={pinnedRows}
           footerRef={footerRef}

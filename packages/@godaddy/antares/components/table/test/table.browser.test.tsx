@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-react';
 import { Button } from '@godaddy/antares';
-import { hydrateRoot } from 'react-dom/client';
+import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { DocumentScrollExample } from '../examples/document-scroll.tsx';
 import { ExpandableExample } from '../examples/expandable.tsx';
@@ -53,14 +53,22 @@ describe('@godaddy/antares', function packageTests() {
     });
 
     it('hydrates the server-rendered grid without losing controlled state', async function hydrateTable() {
+      const response = await fetch(new URL('./__snapshots__/table-ordinary.ssr.txt', import.meta.url));
+      expect(response.ok).toBe(true);
+      const server = new DOMParser().parseFromString(await response.text(), 'text/html');
+      expect(server.querySelector('[role="treegrid"]')).toHaveAttribute('aria-label', 'Controlled accounts');
+      expect(server.querySelector('[role="columnheader"][aria-sort]')).toHaveAttribute('aria-sort', 'descending');
+      expect(server.querySelector('[data-key="beatriz"]')).toHaveAttribute('aria-expanded', 'true');
+
       const container = document.createElement('div');
-      document.body.append(container);
+      // The Node project snapshots unscoped CSS modules and unloaded icons.
       container.innerHTML = renderToString(<ControlledTableFixture />);
-      const errors: unknown[] = [];
-      const root = hydrateRoot(container, <ControlledTableFixture />, {
-        onRecoverableError: (error) => errors.push(error)
-      });
+      document.body.append(container);
+      const onRecoverableError = vi.fn();
+      const consoleError = vi.spyOn(console, 'error');
+      let root: Root | undefined;
       try {
+        root = hydrateRoot(container, <ControlledTableFixture />, { onRecoverableError });
         const grid = page.getByRole('treegrid', { name: 'Controlled accounts' });
         await expect
           .element(grid.getByRole('columnheader', { name: 'Fee' }))
@@ -70,10 +78,12 @@ describe('@godaddy/antares', function packageTests() {
         const action = grid.getByRole('button', { name: 'Manage Beatriz' });
         await action.click();
         await expect.element(action).toHaveFocus();
-        expect(errors).toEqual([]);
+        expect(onRecoverableError).not.toHaveBeenCalled();
+        expect(consoleError).not.toHaveBeenCalled();
       } finally {
-        root.unmount();
+        root?.unmount();
         container.remove();
+        consoleError.mockRestore();
       }
     });
 
