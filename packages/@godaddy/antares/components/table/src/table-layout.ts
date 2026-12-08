@@ -57,8 +57,8 @@ export class TableLayout extends RACTableLayout<unknown, TableLayoutOptions> {
     super.update(context);
   }
 
-  protected override isStickyColumn(node: { index: number; colIndex?: number | null; colspan?: number }) {
-    return (node.colspan ?? 1) === 1 && this.pinned.has(node.colIndex ?? node.index);
+  protected override isStickyColumn(node: Parameters<RACTableLayout<unknown>['isStickyColumn']>[0]) {
+    return (node.colSpan ?? 1) === 1 && this.pinned.has(node.colIndex ?? node.index);
   }
 
   protected override buildTableHeader(): ReturnType<RACTableLayout<unknown>['buildTableHeader']> {

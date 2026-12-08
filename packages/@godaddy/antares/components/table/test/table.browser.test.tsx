@@ -122,6 +122,26 @@ describe('@godaddy/antares', function packageTests() {
       expect(port.scrollLeft).toBeGreaterThan(0);
     });
 
+    it('keeps the last compact row clear of an auxiliary scrollbar in a bounded panel', async function finalRow() {
+      const { getByRole } = await render(
+        <div style={{ inlineSize: '20rem' }}>
+          <PlaygroundExample size="sm" maxBlockSize="10rem" />
+        </div>
+      );
+      const grid = getByRole('grid', { name: 'Account renewals' }).element();
+      const port = grid.parentElement!;
+      port.style.scrollbarWidth = 'none';
+      await expect.poll(() => port.hasAttribute('data-table-overlay-scrollbar')).toBe(true);
+
+      port.scrollTop = port.scrollHeight;
+      const rail = getByRole('scrollbar', { name: 'Horizontal table scroll' });
+      const lastRow = getByRole('rowheader', { name: 'Zachary' });
+      await expect.element(rail).toBeVisible();
+      await expect
+        .poll(() => lastRow.element().getBoundingClientRect().bottom - rail.element().getBoundingClientRect().top)
+        .toBeLessThanOrEqual(1);
+    });
+
     it('updates the horizontal control when an RTL ancestor starts clipping the panel', async function rtlClip() {
       const { getByRole, getByTestId } = await render(
         <div dir="rtl" style={{ inlineSize: '18rem', blockSize: '8rem' }} data-testid="rtl-panel">

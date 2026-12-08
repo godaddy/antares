@@ -196,6 +196,7 @@ export function ScrollSurface({
       let pinnedHeight = 0;
       let virtualShift = 0;
       let nativeTrack = 0;
+      let virtualTrackClearance = 0;
       let max = 0;
       let pendingScroll = 0;
       let nativeSticky = false;
@@ -237,17 +238,18 @@ export function ScrollSurface({
         const left = Math.max(portStart, bounds.left);
         const right = Math.min(portStart + portWidth, bounds.right);
         const bottom = Math.min(portRect.bottom, bounds.bottom);
-        const visible = bottom > Math.max(portRect.top, bounds.top) && right > left;
+        const visible = bottom > Math.max(portRect.top, bounds.top) + 0.5 && right - left > 0.5;
+        const contentBottom = gridRect.bottom - virtualTrackClearance;
         const offset = nativeSticky
           ? port.scrollTop
-          : Math.max(0, Math.min(bounds.top - gridRect.top, gridRect.height - pinnedHeight));
+          : Math.max(0, Math.min(bounds.top - gridRect.top, contentBottom - gridRect.top - pinnedHeight));
         const value = logicalScroll();
         const showBar = max > 0 && visible && (nativeTrack <= 0 || portRect.bottom > bounds.bottom + 0.5);
 
         if (virtualHeader) {
           if (stickyHeader && !nativeSticky) {
             const naturalTop = virtualHeader.getBoundingClientRect().top - virtualShift;
-            const desiredTop = Math.min(gridRect.bottom - pinnedHeight, Math.max(gridRect.top, bounds.top));
+            const desiredTop = Math.min(contentBottom - pinnedHeight, Math.max(gridRect.top, bounds.top));
             virtualShift = desiredTop - naturalTop;
             virtualHeader.style.translate = `0 ${virtualShift}px`;
           } else {
@@ -299,6 +301,9 @@ export function ScrollSurface({
           port.clientHeight -
           Number.parseFloat(portStyle.borderTopWidth) -
           Number.parseFloat(portStyle.borderBottomWidth);
+        const needsTrackClearance = max > 0 && nativeTrack <= 0;
+        port.toggleAttribute('data-table-overlay-scrollbar', needsTrackClearance);
+        virtualTrackClearance = virtualized && needsTrackClearance ? Number.parseFloat(portStyle.paddingBlockEnd) : 0;
         nativeSticky = port.scrollHeight > port.clientHeight + 1;
         grid.toggleAttribute('data-native-sticky', nativeSticky);
         if (grid instanceof HTMLTableElement) {
@@ -426,6 +431,7 @@ export function ScrollSurface({
         cancelAnimationFrame(frame);
         resize.disconnect();
         mutation.disconnect();
+        port.removeAttribute('data-table-overlay-scrollbar');
         window.removeEventListener('scroll', scheduleUpdate, true);
         window.removeEventListener('resize', scheduleMeasure);
         visualViewport?.removeEventListener('scroll', scheduleUpdate);

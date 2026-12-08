@@ -53,6 +53,28 @@ describe('@godaddy/antares', function packageTests() {
       expect(cell.bottom).toBeGreaterThan(grid.getBoundingClientRect().top);
     });
 
+    it('reveals the entire final virtual row above the auxiliary scrollbar', async function finalVirtualRow() {
+      const { getByRole } = await render(
+        <div style={{ inlineSize: '22rem' }}>
+          <VirtualizedExample recordCount={40} />
+        </div>
+      );
+      const grid = getByRole('treegrid', { name: 'Account directory' }).element() as HTMLElement;
+      grid.style.scrollbarWidth = 'none';
+      await expect.poll(() => grid.hasAttribute('data-table-overlay-scrollbar')).toBe(true);
+
+      grid.scrollTop = grid.scrollHeight;
+      const rail = getByRole('scrollbar', { name: 'Horizontal table scroll' });
+      const lastRow = getByRole('rowheader', { name: 'Account 40' });
+      await expect.element(rail).toBeVisible();
+      await expect.element(lastRow).toBeVisible();
+      // Measuring the final window can refine its estimated height and leave more room to scroll.
+      grid.scrollTop = grid.scrollHeight;
+      await expect
+        .poll(() => lastRow.element().getBoundingClientRect().bottom - rail.element().getBoundingClientRect().top)
+        .toBeLessThanOrEqual(1);
+    });
+
     it('retains the leading body row at the top of a distant window', async function keepLeadingRow() {
       const { getByRole } = await render(<VirtualizedExample pinnedRows={1} />);
       const grid = getByRole('treegrid', { name: 'Account directory' }).element();
@@ -126,7 +148,11 @@ describe('@godaddy/antares', function packageTests() {
         await expect.poll(() => groupBounds()[0].top).toBeLessThan(-10);
         await expect.poll(rowGaps).toBeLessThan(3);
         await expect
-          .poll(() => Math.abs(groupBounds()[2].bottom - grid.getBoundingClientRect().bottom))
+          .poll(function measureRelease() {
+            const contentBottom =
+              grid.getBoundingClientRect().bottom - parseFloat(getComputedStyle(grid).paddingBlockEnd);
+            return Math.abs(groupBounds()[2].bottom - contentBottom);
+          })
           .toBeLessThan(3);
 
         scrollToRemainingSpace(-10);
@@ -151,6 +177,7 @@ describe('@godaddy/antares', function packageTests() {
         await expect.element(row).toHaveAttribute('aria-expanded', 'true');
         const detail = getByText('Billing preferences and renewal history for Account 2.');
         await expect.element(detail).toBeVisible();
+        expect(detail.element().closest('[data-table-virtual-pin]')).toBeNull();
         await editor.fill('Retained draft');
         await expect.element(editor).toHaveValue('Retained draft');
         grid.focus({ preventScroll: true });
