@@ -4,6 +4,7 @@ import { cleanup, render } from 'vitest-browser-react';
 import { VirtualizedExample } from '../examples/virtualized.tsx';
 import { VirtualizedDocumentExample } from '../examples/virtualized-document.tsx';
 import { OverlaidFooterExample } from '../examples/overlaid-footer.tsx';
+import { VirtualizedPopoverFixture } from './fixtures/virtualized-table-states.tsx';
 
 describe('@godaddy/antares', function packageTests() {
   describe('#Table in Virtualizer', function virtualTableTests() {
@@ -52,6 +53,39 @@ describe('@godaddy/antares', function packageTests() {
       const cell = focused.element().getBoundingClientRect();
       expect(cell.top).toBeLessThan(grid.getBoundingClientRect().bottom);
       expect(cell.bottom).toBeGreaterThan(grid.getBoundingClientRect().top);
+    });
+
+    it('moves focus to a visible cell when filtering removes a popover anchor', async function removedAnchor() {
+      const { getByRole, rerender } = await render(<VirtualizedPopoverFixture showEditedAccount />);
+      const grid = getByRole('grid', { name: 'Filtered billing accounts' }).element();
+      const trigger = getByRole('button', { name: 'Edit Account 1 plan' });
+      await trigger.click();
+      const draft = getByRole('textbox', { name: 'Plan draft' });
+      await draft.fill('Retained draft');
+      await userEvent.keyboard('{ArrowLeft}');
+
+      grid.scrollTop = 1600;
+      await expect.poll(() => grid.scrollTop).toBe(1600);
+      await expect.element(draft).toHaveValue('Retained draft');
+      await rerender(<VirtualizedPopoverFixture showEditedAccount={false} />);
+      await expect.element(draft).not.toBeInTheDocument();
+      await expect
+        .poll(function visiblePlanCellIsFocused() {
+          const focused = document.activeElement;
+          if (!focused?.hasAttribute('data-plan-cell')) return false;
+          const cell = focused.getBoundingClientRect();
+          const bounds = grid.getBoundingClientRect();
+          const style = getComputedStyle(focused);
+          return cell.top >= bounds.top && cell.bottom <= bounds.bottom && style.outlineStyle === 'solid';
+        })
+        .toBe(true);
+      expect(grid.scrollTop).toBe(1600);
+
+      await rerender(<VirtualizedPopoverFixture showEditedAccount />);
+      grid.scrollTop = 0;
+      await trigger.click();
+      await expect.element(draft).toHaveValue('Retained draft');
+      await userEvent.keyboard('{Escape}');
     });
 
     it('reveals the entire final virtual row above the auxiliary scrollbar', async function finalVirtualRow() {
