@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { DocumentScrollExample } from '../examples/document-scroll.tsx';
+import { OverlaidFooterExample } from '../examples/overlaid-footer.tsx';
 import { OverlaysExample } from './fixtures/overlay-tables';
 
 describe('@godaddy/antares', function packageTests() {
@@ -62,6 +64,39 @@ describe('@godaddy/antares', function packageTests() {
         .poll(() => final.element().getBoundingClientRect().bottom <= footer.getBoundingClientRect().top + 1)
         .toBe(true);
       await final.click();
+    });
+
+    it('continues to the modal footer when a focused scrollbar leaves view', async function leaveModalTable() {
+      const { getByRole, getByText } = await render(
+        <OverlaidFooterExample>
+          {(footerRef) => (
+            <>
+              <DocumentScrollExample footerRef={footerRef} showReportEnd={false} />
+              <p style={{ minBlockSize: '16rem' }}>End of the report</p>
+            </>
+          )}
+        </OverlaidFooterExample>
+      );
+      const trigger = getByRole('button', { name: 'Review with overlaid actions' });
+      await trigger.click();
+      const dialog = getByRole('dialog', { name: 'Review accounts' });
+      const rail = dialog.getByRole('scrollbar', { name: 'Horizontal table scroll' });
+      await expect.element(rail).toBeVisible();
+      const scrollbar = rail.element();
+      const port = dialog.getByRole('grid', { name: 'Renewals by account' }).element().parentElement!;
+      scrollbar.focus({ preventScroll: true });
+      await userEvent.keyboard('{End}');
+      const horizontalEnd = port.scrollWidth - port.clientWidth;
+      await expect.poll(() => port.scrollLeft).toBe(horizontalEnd);
+
+      const reportEnd = getByText('End of the report').element();
+      reportEnd.scrollIntoView({ block: 'start', behavior: 'instant' });
+      await expect.poll(() => scrollbar.hasAttribute('hidden')).toBe(true);
+      await userEvent.keyboard('{Tab}');
+      await expect.element(dialog.getByRole('button', { name: 'Resize footer' })).toHaveFocus();
+      expect(port.scrollLeft).toBe(horizontalEnd);
+      await userEvent.keyboard('{Escape}');
+      await expect.element(trigger).toHaveFocus();
     });
   });
 });

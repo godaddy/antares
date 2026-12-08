@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-react';
+import { Button } from '@godaddy/antares';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
+import { DocumentScrollExample } from '../examples/document-scroll.tsx';
 import { ExpandableExample } from '../examples/expandable.tsx';
 import { PlaygroundExample } from '../examples/table-playground.tsx';
 import { PinnedExample } from '../examples/pinned.tsx';
 import { SelectionAndSortingExample } from '../examples/selection-and-sorting.tsx';
 import { TanStackTableExample } from '../examples/tanstack-table.tsx';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
-import { page } from 'vitest/browser';
 import { ControlledTableFixture, ExpandedPinnedReportFixture } from './fixtures/table-test-states.tsx';
 
 describe('@godaddy/antares', function packageTests() {
@@ -104,6 +105,43 @@ describe('@godaddy/antares', function packageTests() {
       }
     });
 
+    it('continues past the report when its horizontal control has focus', async function leaveFocusedScrollbar() {
+      const { getByRole } = await render(
+        <article style={{ inlineSize: '20rem' }}>
+          <DocumentScrollExample showReportEnd={false} />
+          <section style={{ minBlockSize: 'calc(100vh + 2rem)', paddingBlockStart: '1rem' }}>
+            <Button>Continue after the report</Button>
+          </section>
+        </article>
+      );
+      const grid = getByRole('grid', { name: 'Renewals by account' }).element();
+      const port = grid.parentElement!;
+      port.style.scrollbarWidth = 'none';
+      const rail = getByRole('scrollbar', { name: 'Horizontal table scroll' });
+      const next = getByRole('button', { name: 'Continue after the report' });
+
+      try {
+        window.scrollTo({ top: 500, behavior: 'instant' });
+        await expect.element(rail).toBeVisible();
+        const scrollbar = rail.element();
+        scrollbar.focus({ preventScroll: true });
+        await userEvent.keyboard('{End}');
+        const horizontalEnd = port.scrollWidth - port.clientWidth;
+        await expect.poll(() => port.scrollLeft).toBe(horizontalEnd);
+
+        const after = window.scrollY + port.getBoundingClientRect().bottom + 4;
+        window.scrollTo({ top: after, behavior: 'instant' });
+        await expect.poll(() => scrollbar.hasAttribute('hidden')).toBe(true);
+        expect(Math.abs(window.scrollY - after)).toBeLessThan(2);
+        await userEvent.keyboard('{Tab}');
+        await expect.element(next).toHaveFocus();
+        expect(Math.abs(window.scrollY - after)).toBeLessThan(2);
+        expect(port.scrollLeft).toBe(horizontalEnd);
+      } finally {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    });
+
     it('keeps the leading record and its identifying column in a scrolling panel', async function pinnedIntersection() {
       const { getByRole } = await render(<PinnedExample />);
       const grid = getByRole('grid', { name: 'Account renewals' }).element();
@@ -113,11 +151,19 @@ describe('@godaddy/antares', function packageTests() {
       port.scrollTop = port.scrollHeight;
       port.scrollLeft = port.scrollWidth;
       await expect
-        .poll(() => Math.abs(heading.getBoundingClientRect().bottom - first.getBoundingClientRect().top))
+        .poll(() => {
+          const viewport = port.getBoundingClientRect();
+          const header = heading.getBoundingClientRect();
+          const leading = first.getBoundingClientRect();
+          return Math.max(
+            Math.abs(header.top - viewport.top),
+            Math.abs(header.bottom - leading.top),
+            viewport.left - leading.left,
+            leading.right - viewport.right,
+            leading.bottom - viewport.bottom
+          );
+        })
         .toBeLessThan(2);
-      await expect
-        .poll(() => first.getBoundingClientRect().left - port.getBoundingClientRect().left)
-        .toBeGreaterThanOrEqual(-1);
       expect(port.scrollTop).toBeGreaterThan(0);
       expect(port.scrollLeft).toBeGreaterThan(0);
     });

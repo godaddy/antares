@@ -165,6 +165,7 @@ export function ScrollSurface({
   const viewport = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const thumb = useRef<HTMLSpanElement>(null);
+  const afterTrack = useRef<HTMLSpanElement>(null);
 
   useLayoutEffect(
     function trackVisibility() {
@@ -273,9 +274,14 @@ export function ScrollSurface({
         }
         grid.toggleAttribute('data-scrolled-down', offset > 0.5);
         grid.toggleAttribute('data-scrolled-inline', value > 0.5);
-        if (!showBar && bar === document.activeElement) grid.focus({ preventScroll: true });
-        bar.hidden = !showBar;
-        if (!showBar) return;
+        if (!showBar) {
+          // Keep the tab position after the grid. Focusing the grid can ask React Aria
+          // to reveal a row and pull the user back into the table.
+          if (document.activeElement === bar) afterTrack.current?.focus({ preventScroll: true });
+          if (!bar.hidden) bar.hidden = true;
+          return;
+        }
+        if (bar.hidden) bar.hidden = false;
 
         bar.style.left = `${left - shellRect.left}px`;
         bar.style.width = `${right - left}px`;
@@ -502,6 +508,7 @@ export function ScrollSurface({
       >
         <span ref={thumb} className={styles.thumb} />
       </div>
+      <span ref={afterTrack} tabIndex={-1} className={styles.afterTrack} />
     </div>
   );
 }

@@ -30,6 +30,12 @@
   outline-offset: -2px;
 }
 
+.afterTrack {
+  position: absolute;
+  inset-block-end: 0;
+  outline: none;
+}
+
 .thumb {
   position: absolute;
   inset-block: 0;

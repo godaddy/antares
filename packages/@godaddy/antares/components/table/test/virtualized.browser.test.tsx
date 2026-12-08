@@ -34,6 +34,7 @@ describe('@godaddy/antares', function packageTests() {
       expect(Math.abs(header.element().getBoundingClientRect().top - grid.getBoundingClientRect().top)).toBeLessThan(2);
       last.element().focus();
       await expect.element(firstCheckbox).not.toBeInTheDocument();
+      header.element().focus({ preventScroll: true });
       grid.scrollTop = 0;
       await expect.element(firstCheckbox).toBeChecked();
     });
@@ -83,9 +84,16 @@ describe('@godaddy/antares', function packageTests() {
       grid.scrollTop = grid.scrollHeight;
       await expect.element(getByRole('rowheader', { name: 'Account 1000' })).toBeVisible();
       await expect
-        .poll(() =>
-          Math.abs(heading.element().getBoundingClientRect().bottom - leading.element().getBoundingClientRect().top)
-        )
+        .poll(() => {
+          const viewport = grid.getBoundingClientRect();
+          const header = heading.element().getBoundingClientRect();
+          const first = leading.element().getBoundingClientRect();
+          return Math.max(
+            Math.abs(header.top - viewport.top),
+            Math.abs(header.bottom - first.top),
+            first.bottom - viewport.bottom
+          );
+        })
         .toBeLessThan(3);
 
       grid.scrollTop = 0;
@@ -95,7 +103,7 @@ describe('@godaddy/antares', function packageTests() {
       await expect.element(leading).not.toBeInTheDocument();
     });
     it('keeps the header and horizontal control in reach during page scroll', async function pageFlow() {
-      const { getByRole } = await render(
+      const { getByRole, getByText } = await render(
         <article style={{ inlineSize: '24rem', maxInlineSize: '100%' }}>
           <VirtualizedDocumentExample />
         </article>
@@ -108,12 +116,19 @@ describe('@godaddy/antares', function packageTests() {
         await expect.poll(() => window.scrollY).toBeGreaterThan(1000);
         await expect.element(rail).toBeVisible();
         await expect.poll(() => Math.abs(heading.element().getBoundingClientRect().top)).toBeLessThan(3);
-        rail.element().focus();
+        const scrollbar = rail.element();
+        scrollbar.focus({ preventScroll: true });
         await userEvent.keyboard('{End}');
         await expect.poll(() => grid.scrollLeft).toBe(grid.scrollWidth - grid.clientWidth);
         await expect
           .poll(() => Math.abs(heading.element().getBoundingClientRect().left - grid.getBoundingClientRect().left))
           .toBeLessThan(2);
+
+        const reportEnd = getByText('End of account billing report').element();
+        reportEnd.scrollIntoView({ block: 'start', behavior: 'instant' });
+        await expect.poll(() => scrollbar.hasAttribute('hidden')).toBe(true);
+        expect(Math.abs(reportEnd.getBoundingClientRect().top)).toBeLessThan(24);
+        expect(grid.scrollLeft).toBe(grid.scrollWidth - grid.clientWidth);
       } finally {
         window.scrollTo(0, 0);
       }
