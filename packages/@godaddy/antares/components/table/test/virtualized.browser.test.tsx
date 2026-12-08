@@ -91,6 +91,52 @@ describe('@godaddy/antares', function packageTests() {
       }
     });
 
+    it('releases the header and both pinned rows together at the end of a virtual report', async function releasePinnedGroup() {
+      const { getByRole } = await render(
+        <article>
+          <VirtualizedExample pageFlow pinnedRows={2} recordCount={40} />
+          <section style={{ minBlockSize: '100vh' }} aria-label="After the report" />
+        </article>
+      );
+      const grid = getByRole('treegrid', { name: 'Account directory' }).element();
+      const header = getByRole('columnheader', { name: 'Account' });
+      const first = getByRole('rowheader', { name: 'Account 1' });
+      const second = getByRole('rowheader', { name: 'Account 2' });
+      const after = getByRole('region', { name: 'After the report' }).element();
+
+      function groupBounds() {
+        return [header, first, second].map((item) => item.element().getBoundingClientRect());
+      }
+
+      function rowGaps() {
+        const [heading, leading, following] = groupBounds();
+        return Math.max(Math.abs(heading.bottom - leading.top), Math.abs(leading.bottom - following.top));
+      }
+
+      function scrollToRemainingSpace(space: number) {
+        window.scrollTo({ top: window.scrollY + after.getBoundingClientRect().top - space, behavior: 'instant' });
+      }
+
+      try {
+        window.scrollTo({ top: 600, behavior: 'instant' });
+        await expect.poll(() => Math.abs(groupBounds()[0].top)).toBeLessThan(3);
+        await expect.poll(rowGaps).toBeLessThan(3);
+
+        scrollToRemainingSpace(90);
+        await expect.poll(() => groupBounds()[0].top).toBeLessThan(-10);
+        await expect.poll(rowGaps).toBeLessThan(3);
+        await expect
+          .poll(() => Math.abs(groupBounds()[2].bottom - grid.getBoundingClientRect().bottom))
+          .toBeLessThan(3);
+
+        scrollToRemainingSpace(-10);
+        await expect.poll(() => after.getBoundingClientRect().top).toBeLessThanOrEqual(1);
+        await expect.poll(() => groupBounds()[2].bottom).toBeLessThanOrEqual(1);
+      } finally {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    });
+
     it('retains an unsaved value and expanded detail when a record leaves the window', async function recycleDraftAndDetail() {
       const original = { width: window.innerWidth, height: window.innerHeight };
       await page.viewport(900, 700);
