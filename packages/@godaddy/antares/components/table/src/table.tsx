@@ -76,6 +76,7 @@ export const Table = forwardRef<HTMLTableElement | HTMLDivElement, TableProps>(f
     <SizeProvider size={density}>
       <ScrollSurface
         virtualized={isVirtualized}
+        dir={props.dir}
         {...{ stickyHeader, pinnedColumns, pinnedRows, maxBlockSize, footerRef, scrollbarLabel }}
       >
         {isVirtualized ? (

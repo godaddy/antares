@@ -163,5 +163,29 @@ describe('@godaddy/antares', function packageTests() {
       await userEvent.keyboard('{Home}');
       await expect.poll(() => port.scrollLeft).toBe(0);
     });
+
+    it('pins the leading record without the header and respects the table direction', async function leadingRow() {
+      const { getByRole, getByTestId } = await render(
+        <div style={{ inlineSize: '20rem', blockSize: '10rem', overflowY: 'auto' }} data-testid="report">
+          <PlaygroundExample dir="rtl" stickyHeader={false} pinnedRows={1} />
+        </div>
+      );
+      const report = getByTestId('report').element();
+      const grid = getByRole('grid', { name: 'Account renewals' }).element();
+      const port = grid.parentElement!;
+      const lead = getByRole('rowheader', { name: 'Andrea' });
+      const heading = getByRole('columnheader', { name: 'Name' });
+      report.scrollTop = 120;
+
+      await expect
+        .poll(() => Math.abs(lead.element().getBoundingClientRect().top - report.getBoundingClientRect().top))
+        .toBeLessThan(2);
+      expect(heading.element().getBoundingClientRect().bottom).toBeLessThan(report.getBoundingClientRect().top);
+
+      const rail = getByRole('scrollbar', { name: 'Horizontal table scroll' });
+      rail.element().focus();
+      await userEvent.keyboard('{End}');
+      await expect.poll(() => port.scrollLeft).toBe(port.clientWidth - port.scrollWidth);
+    });
   });
 });

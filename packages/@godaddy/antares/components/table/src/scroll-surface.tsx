@@ -8,6 +8,7 @@ interface SurfaceProps {
   maxBlockSize?: CSSProperties['maxBlockSize'];
   footerRef?: RefObject<HTMLElement | null>;
   scrollbarLabel?: string;
+  dir?: string;
   virtualized?: boolean;
   children: ReactNode;
 }
@@ -35,7 +36,7 @@ function measureColumns(table: HTMLTableElement) {
   return Array.from(columns.entries())
     .sort(([a], [b]) => a - b)
     .map(function measureColumn([index, cell]) {
-      const width = cell.getBoundingClientRect().width;
+      const width = cell.offsetWidth;
       const minWidth = getComputedStyle(cell).minInlineSize;
       return {
         index,
@@ -97,7 +98,7 @@ function measurePins(
   let topHeight = 0;
   for (const row of topRows) {
     topOffsets.set(row, topHeight);
-    topHeight += row.getBoundingClientRect().height;
+    topHeight += row.offsetHeight;
   }
 
   for (const row of Array.from(table.rows)) {
@@ -154,6 +155,7 @@ export function ScrollSurface({
   maxBlockSize,
   footerRef,
   scrollbarLabel = 'Horizontal table scroll',
+  dir,
   virtualized
 }: SurfaceProps) {
   const surface = useRef<HTMLDivElement>(null);
@@ -190,10 +192,12 @@ export function ScrollSurface({
       let observedFooter: HTMLElement | null | undefined;
       let virtualHeader: HTMLElement | null | undefined;
       let virtualRows: HTMLElement[] = [];
+      let observedColumns = new Set<HTMLTableCellElement>();
       let nativeRows: HTMLTableRowElement[] = [];
       let frame = 0;
       let needsMeasurement = false;
       let pinnedHeight = 0;
+      let pinnedStart = 0;
       let virtualShift = 0;
       let nativeTrack = 0;
       let virtualTrackClearance = 0;
@@ -240,9 +244,10 @@ export function ScrollSurface({
         const bottom = Math.min(portRect.bottom, bounds.bottom);
         const visible = bottom > Math.max(portRect.top, bounds.top) + 0.5 && right - left > 0.5;
         const contentBottom = gridRect.bottom - virtualTrackClearance;
+        const naturalPinnedTop = gridRect.top + pinnedStart;
         const offset = nativeSticky
-          ? port.scrollTop
-          : Math.max(0, Math.min(bounds.top - gridRect.top, contentBottom - gridRect.top - pinnedHeight));
+          ? Math.max(0, port.scrollTop - (virtualized ? pinnedStart : 0))
+          : Math.max(0, Math.min(bounds.top - naturalPinnedTop, contentBottom - naturalPinnedTop - pinnedHeight));
         const value = logicalScroll();
         const showBar = max > 0 && visible && (nativeTrack <= 0 || portRect.bottom > bounds.bottom + 0.5);
 
@@ -294,8 +299,8 @@ export function ScrollSurface({
         }
         const previous = max;
         max = Math.max(0, port.scrollWidth - port.clientWidth);
-        rtl = getComputedStyle(grid).direction === 'rtl';
         const portStyle = getComputedStyle(port);
+        rtl = portStyle.direction === 'rtl';
         nativeTrack =
           port.offsetHeight -
           port.clientHeight -
@@ -306,10 +311,16 @@ export function ScrollSurface({
         virtualTrackClearance = virtualized && needsTrackClearance ? Number.parseFloat(portStyle.paddingBlockEnd) : 0;
         nativeSticky = port.scrollHeight > port.clientHeight + 1;
         grid.toggleAttribute('data-native-sticky', nativeSticky);
+        pinnedStart = 0;
         if (grid instanceof HTMLTableElement) {
+          const columns = new Set(Array.from(grid.tHead?.rows ?? []).flatMap((row) => Array.from(row.cells)));
+          for (const cell of observedColumns) if (!columns.has(cell)) resize.unobserve(cell);
+          for (const cell of columns) if (!observedColumns.has(cell)) resize.observe(cell, { box: 'border-box' });
+          observedColumns = columns;
           const pins = measurePins(grid, stickyHeader, max ? pinnedColumns : 0, pinnedRows, port.clientWidth);
           pinnedHeight = pins.height;
           nativeRows = pins.rows;
+          if (!stickyHeader) pinnedStart = nativeRows[0]?.offsetTop ?? 0;
         } else {
           positionVirtualPins(grid);
           if (!virtualHeader?.isConnected) {
@@ -318,19 +329,27 @@ export function ScrollSurface({
               ?.closest<HTMLElement>('[role="rowgroup"]')?.parentElement;
             virtualShift = 0;
           }
-          virtualRows = [];
+          const currentRows: HTMLElement[] = [];
           if (pinnedRows > 0) {
             for (const row of grid.querySelectorAll('[role="row"]')) {
+              if (currentRows.length >= pinnedRows) break;
               const wrapper = row.parentElement;
               const group = row.closest('[role="rowgroup"]')?.parentElement;
               if (wrapper?.style.position !== 'sticky' || !group || row.querySelector('[role="columnheader"]'))
                 continue;
-              const top = Number.parseFloat(wrapper.style.top) - (Number.parseFloat(group.style.top) || 0);
+              const groupTop = Number.parseFloat(group.style.top) || 0;
+              const top = Number.parseFloat(wrapper.style.top) - groupTop;
+              if (!stickyHeader && currentRows.length === 0) pinnedStart = groupTop + top;
               wrapper.toggleAttribute('data-table-virtual-row', true);
               wrapper.style.setProperty('--_table-virtual-row-top', `${top}px`);
-              virtualRows.push(wrapper);
+              currentRows.push(wrapper);
             }
           }
+          for (const row of virtualRows) {
+            if (currentRows.includes(row)) continue;
+            clearVirtualRow(row);
+          }
+          virtualRows = currentRows;
           pinnedHeight =
             (stickyHeader ? (virtualHeader?.offsetHeight ?? 0) : 0) +
             virtualRows.reduce((height, row) => height + row.offsetHeight, 0);
@@ -406,6 +425,11 @@ export function ScrollSurface({
         dragging = undefined;
       }
 
+      function clearVirtualRow(row: HTMLElement) {
+        row.removeAttribute('data-table-virtual-row');
+        row.style.removeProperty('--_table-virtual-row-top');
+      }
+
       const resize = new ResizeObserver(scheduleMeasure);
       const mutation = new MutationObserver(scheduleMeasure);
       for (const element of new Set([port, grid, ...ancestors])) {
@@ -413,6 +437,9 @@ export function ScrollSurface({
       }
       for (const ancestor of ancestors) {
         mutation.observe(ancestor, { attributes: true, attributeFilter: ['class', 'style', 'dir'] });
+      }
+      for (const root of [document.body, document.documentElement]) {
+        mutation.observe(root, { attributes: true, attributeFilter: ['dir'] });
       }
       if (grid instanceof HTMLTableElement && grid.tHead) resize.observe(grid.tHead);
       mutation.observe(grid, { childList: true, subtree: true, characterData: true });
@@ -432,6 +459,7 @@ export function ScrollSurface({
         resize.disconnect();
         mutation.disconnect();
         port.removeAttribute('data-table-overlay-scrollbar');
+        for (const row of virtualRows) clearVirtualRow(row);
         window.removeEventListener('scroll', scheduleUpdate, true);
         window.removeEventListener('resize', scheduleMeasure);
         visualViewport?.removeEventListener('scroll', scheduleUpdate);
@@ -442,11 +470,11 @@ export function ScrollSurface({
         bar.removeEventListener('lostpointercapture', onPointerEnd);
       };
     },
-    [stickyHeader, pinnedColumns, pinnedRows, maxBlockSize, footerRef, virtualized]
+    [stickyHeader, pinnedColumns, pinnedRows, maxBlockSize, footerRef, dir, virtualized]
   );
 
   return (
-    <div ref={surface} className={styles.surface}>
+    <div ref={surface} className={styles.surface} dir={dir}>
       <div
         ref={viewport}
         className={virtualized ? undefined : styles.port}

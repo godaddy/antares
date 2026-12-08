@@ -76,7 +76,7 @@ describe('@godaddy/antares', function packageTests() {
     });
 
     it('retains the leading body row at the top of a distant window', async function keepLeadingRow() {
-      const { getByRole } = await render(<VirtualizedExample pinnedRows={1} />);
+      const { getByRole, rerender } = await render(<VirtualizedExample pinnedRows={1} />);
       const grid = getByRole('treegrid', { name: 'Account directory' }).element();
       const leading = getByRole('rowheader', { name: 'Account 1' });
       const heading = getByRole('columnheader', { name: 'Account' });
@@ -87,6 +87,12 @@ describe('@godaddy/antares', function packageTests() {
           Math.abs(heading.element().getBoundingClientRect().bottom - leading.element().getBoundingClientRect().top)
         )
         .toBeLessThan(3);
+
+      grid.scrollTop = 0;
+      await rerender(<VirtualizedExample pinnedRows={0} />);
+      await expect.poll(() => grid.querySelector('[data-table-virtual-row]')).toBeNull();
+      grid.scrollTop = grid.scrollHeight;
+      await expect.element(leading).not.toBeInTheDocument();
     });
     it('keeps the header and horizontal control in reach during page scroll', async function pageFlow() {
       const { getByRole } = await render(

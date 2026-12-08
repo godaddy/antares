@@ -23,7 +23,7 @@ const accounts = [
   { id: 'zachary', name: 'Zachary', age: 32, fee: 10 }
 ];
 
-type Controls = Pick<TableProps, 'size' | 'stickyHeader' | 'pinnedColumns' | 'pinnedRows' | 'maxBlockSize'>;
+type Controls = Pick<TableProps, 'size' | 'stickyHeader' | 'pinnedColumns' | 'pinnedRows' | 'maxBlockSize' | 'dir'>;
 
 /** Sorting changes the collection order. Selection stays with the account id. */
 export function PlaygroundExample(props: Controls) {
