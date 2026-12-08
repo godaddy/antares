@@ -19,6 +19,11 @@ describe('@godaddy/antares', function packageTests() {
 
     it.each(['sm', 'md', 'lg'] as const)('renders the %s density', async function density(size) {
       const { container } = await render(<PlaygroundExample size={size} />);
+      await expect
+        .poll(function loadedSortIcons() {
+          return container.querySelectorAll('[data-icon="arrow-up"] path, [data-icon="arrow-down"] path').length;
+        })
+        .toBe(3);
       await expect(container).toMatchScreenshot('table-' + size);
     });
 

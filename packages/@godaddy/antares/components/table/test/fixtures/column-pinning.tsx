@@ -16,10 +16,17 @@ interface ColumnPinningFixtureProps {
   dir: 'ltr' | 'rtl';
   virtualized: boolean;
   planMinimum?: number;
+  feeWidth?: number;
 }
 
 /** Exercise the same column sizes and selection in both rendering modes. */
-export function ColumnPinningFixture({ width, dir, virtualized, planMinimum }: ColumnPinningFixtureProps) {
+export function ColumnPinningFixture({
+  width,
+  dir,
+  virtualized,
+  planMinimum,
+  feeWidth = 192
+}: ColumnPinningFixtureProps) {
   const table = (
     <Table
       aria-label="Pinned billing accounts"
@@ -56,7 +63,7 @@ export function ColumnPinningFixture({ width, dir, virtualized, planMinimum }: C
         >
           Plan
         </TableColumn>
-        <TableColumn id="fee" width={192} minWidth={192} style={{ inlineSize: 192, boxSizing: 'border-box' }}>
+        <TableColumn id="fee" width={feeWidth} minWidth={192} style={{ inlineSize: feeWidth, boxSizing: 'border-box' }}>
           Monthly fee
         </TableColumn>
       </TableHeader>

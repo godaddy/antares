@@ -196,7 +196,7 @@ export function ScrollSurface({
       let observedFooter: HTMLElement | null | undefined;
       let virtualHeader: HTMLElement | null | undefined;
       let virtualRows: HTMLElement[] = [];
-      let observedColumns = new Set<HTMLTableCellElement>();
+      let observedLayout = new Set<Element>();
       let nativeRows: HTMLTableRowElement[] = [];
       let frame = 0;
       let needsMeasurement = false;
@@ -321,11 +321,22 @@ export function ScrollSurface({
         nativeSticky = port.scrollHeight > port.clientHeight + 1;
         grid.toggleAttribute('data-native-sticky', nativeSticky);
         pinnedStart = 0;
+        const layoutElements = new Set<Element>(
+          grid instanceof HTMLTableElement
+            ? Array.from(grid.tHead?.rows ?? []).flatMap((row) => Array.from(row.cells))
+            : grid.querySelectorAll('[role="columnheader"]')
+        );
+        if (virtualized) {
+          // React Aria sizes this content wrapper independently of the scrollport.
+          const content = grid.querySelector(':scope > [role="presentation"]');
+          if (content) layoutElements.add(content);
+        }
+        for (const element of observedLayout) if (!layoutElements.has(element)) resize.unobserve(element);
+        for (const element of layoutElements) {
+          if (!observedLayout.has(element)) resize.observe(element, { box: 'border-box' });
+        }
+        observedLayout = layoutElements;
         if (grid instanceof HTMLTableElement) {
-          const columns = new Set(Array.from(grid.tHead?.rows ?? []).flatMap((row) => Array.from(row.cells)));
-          for (const cell of observedColumns) if (!columns.has(cell)) resize.unobserve(cell);
-          for (const cell of columns) if (!observedColumns.has(cell)) resize.observe(cell, { box: 'border-box' });
-          observedColumns = columns;
           const pins = measurePins(grid, stickyHeader, max ? pinnedColumns : 0, pinnedRows, port.clientWidth);
           pinnedHeight = pins.height;
           nativeRows = pins.rows;
@@ -471,6 +482,7 @@ export function ScrollSurface({
         resize.disconnect();
         mutation.disconnect();
         port.removeAttribute('data-table-overlay-scrollbar');
+        if (virtualHeader) virtualHeader.style.translate = '';
         for (const row of virtualRows) clearVirtualRow(row);
         window.removeEventListener('scroll', scheduleUpdate, true);
         window.removeEventListener('resize', scheduleMeasure);

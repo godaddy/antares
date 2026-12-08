@@ -228,6 +228,19 @@ describe('@godaddy/antares', function packageTests() {
       }
     });
 
+    it('keeps the virtual header pinned when row pinning changes during document scroll', async function repinAtScroll() {
+      const { getByRole, rerender } = await render(<VirtualizedExample pageFlow recordCount={40} />);
+      const header = getByRole('columnheader', { name: 'Account' });
+      try {
+        window.scrollTo({ top: 600, behavior: 'instant' });
+        await expect.poll(() => Math.abs(header.element().getBoundingClientRect().top)).toBeLessThan(3);
+        await rerender(<VirtualizedExample pageFlow recordCount={40} pinnedRows={1} />);
+        expect(Math.abs(header.element().getBoundingClientRect().top)).toBeLessThan(3);
+      } finally {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    });
+
     it('releases the header and both pinned rows together past an expanded virtual detail', async function releasePinnedGroup() {
       const { getByRole, getByText } = await render(
         <article>

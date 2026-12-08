@@ -1,3 +1,4 @@
+import { VisuallyHidden } from 'react-aria-components';
 import { Button, Checkbox, Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from '@godaddy/antares';
 
 const rows = [
@@ -41,7 +42,11 @@ export function ControlledTableFixture() {
               </Button>
             </TableCell>
             <TableRow id={`${id}-details`} textValue={`Details for ${name}`}>
-              <TableCell colSpan={4} data-detail>
+              <TableCell data-detail />
+              <TableCell data-detail>
+                <VisuallyHidden>Details for {name}</VisuallyHidden>
+              </TableCell>
+              <TableCell colSpan={2} data-detail>
                 <Button aria-label={`Manage ${name}`}>Manage account</Button>
               </TableCell>
             </TableRow>

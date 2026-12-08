@@ -59,6 +59,10 @@ describe('@godaddy/antares', function packageTests() {
       expect(server.querySelector('[role="treegrid"]')).toHaveAttribute('aria-label', 'Controlled accounts');
       expect(server.querySelector('[role="columnheader"][aria-sort]')).toHaveAttribute('aria-sort', 'descending');
       expect(server.querySelector('[data-key="beatriz"]')).toHaveAttribute('aria-expanded', 'true');
+      const serverDetailRow = server.querySelector('[data-key="beatriz-details"]');
+      const serverDetailLabelId = serverDetailRow?.getAttribute('aria-labelledby');
+      expect(serverDetailLabelId).toBeTruthy();
+      expect(server.getElementById(serverDetailLabelId!)).toHaveTextContent('Details for Beatriz');
 
       const container = document.createElement('div');
       // The Node project snapshots unscoped CSS modules and unloaded icons.
@@ -74,6 +78,10 @@ describe('@godaddy/antares', function packageTests() {
           .element(grid.getByRole('columnheader', { name: 'Fee' }))
           .toHaveAttribute('aria-sort', 'descending');
         await expect.element(grid.getByRole('rowheader', { name: 'Beatriz' })).toBeVisible();
+        const detailRow = grid.getByRole('row', { name: 'Details for Beatriz' }).element();
+        const detailLabelId = detailRow.getAttribute('aria-labelledby');
+        expect(detailLabelId).toBeTruthy();
+        expect(document.getElementById(detailLabelId!)).toHaveTextContent('Details for Beatriz');
         await expect.element(grid.getByRole('checkbox', { name: 'Select Beatriz' })).toBeChecked();
         const action = grid.getByRole('button', { name: 'Manage Beatriz' });
         await action.click();

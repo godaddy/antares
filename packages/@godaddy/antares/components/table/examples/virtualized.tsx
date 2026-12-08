@@ -93,6 +93,7 @@ export function VirtualizedExample({
   defaultExpandedKeys
 }: VirtualizedExampleProps = {}) {
   const records = useMemo(() => accounts.slice(0, recordCount), [recordCount]);
+  const disabledKeys = useMemo(() => records.map((account) => `${account.id}-details`), [records]);
   const [drafts, setDrafts] = useState<PlanValues>({});
   const [values, setValues] = useState<PlanValues>({});
   const [expanded, setExpanded] = useState(() => new Set(defaultExpandedKeys));
@@ -107,6 +108,8 @@ export function VirtualizedExample({
         <Table
           aria-label="Account directory"
           selectionMode="multiple"
+          disabledKeys={disabledKeys}
+          disabledBehavior="selection"
           defaultSelectedKeys={defaultSelectedKeys}
           pinnedColumns={2}
           pinnedRows={pinnedRows}
@@ -152,7 +155,13 @@ export function VirtualizedExample({
                       </Button>
                     )}
                   </TableCell>
-                  <TableRow id={`${account.id}-details`} textValue={`Details for ${account.name}`}>
+                  <TableRow
+                    id={`${account.id}-details`}
+                    textValue={`Details for ${account.name}`}
+                    render={(props) => (
+                      <div {...props} aria-labelledby={undefined} aria-label={`Details for ${account.name}`} />
+                    )}
+                  >
                     <TableCell colSpan={5} data-detail>
                       Billing preferences and renewal history for {account.name}.
                     </TableCell>

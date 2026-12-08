@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-react';
+import { userEvent } from 'vitest/browser';
 import { ColumnPinningFixture } from './fixtures/column-pinning.tsx';
 
 const scenarios = [
@@ -99,5 +100,24 @@ describe('@godaddy/antares', function packageTests() {
         await expectAccountState();
       }
     );
+
+    it('updates the horizontal control when a virtual column changes width', async function virtualColumnResize() {
+      vi.stubGlobal('process', { env: { VIRT_ON: '1' } });
+      const { getByRole, rerender } = await render(<ColumnPinningFixture width={520} dir="ltr" virtualized />);
+      const rail = getByRole('scrollbar', { name: 'Horizontal table scroll' });
+      const grid = getByRole('grid', { name: 'Pinned billing accounts' }).element();
+      const fee = getByRole('columnheader', { name: 'Monthly fee' }).element();
+      await expect.element(rail).toHaveAttribute('aria-valuemax', '116');
+      rail.element().focus();
+      await userEvent.keyboard('{End}');
+      await expect.poll(() => grid.scrollLeft).toBe(116);
+
+      await rerender(<ColumnPinningFixture width={520} dir="ltr" virtualized feeWidth={292} />);
+      await expect.poll(() => grid.scrollWidth).toBe(736);
+      expect(getByRole('columnheader', { name: 'Monthly fee' }).element()).toBe(fee);
+      await expect.element(rail).toHaveAttribute('aria-valuemax', '216');
+      await userEvent.keyboard('{End}');
+      await expect.poll(() => grid.scrollLeft).toBe(216);
+    });
   });
 });
