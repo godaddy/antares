@@ -3854,7 +3854,7 @@ Use `align="end"` for comparable numbers and trailing actions. Match column and 
 
 In a native table the header sticks by default. Set `stickyHeader={false}` for a short table in an overlay. `pinnedColumns={2}` requests the first two columns in reading order. A selection column counts toward that number. `pinnedRows` counts additional leading body rows. Give the table a `maxBlockSize` only when it needs its own vertical scroll area. By default, scrolling belongs to the page or enclosing dialog.
 
-When the table overflows, it reserves space for a scrollable column. As the available width shrinks, it releases pins and keeps the first requested `isRowHeader` column pinned while it fits alongside the reserved space. The requested pins return as space becomes available. Set a minimum on the first data `TableColumn` after the requested pins to control that reserve. In a native table use `style={{ minInlineSize: 120 }}`. In a virtualized table use `minWidth={120}`. Without an explicit minimum, the native table uses the rendered width and the virtualized table uses React Aria's default minimum. [Pinned column behavior in Figma](https://www.figma.com/design/NzYlCWQBnqS6LzkfdYH4AO/Table-Specs?node-id=4385-51108)
+When the table overflows, it reserves space for a scrollable column. As the available width shrinks, it releases pins and keeps the first requested `isRowHeader` column pinned while it fits alongside the reserved space. The requested pins return as space becomes available. Set a minimum on the first data `TableColumn` after the requested pins to control that reserve. In a native table use `style={{ minInlineSize: 120 }}`. In a virtualized table use `minWidth={120}`. Without an explicit minimum, the native table uses the rendered width and the virtualized table uses React Aria's default minimum.
 
 For RTL, set `dir="rtl"` on the table or an ancestor and pass your application's RTL locale to React Aria's `I18nProvider`. This keeps logical positioning and keyboard navigation in the same direction in both table modes.
 
@@ -3862,7 +3862,7 @@ When the browser hides its scrollbar, the table reserves space for the horizonta
 
 ### Who should scroll? [#who-should-scroll]
 
-A table inside a custom modal follows the modal content's vertical scroll. If the footer overlays the lower rows, the modal shares the footer's position and leaves space at the end of its scroll region. Pass a ref to the covering footer through `footerRef` and give the modal content trailing padding at least as tall as the overlapping footer. That padding lets the final row and its actions move above the footer. If the modal reserves space for its footer outside the scrollable content, omit the ref. Open **Table in a custom modal** to try the overlaid footer and its resize action. [Modal with fixed footer in Figma](https://www.figma.com/design/NzYlCWQBnqS6LzkfdYH4AO/Table-Specs?node-id=2548-43513)
+A table inside a custom modal follows the modal content's vertical scroll. If the footer overlays the lower rows, the modal shares the footer's position and leaves space at the end of its scroll region. Pass a ref to the covering footer through `footerRef` and give the modal content trailing padding at least as tall as the overlapping footer. That padding lets the final row and its actions move above the footer. If the modal reserves space for its footer outside the scrollable content, omit the ref. Open **Table in a custom modal** to try the overlaid footer and its resize action.
 
 | Layout | Example to open | What to check |
 | --- | --- | --- |
@@ -3880,7 +3880,7 @@ Use Antares `Input` with `slot="inline-editor"` inside `TableCell variant="edita
 </TableCell>
 ```
 
-A conventional field fits in a form opened from the cell. The **Editable** example uses `TextField`, `Label` and `Input` for the amount in that popover. Editable numbers align to the start in English. [Input Tables in Figma](https://www.figma.com/design/NzYlCWQBnqS6LzkfdYH4AO/Table-Specs?node-id=4127-19317)
+A conventional field fits in a form opened from the cell. The **Editable** example uses `TextField`, `Label` and `Input` for the amount in that popover. Editable numbers align to the start in English.
 
 The application chooses when to commit an edit and how to validate or save it. The **Editable** and **Expandable** examples are Alpha patterns for tables. The application supplies the content of expanded rows and decides when to load it.
 
@@ -3893,6 +3893,8 @@ Set `scrollbarLabel` to localize the name of the auxiliary horizontal scrollbar.
 Use `Checkbox slot="selection"` in the header and each selectable row. RAC manages the mixed state and the association with the row. Keep the row's text and background stable during selection and hover. Preserve a visible keyboard focus indicator.
 
 The application decides which records its bulk action selects and whether selection persists after paging or filtering. Use `selectedKeys` and `onSelectionChange` to control selection. In an application that selects one page at a time, label the action **Select this page**. An application that selects across pages can provide a bulk action with a label such as **Select all 1,000 results** and manage those records in its data model.
+
+Give each expanded detail row an identifying cell or a label. For a full-width detail without a row-header cell, use the row's `render` prop to replace the generated `aria-labelledby` with an `aria-label`, or point it to a unique label inside the detail. Forward the row's props and ref through `render`. Include detail row IDs in `disabledKeys` with `disabledBehavior="selection"` to keep keyboard navigation available and limit selection to the records.
 
 Sorting uses `allowsSorting`, `sortDescriptor` and `onSortChange`. The application returns records in the requested order. Use a numeric comparison for amounts and a locale-aware comparison for names.
 
