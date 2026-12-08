@@ -54,6 +54,38 @@ describe('@godaddy/antares', function packageTests() {
       await expect.element(name).toHaveValue('Andrea Lovelace');
     });
 
+    it('keeps caret movement and composition keys inside the name editor', async function nameComposition() {
+      const { getByRole } = await render(
+        <div style={{ inlineSize: '18rem' }}>
+          <EditableExample />
+        </div>
+      );
+      const grid = getByRole('grid', { name: 'Edit subscription' }).element();
+      const port = grid.parentElement!;
+      grid.style.minInlineSize = '28rem';
+      const name = getByRole('textbox', { name: 'Account name' });
+      await name.click();
+      await name.fill('明子');
+      port.scrollLeft = 24;
+      await expect.poll(() => port.scrollLeft).toBe(24);
+      const input = name.element() as HTMLInputElement;
+      input.setSelectionRange(2, 2);
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(input.selectionStart).toBe(1);
+      expect(port.scrollLeft).toBe(24);
+      await expect.element(name).toHaveFocus();
+
+      for (const key of ['Enter', 'Escape']) {
+        input.dispatchEvent(new KeyboardEvent('keydown', { key, isComposing: true, bubbles: true, cancelable: true }));
+        await expect.element(name).toHaveFocus();
+        await expect.element(name).toHaveValue('明子');
+      }
+
+      await userEvent.keyboard('{Escape}');
+      await expect.element(getByRole('rowheader')).toHaveFocus();
+      await expect.element(name).toHaveValue('Andrea');
+    });
+
     it('uses the theme focus tokens for the inline editor', async function editorFocusTokens() {
       const tokens = {
         '--color-input-background-selected': 'rgb(28, 40, 60)',
@@ -97,6 +129,25 @@ describe('@godaddy/antares', function packageTests() {
       await getByRole('button', { name: 'Save' }).click();
       const savedFeeTrigger = getByRole('button', { name: 'Edit fee, 12.50 dollars' });
       await expect.element(savedFeeTrigger).toBeVisible();
+      await expect.element(feeCell).toHaveFocus();
+    });
+
+    it('keeps the fee draft after a failed save and accepts a retry', async function retryFeeSave() {
+      const { getByRole } = await render(<EditableExample />);
+      const feeCell = getByRole('gridcell').nth(2);
+      const cell = feeCell.element();
+      await getByRole('button', { name: 'Edit fee, 5 dollars' }).click();
+      const fee = getByRole('textbox', { name: 'Fee in dollars' });
+      const save = getByRole('button', { name: 'Save' });
+      await fee.fill('0');
+      await save.click();
+
+      await expect.element(getByRole('alert')).toHaveTextContent('The fee could not be saved. Try again.');
+      await expect.element(fee).toHaveValue('0');
+      expect(cell).toHaveTextContent('$5');
+
+      await save.click();
+      await expect.element(getByRole('button', { name: 'Edit fee, 0 dollars' })).toBeVisible();
       await expect.element(feeCell).toHaveFocus();
     });
   });

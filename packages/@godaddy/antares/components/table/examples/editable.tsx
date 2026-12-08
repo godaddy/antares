@@ -22,6 +22,7 @@ import { useRef, useState } from 'react';
 /**
  * Alpha. Edit a name in place, select a billing cycle or update a fee in an anchored form.
  * Enter commits the name, Escape restores it. The popover commits only on Save.
+ * Enter 0 and select Save to simulate a failed request. Select Save again to retry with the same draft.
  * @order 5
  */
 export function EditableExample({ size }: { size?: 'sm' | 'md' | 'lg' }) {
