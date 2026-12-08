@@ -3854,6 +3854,8 @@ Use `align="end"` for comparable numbers and trailing actions. Match column and 
 
 In a native table the header sticks by default. Set `stickyHeader={false}` for a short table in an overlay. `pinnedColumns={2}` keeps the first two columns in reading order. A selection column counts toward that number. `pinnedRows` counts additional leading body rows. Give the table a `maxBlockSize` only when it needs its own vertical scroll area. By default, scrolling belongs to the page or enclosing dialog.
 
+When the browser hides its scrollbar, the table reserves space for the horizontal control so the final row can scroll clear of it.
+
 ### Who should scroll? [#who-should-scroll]
 
 A table inside a custom modal follows the modal content's vertical scroll. If the footer overlays the lower rows, the modal shares the footer's position and leaves space at the end of its scroll region. Pass a ref to the covering footer through `footerRef` and give the modal content trailing padding at least as tall as the overlapping footer. That padding lets the final row and its actions move above the footer. If the modal reserves space for its footer outside the scrollable content, omit the ref. Open **Table in a custom modal** to try the overlaid footer and its resize action. [Modal with fixed footer in Figma](https://www.figma.com/design/NzYlCWQBnqS6LzkfdYH4AO/Table-Specs?node-id=2548-43513)
