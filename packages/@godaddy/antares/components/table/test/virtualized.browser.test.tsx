@@ -112,15 +112,15 @@ describe('@godaddy/antares', function packageTests() {
         await userEvent.keyboard('{End}');
         await expect.poll(() => grid.scrollLeft).toBe(grid.scrollWidth - grid.clientWidth);
         await expect
-          .poll(() => heading.element().getBoundingClientRect().left)
-          .toBeGreaterThanOrEqual(grid.getBoundingClientRect().left);
+          .poll(() => Math.abs(heading.element().getBoundingClientRect().left - grid.getBoundingClientRect().left))
+          .toBeLessThan(2);
       } finally {
         window.scrollTo(0, 0);
       }
     });
 
-    it('releases the header and both pinned rows together at the end of a virtual report', async function releasePinnedGroup() {
-      const { getByRole } = await render(
+    it('releases the header and both pinned rows together past an expanded virtual detail', async function releasePinnedGroup() {
+      const { getByRole, getByText } = await render(
         <article>
           <VirtualizedExample pageFlow pinnedRows={2} recordCount={40} />
           <section style={{ minBlockSize: '100vh' }} aria-label="After the report" />
@@ -146,6 +146,12 @@ describe('@godaddy/antares', function packageTests() {
       }
 
       try {
+        const firstRecord = getByRole('row', { name: 'Account 1', exact: true });
+        firstRecord.element().focus();
+        await userEvent.keyboard('{ArrowRight}');
+        await expect.element(getByText('Billing preferences and renewal history for Account 1.')).toBeVisible();
+        await expect.poll(rowGaps).toBeGreaterThan(10);
+
         window.scrollTo({ top: 600, behavior: 'instant' });
         await expect.poll(() => Math.abs(groupBounds()[0].top)).toBeLessThan(3);
         await expect.poll(rowGaps).toBeLessThan(3);

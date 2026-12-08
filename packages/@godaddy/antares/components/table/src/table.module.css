@@ -54,14 +54,15 @@
   z-index: 1;
 }
 .table :where([data-pin-top]) {
+  --_table-row-shift: max(0px, calc(var(--_table-scroll-top, 0px) + var(--_table-pin-adjustment, 0px)));
   position: relative;
-  inset-block-start: var(--_table-scroll-top, 0px);
+  inset-block-start: var(--_table-row-shift);
   z-index: 2;
 }
 .table :where([data-pin-top][data-pin-start]) {
   position: sticky;
   inset-block-start: auto;
-  translate: 0 var(--_table-scroll-top, 0px);
+  translate: 0 var(--_table-row-shift);
   z-index: 3;
 }
 .table:where([data-scrolled-inline]) :where([data-pin-edge]) {
@@ -109,7 +110,10 @@
 
 .table :where([data-table-virtual-row]) {
   position: absolute !important;
-  inset-block-start: calc(var(--_table-virtual-row-top) + var(--_table-scroll-top, 0px)) !important;
+  inset-block-start: max(
+    var(--_table-virtual-row-top),
+    calc(var(--_table-virtual-row-pin-top) + var(--_table-scroll-top, 0px))
+  ) !important;
 }
 
 .table:where([data-virtualized]) :where([role="columnheader"], [role="gridcell"], [role="rowheader"]) {

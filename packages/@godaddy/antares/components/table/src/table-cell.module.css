@@ -42,9 +42,12 @@
 }
 
 .editable:where(:focus-within) {
-  --_table-cell-background: var(--ux-1bhon5o, var(--color-input-background-default, Canvas));
-  --_table-cell-focus: inset 0 0 0 2px var(--ux-1im0suq, Highlight);
-  color: var(--ux-1klhlu1, CanvasText);
+  --_table-cell-background: var(
+    --color-input-background-selected,
+    var(--ux-1bhon5o, var(--color-input-background-default, Canvas))
+  );
+  --_table-cell-focus: inset 0 0 0 2px var(--color-input-border-selected, var(--ux-1im0suq, Highlight));
+  color: var(--color-input-text-selected, var(--ux-1klhlu1, var(--color-input-text-default, CanvasText)));
 }
 
 .inlineEditor:where(:focus),

@@ -1,5 +1,4 @@
-import { Button, Checkbox } from '@godaddy/antares';
-import { Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from '../../src/index.tsx';
+import { Button, Checkbox, Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from '@godaddy/antares';
 
 const rows = [
   { id: 'beatriz', name: 'Beatriz', fee: 10 },
@@ -48,6 +47,39 @@ export function ControlledTableFixture() {
             </TableRow>
           </TableRow>
         )}
+      </TableBody>
+    </Table>
+  );
+}
+
+const reportRecords = Array.from({ length: 32 }, (_, index) => `Account ${index + 1}`);
+
+/** A report with a detail row between the first and second pinned records. */
+export function ExpandedPinnedReportFixture() {
+  return (
+    <Table aria-label="Pinned accounts" treeColumn="details" defaultExpandedKeys={['Account 1']} pinnedRows={2}>
+      <TableHeader>
+        <TableColumn id="account" isRowHeader>
+          Account
+        </TableColumn>
+        <TableColumn id="details">Details</TableColumn>
+      </TableHeader>
+      <TableBody>
+        {reportRecords.map(function accountRecord(name, index) {
+          return (
+            <TableRow id={name} key={name} textValue={name}>
+              <TableCell>{name}</TableCell>
+              <TableCell>{index === 0 && <Button slot="chevron">Details</Button>}</TableCell>
+              {index === 0 && (
+                <TableRow id="account-1-detail" textValue="Account history">
+                  <TableCell data-detail colSpan={2}>
+                    Account history
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableRow>
+          );
+        })}
       </TableBody>
     </Table>
   );

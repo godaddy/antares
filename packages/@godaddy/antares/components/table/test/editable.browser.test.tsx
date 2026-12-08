@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import type { CSSProperties } from 'react';
 import { EditableExample } from '../examples/editable.tsx';
 
 describe('@godaddy/antares', function packageTests() {
@@ -51,6 +52,27 @@ describe('@godaddy/antares', function packageTests() {
       await userEvent.keyboard('{Escape}');
       await expect.element(nameCell).toHaveFocus();
       await expect.element(name).toHaveValue('Andrea Lovelace');
+    });
+
+    it('uses the theme focus tokens for the inline editor', async function editorFocusTokens() {
+      const tokens = {
+        '--color-input-background-selected': 'rgb(28, 40, 60)',
+        '--color-input-text-selected': 'rgb(240, 246, 255)',
+        '--color-input-border-selected': 'rgb(130, 192, 255)'
+      } as CSSProperties;
+      const { getByRole } = await render(
+        <div style={tokens}>
+          <EditableExample />
+        </div>
+      );
+      const input = getByRole('textbox', { name: 'Account name' });
+      await input.click();
+      await expect.element(input).toHaveFocus();
+
+      const cell = getByRole('rowheader').element();
+      expect(getComputedStyle(input.element()).color).toBe('rgb(240, 246, 255)');
+      expect(getComputedStyle(cell).backgroundColor).toBe('rgb(28, 40, 60)');
+      expect(getComputedStyle(cell).boxShadow).toContain('rgb(130, 192, 255)');
     });
 
     it('commits dropdown choices and preserves them when the popover is canceled', async function dropdownAndPopover() {

@@ -9,7 +9,7 @@ import { TanStackTableExample } from '../examples/tanstack-table.tsx';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { page } from 'vitest/browser';
-import { ControlledTableFixture } from './fixtures/table-test-states.tsx';
+import { ControlledTableFixture, ExpandedPinnedReportFixture } from './fixtures/table-test-states.tsx';
 
 describe('@godaddy/antares', function packageTests() {
   describe('#Table', function tableTests() {
@@ -120,6 +120,45 @@ describe('@godaddy/antares', function packageTests() {
         .toBeGreaterThanOrEqual(-1);
       expect(port.scrollTop).toBeGreaterThan(0);
       expect(port.scrollLeft).toBeGreaterThan(0);
+    });
+
+    it('stacks pinned rows past an expanded detail and releases them at the end of the report', async function releaseExpandedPins() {
+      const { getByRole, getByText } = await render(
+        <article>
+          <ExpandedPinnedReportFixture />
+          <section aria-label="After the report" style={{ minBlockSize: '100vh' }} />
+        </article>
+      );
+      const grid = getByRole('treegrid', { name: 'Pinned accounts' }).element();
+      const heading = getByRole('columnheader', { name: 'Account' });
+      const first = getByRole('rowheader', { name: 'Account 1', exact: true });
+      const second = getByRole('rowheader', { name: 'Account 2', exact: true });
+
+      function rowGaps() {
+        const header = heading.element().getBoundingClientRect();
+        const leading = first.element().getBoundingClientRect();
+        const following = second.element().getBoundingClientRect();
+        return Math.max(Math.abs(header.bottom - leading.top), Math.abs(leading.bottom - following.top));
+      }
+
+      try {
+        await expect.element(getByText('Account history')).toBeVisible();
+        expect(rowGaps()).toBeGreaterThan(10);
+
+        window.scrollTo({ top: 440, behavior: 'instant' });
+        await expect.poll(() => Math.abs(heading.element().getBoundingClientRect().top)).toBeLessThan(3);
+        await expect.poll(rowGaps).toBeLessThan(3);
+
+        const reportEnd = window.scrollY + grid.getBoundingClientRect().bottom;
+        window.scrollTo({ top: reportEnd - 50, behavior: 'instant' });
+        await expect.poll(() => heading.element().getBoundingClientRect().top).toBeLessThan(-10);
+        await expect.poll(rowGaps).toBeLessThan(3);
+        await expect
+          .poll(() => Math.abs(second.element().getBoundingClientRect().bottom - grid.getBoundingClientRect().bottom))
+          .toBeLessThan(3);
+      } finally {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
     });
 
     it('keeps the last compact row clear of an auxiliary scrollbar in a bounded panel', async function finalRow() {

@@ -95,10 +95,13 @@ function measurePins(
       .slice(0, pinCount(pinnedRows, bodyRows.length))
   ];
   const topOffsets = new Map<HTMLTableRowElement, number>();
+  const start = topRows[0]?.offsetTop ?? 0;
+  const rowMeasurements = topRows.map((row) => ({ row, naturalTop: row.offsetTop, height: row.offsetHeight }));
   let topHeight = 0;
-  for (const row of topRows) {
+  for (const { row, naturalTop, height } of rowMeasurements) {
     topOffsets.set(row, topHeight);
-    topHeight += row.offsetHeight;
+    row.style.setProperty('--_table-pin-adjustment', `${start + topHeight - naturalTop}px`);
+    topHeight += height;
   }
 
   for (const row of Array.from(table.rows)) {
@@ -123,7 +126,7 @@ function measurePins(
       nextIndex = end;
     }
   }
-  return { height: topHeight, rows: topRows };
+  return { height: topHeight, rows: topRows, start };
 }
 
 function positionVirtualPins(grid: HTMLElement) {
@@ -320,7 +323,7 @@ export function ScrollSurface({
           const pins = measurePins(grid, stickyHeader, max ? pinnedColumns : 0, pinnedRows, port.clientWidth);
           pinnedHeight = pins.height;
           nativeRows = pins.rows;
-          if (!stickyHeader) pinnedStart = nativeRows[0]?.offsetTop ?? 0;
+          pinnedStart = pins.start;
         } else {
           positionVirtualPins(grid);
           if (!virtualHeader?.isConnected) {
@@ -330,6 +333,7 @@ export function ScrollSurface({
             virtualShift = 0;
           }
           const currentRows: HTMLElement[] = [];
+          let stackedTop = stickyHeader ? (virtualHeader?.offsetHeight ?? 0) : 0;
           if (pinnedRows > 0) {
             for (const row of grid.querySelectorAll('[role="row"]')) {
               if (currentRows.length >= pinnedRows) break;
@@ -340,8 +344,11 @@ export function ScrollSurface({
               const groupTop = Number.parseFloat(group.style.top) || 0;
               const top = Number.parseFloat(wrapper.style.top) - groupTop;
               if (!stickyHeader && currentRows.length === 0) pinnedStart = groupTop + top;
+              const pinTop = pinnedStart + stackedTop - groupTop;
+              stackedTop += wrapper.offsetHeight;
               wrapper.toggleAttribute('data-table-virtual-row', true);
               wrapper.style.setProperty('--_table-virtual-row-top', `${top}px`);
+              wrapper.style.setProperty('--_table-virtual-row-pin-top', `${pinTop}px`);
               currentRows.push(wrapper);
             }
           }
@@ -350,9 +357,7 @@ export function ScrollSurface({
             clearVirtualRow(row);
           }
           virtualRows = currentRows;
-          pinnedHeight =
-            (stickyHeader ? (virtualHeader?.offsetHeight ?? 0) : 0) +
-            virtualRows.reduce((height, row) => height + row.offsetHeight, 0);
+          pinnedHeight = stackedTop;
         }
         if (previous === 0 && max > 0) pendingScroll = 0;
       }
@@ -428,6 +433,7 @@ export function ScrollSurface({
       function clearVirtualRow(row: HTMLElement) {
         row.removeAttribute('data-table-virtual-row');
         row.style.removeProperty('--_table-virtual-row-top');
+        row.style.removeProperty('--_table-virtual-row-pin-top');
       }
 
       const resize = new ResizeObserver(scheduleMeasure);

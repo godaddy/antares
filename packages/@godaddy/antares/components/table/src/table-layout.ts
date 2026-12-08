@@ -85,6 +85,8 @@ export class TableLayout extends RACTableLayout<unknown, TableLayoutOptions> {
     let remaining = this.leadingRows;
     for (const row of this.collection.getChildren?.(this.collection.body.key) ?? []) {
       if (row.type !== 'item') continue;
+      const firstCell = row.firstChildKey == null ? null : this.collection.getItem(row.firstChildKey);
+      if (firstCell?.props?.['data-detail'] != null) continue;
       if (remaining-- === 0) break;
       const info = this.getLayoutInfo(row.key);
       if (!info) continue;
