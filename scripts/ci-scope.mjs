@@ -2,7 +2,6 @@ import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SHA_PATTERN = /^[a-f0-9]{40}$/;
 const EXEC_OPTIONS = { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] };
 const NX_GRAPH_EXEC_OPTIONS = { ...EXEC_OPTIONS, maxBuffer: 32 * 1024 * 1024 };
 
@@ -86,9 +85,7 @@ export function successfulMainBaseline({ repository }, run = execFileSync) {
         EXEC_OPTIONS
       )
     );
-    if (!Array.isArray(shas)) return null;
     for (const base of shas) {
-      if (!SHA_PATTERN.test(base ?? '')) continue;
       try {
         run('git', ['merge-base', '--is-ancestor', base, head], EXEC_OPTIONS);
       } catch {
