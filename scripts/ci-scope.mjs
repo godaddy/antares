@@ -5,37 +5,12 @@ import { fileURLToPath } from 'node:url';
 const EXEC_OPTIONS = { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] };
 const NX_GRAPH_EXEC_OPTIONS = { ...EXEC_OPTIONS, maxBuffer: 32 * 1024 * 1024 };
 
-/** Normalize a discovered Nx project root to a repo-relative directory path (excluding workspace root). */
-function normalizeProjectRoot(root) {
-  if (typeof root !== 'string') return null;
-  const normalized = root.replace(/\\/g, '/');
-  if (normalized.startsWith('/')) return null;
-  const trimmed = normalized.replace(/^(?:\.\/)+/, '').replace(/\/+$/, '');
-  if (!trimmed || trimmed === '.') return null;
-  if (trimmed.split('/').some((segment) => segment === '' || segment === '.' || segment === '..')) return null;
-  return trimmed;
-}
-
 /** Discover Nx project roots from the workspace project graph. */
 export function discoverNxProjectRoots(run = execFileSync) {
-  try {
-    const response = JSON.parse(run('pnpm', ['nx', 'graph', '--print'], NX_GRAPH_EXEC_OPTIONS));
-    const nodes = response?.graph?.nodes;
-    if (!nodes || typeof nodes !== 'object' || Array.isArray(nodes)) return null;
-    const roots = [];
-    for (const node of Object.values(nodes)) {
-      const root = node?.data?.root;
-      if (typeof root !== 'string') return null;
-      const posix = root.replace(/\\/g, '/');
-      if (posix === '' || posix === '.' || posix === './') continue;
-      const normalized = normalizeProjectRoot(posix);
-      if (!normalized) return null;
-      roots.push(normalized);
-    }
-    return roots.length > 0 ? roots : null;
-  } catch {
-    return null;
-  }
+  const { graph } = JSON.parse(run('pnpm', ['nx', 'graph', '--print'], NX_GRAPH_EXEC_OPTIONS));
+  return Object.values(graph.nodes)
+    .map((node) => node.data.root)
+    .filter((root) => root && root !== '.');
 }
 
 /** Only narrow lint for site-only PRs. */
@@ -45,16 +20,13 @@ export function canUseAffectedLint(paths) {
 
 /** Files outside discovered Nx project roots can affect tests without appearing in the project graph. */
 export function canUseAffectedTests(paths, projectRoots) {
-  if (!Array.isArray(projectRoots)) return false;
-  const roots = projectRoots.map(normalizeProjectRoot).filter(Boolean);
-  if (roots.length === 0) return false;
   return (
     paths.length > 0 &&
     paths.every(function isProjectFile(path) {
       if (path.startsWith('apps/docs/.storybook/')) return false;
       if (/^\.changeset\/[^/]+\.md$/.test(path)) return true;
       if (/(^|\/)(package\.json|project\.json)$/.test(path) || path === 'apps/docs/tsconfig.json') return false;
-      return roots.some((root) => path.startsWith(`${root}/`));
+      return projectRoots.some((root) => path.startsWith(`${root}/`));
     })
   );
 }

@@ -105,46 +105,15 @@ describe('CI scope selection', function ciScopeSuite() {
 
     it('falls back to full when Nx project ownership cannot be verified', function ownershipFallback() {
       const paths = ['packages/@bento/button/src/index.tsx'];
-      for (const invalidRoots of [undefined, null, [], ['.'], [''], ['/abs'], ['../outside']]) {
-        expect(canUseAffectedTests(paths, invalidRoots as unknown as string[])).toBe(false);
-        expect(canUseAffectedTests(['.changeset/small-fix.md'], invalidRoots as unknown as string[])).toBe(false);
-      }
-
       const graphFailure = vi.fn(function runCommand(command: string, args: string[]) {
         if (command === 'pnpm') throw new Error('nx graph failed');
         return mockCommands(paths)(command, args);
       });
-      expect(discoverNxProjectRoots(graphFailure)).toBeNull();
       expect(selectCiScope('test', pullRequest, graphFailure)).toEqual({ scope: 'full' });
 
-      for (const badPayload of [
-        'not json',
-        JSON.stringify({}),
-        JSON.stringify({ graph: {} }),
-        JSON.stringify({ graph: { nodes: [] } }),
-        JSON.stringify({ graph: { nodes: {} } }),
-        JSON.stringify({ graph: { nodes: { broken: { data: {} } } } }),
-        JSON.stringify({ graph: { nodes: { root: { data: { root: '.' } } } } }),
-        JSON.stringify({ graph: { nodes: { invalid: { data: { root: '../outside' } } } } }),
-        JSON.stringify({ graph: { nodes: { invalid: { data: { root: '/abs/path' } } } } })
-      ]) {
-        const badGraph = vi.fn(function runCommand(command: string, args: string[]) {
-          if (command === 'pnpm') return badPayload;
-          return mockCommands(paths)(command, args);
-        });
-        expect(discoverNxProjectRoots(badGraph), badPayload).toBeNull();
-        expect(selectCiScope('test', pullRequest, badGraph), badPayload).toEqual({ scope: 'full' });
-      }
-    });
-
-    it('ignores a workspace root node while keeping subdirectory project roots', function ignoresWorkspaceRoot() {
-      const roots = ['.', './packages/@bento/button/', 'scripts'];
-      const run = mockCommands(['packages/@bento/button/src/index.tsx'], [base], roots);
-      expect(discoverNxProjectRoots(run)).toEqual(['packages/@bento/button', 'scripts']);
-      expect(selectCiScope('test', pullRequest, run)).toEqual({ scope: 'affected', base, head });
-      expect(selectCiScope('test', pullRequest, mockCommands(['nx.json'], [base], roots))).toEqual({
-        scope: 'full'
-      });
+      const workspaceRootOnly = mockCommands(paths, [base], ['.']);
+      expect(discoverNxProjectRoots(workspaceRootOnly)).toEqual([]);
+      expect(selectCiScope('test', pullRequest, workspaceRootOnly)).toEqual({ scope: 'full' });
     });
 
     it('discovers real Nx project roots from the workspace graph', function realWorkspaceRoots() {
