@@ -131,7 +131,7 @@ jobs:
           run=true
           if [ "$scope" = affected ]; then
             projects="$(NX_LEGACY_AFFECTED=true NX_BASE="$base" NX_HEAD="$head" pnpm nx show projects --affected --withTarget=test:visual --json)"
-            run="$(node -e 'const projects = JSON.parse(process.argv[1]); if (!Array.isArray(projects)) throw new Error("Expected a project array"); console.log(projects.length > 0)' "$projects")"
+            run="$(jq 'length > 0' <<< "$projects")"
           fi
           printf 'run=%s\nscope=%s\nbase=%s\nhead=%s\n' "$run" "$scope" "$base" "$head" >> "$GITHUB_OUTPUT"
       - name: Install Playwright Chromium
