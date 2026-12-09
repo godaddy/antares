@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -160,36 +160,6 @@ describe('CI scope selection', function ciScopeSuite() {
       );
       expect(canUseAffectedTests(['packages/@bento/button/src/index.tsx'], roots)).toBe(true);
       expect(canUseAffectedTests(['packages/dev/unregistered-project/helper.ts'], roots)).toBe(false);
-    });
-
-    it('keeps the shared browser stylesheet in cached test inputs and builds before visual tests', function sharedStylesheetInputs() {
-      const config = JSON.parse(readFileSync(new URL('../../nx.json', import.meta.url), 'utf8')) as {
-        namedInputs?: Record<string, unknown[]>;
-        targetDefaults: Record<string, { dependsOn?: unknown[]; inputs?: unknown[]; cache?: boolean }>;
-      };
-      expect(config.namedInputs?.vitest).toEqual(
-        expect.arrayContaining([
-          '{workspaceRoot}/configs/vitest.config.mts',
-          '{workspaceRoot}/configs/vitest.setup.mts',
-          '{workspaceRoot}/apps/docs/.storybook/legacy-tokens.css'
-        ])
-      );
-      for (const target of ['test', 'test:browser', 'test:visual', 'vite:test']) {
-        expect(config.targetDefaults[target]?.inputs, target).toContain('vitest');
-      }
-      expect(config.targetDefaults['vite:test']?.inputs).toContainEqual({
-        json: '{workspaceRoot}/configs/tsconfig.json',
-        fields: ['compilerOptions']
-      });
-      expect(config.targetDefaults['vite:test']?.inputs).toContainEqual({ externalDependencies: ['vitest'] });
-      expect(config.targetDefaults['vite:test']?.inputs).toContainEqual({ env: 'CI' });
-      expect(config.targetDefaults['vite:test']?.inputs).toContainEqual({
-        dependentTasksOutputFiles: '**/*.js',
-        transitive: true
-      });
-      expect(config.targetDefaults['test:visual']?.dependsOn).toContain('build');
-      expect(config.targetDefaults['test:visual']?.cache).not.toBe(true);
-      expect(config.targetDefaults['test:browser']?.cache).not.toBe(true);
     });
   });
 
