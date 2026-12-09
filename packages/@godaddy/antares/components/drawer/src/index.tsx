@@ -68,8 +68,8 @@ export interface DrawerProps extends Omit<RACDialogProps, 'children'>, Pick<RACS
 
 /**
  * An overlay panel that slides in from a screen edge, built on React Aria's `Sheet`. It can be
- * swiped closed, and a drawer opened from inside another one stacks on top of it. A bottom drawer
- * shows a decorative handle unless `preventDismissal` is set.
+ * swiped closed, and a drawer opened from inside another one stacks on top of it. On touch (coarse
+ * pointer) devices, a bottom drawer shows a decorative handle unless `preventDismissal` is set.
  *
  * @param props - {@link DrawerProps}
  */

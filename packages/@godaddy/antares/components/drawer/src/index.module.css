@@ -115,24 +115,27 @@
   overflow: hidden;
 }
 
-.handle {
-  position: relative;
-  padding-block-start: calc(var(--_drawer-handle-offset) + var(--_drawer-handle-block-size));
+/* The sheet closes by native scrolling, which a mouse can't drag, so only touch devices get the handle. */
+@media (pointer: coarse) {
+  .handle {
+    position: relative;
+    padding-block-start: calc(var(--_drawer-handle-offset) + var(--_drawer-handle-block-size));
+  }
+
+  .handle::before {
+    content: "";
+    position: absolute;
+    inset-block-start: var(--_drawer-handle-offset);
+    inset-inline: 0;
+    inline-size: var(--_drawer-handle-inline-size);
+    block-size: var(--_drawer-handle-block-size);
+    margin-inline: auto;
+    border-radius: 9999px;
+    background: var(--_drawer-handle-color);
+  }
 }
 
-.handle::before {
-  content: "";
-  position: absolute;
-  inset-block-start: var(--_drawer-handle-offset);
-  inset-inline: 0;
-  inline-size: var(--_drawer-handle-inline-size);
-  block-size: var(--_drawer-handle-block-size);
-  margin-inline: auto;
-  border-radius: 9999px;
-  background: var(--_drawer-handle-color);
-}
-
-@media (forced-colors: active) {
+@media (pointer: coarse) and (forced-colors: active) {
   .handle::before {
     forced-color-adjust: none;
     background: CanvasText;

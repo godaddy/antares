@@ -30,6 +30,17 @@ async function withViewport(width: number, height: number, run: () => Promise<vo
   }
 }
 
+/** Runs with a touch screen as the primary pointer, so `(pointer: coarse)` matches. */
+async function withCoarsePointer(run: () => Promise<void>) {
+  const session = cdp() as unknown as Session;
+  await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+  try {
+    await run();
+  } finally {
+    await session.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  }
+}
+
 /** Undoes the test page's global `border-box` reset, which the library doesn't ship. */
 function removeBoxSizingReset() {
   const style = document.createElement('style');
@@ -66,61 +77,79 @@ async function openTallSheet() {
 
 describe('@godaddy/antares', function antares() {
   describe('#Drawer bottom sheet', function bottomSheetTests() {
-    it('renders a decorative handle centered at the top of a bottom drawer', async function handle() {
-      const { getByRole } = await render(<PlaygroundExample placement="bottom" showTitle />);
-      await getByRole('button', { name: 'Open drawer' }).click();
-      await waitForEntered();
+    it('renders a decorative handle centered at the top of a bottom drawer on touch screens', async function handle() {
+      await withCoarsePointer(async function run() {
+        const { getByRole } = await render(<PlaygroundExample placement="bottom" showTitle />);
+        await getByRole('button', { name: 'Open drawer' }).click();
+        await waitForEntered();
 
-      const handle = getHandle();
-      assume(handle).is.not.equal(undefined);
-      expect(handle!.width).toBe('40px');
-      expect(handle!.height).toBe('4px');
-      expect(handle!.top).toBe('8px');
-      expect(handle!.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+        const handle = getHandle();
+        assume(handle).is.not.equal(undefined);
+        expect(handle!.width).toBe('40px');
+        expect(handle!.height).toBe('4px');
+        expect(handle!.top).toBe('8px');
+        expect(handle!.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
 
-      const dialog = page.getByRole('dialog').element();
-      const sideSpace = (dialog.clientWidth - 40) / 2;
-      expect(Math.abs(Number.parseFloat(handle!.marginLeft) - sideSpace)).toBeLessThanOrEqual(1);
-      expect(Math.abs(Number.parseFloat(handle!.marginRight) - sideSpace)).toBeLessThanOrEqual(1);
+        const dialog = page.getByRole('dialog').element();
+        const sideSpace = (dialog.clientWidth - 40) / 2;
+        expect(Math.abs(Number.parseFloat(handle!.marginLeft) - sideSpace)).toBeLessThanOrEqual(1);
+        expect(Math.abs(Number.parseFloat(handle!.marginRight) - sideSpace)).toBeLessThanOrEqual(1);
 
-      // React Aria animates and closes the sheet by tracking the dialog, so the handle must sit inside it.
-      const box = dialog.getBoundingClientRect();
-      expect(box.top - getPanel().getBoundingClientRect().top).toBeLessThanOrEqual(1);
-      const title = getByRole('heading', { name: 'Drawer title' }).element().getBoundingClientRect();
-      expect(title.top - box.top).toBeGreaterThanOrEqual(12);
+        // React Aria animates and closes the sheet by tracking the dialog, so the handle must sit inside it.
+        const box = dialog.getBoundingClientRect();
+        expect(box.top - getPanel().getBoundingClientRect().top).toBeLessThanOrEqual(1);
+        const title = getByRole('heading', { name: 'Drawer title' }).element().getBoundingClientRect();
+        expect(title.top - box.top).toBeGreaterThanOrEqual(12);
+      });
     });
 
     it('keeps the handle opaque in forced colors', async function forcedColors() {
       const session = cdp() as unknown as Session;
       await session.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
       try {
-        const { getByRole } = await render(<PlaygroundExample placement="bottom" />);
-        await getByRole('button', { name: 'Open drawer' }).click();
-        await waitForEntered();
+        await withCoarsePointer(async function run() {
+          const { getByRole } = await render(<PlaygroundExample placement="bottom" />);
+          await getByRole('button', { name: 'Open drawer' }).click();
+          await waitForEntered();
 
-        expect(matchMedia('(forced-colors: active)').matches).toBe(true);
-        const background = getHandle()!.backgroundColor;
-        expect(background).toMatch(/^rgb\(/);
-        expect(background).not.toBe(getComputedStyle(getPanel()).backgroundColor);
+          expect(matchMedia('(forced-colors: active)').matches).toBe(true);
+          const background = getHandle()!.backgroundColor;
+          expect(background).toMatch(/^rgb\(/);
+          expect(background).not.toBe(getComputedStyle(getPanel()).backgroundColor);
+        });
       } finally {
         await session.send('Emulation.setEmulatedMedia', { features: [] });
       }
     });
 
-    it.each(['left', 'right', 'top'] as const)('renders no handle on a %s drawer', async function noHandle(placement) {
-      const { getByRole } = await render(<PlaygroundExample placement={placement} />);
+    it('renders no handle or handle space on a bottom drawer with a mouse', async function fineHandle() {
+      const { getByRole } = await render(<PlaygroundExample placement="bottom" />);
       await getByRole('button', { name: 'Open drawer' }).click();
       await waitForEntered();
 
+      expect(matchMedia('(pointer: fine)').matches).toBe(true);
       assume(getHandle()).equals(undefined);
+      expect(getComputedStyle(page.getByRole('dialog').element()).paddingTop).toBe('0px');
+    });
+
+    it.each(['left', 'right', 'top'] as const)('renders no handle on a %s drawer', async function noHandle(placement) {
+      await withCoarsePointer(async function run() {
+        const { getByRole } = await render(<PlaygroundExample placement={placement} />);
+        await getByRole('button', { name: 'Open drawer' }).click();
+        await waitForEntered();
+
+        assume(getHandle()).equals(undefined);
+      });
     });
 
     it('renders no handle when preventDismissal is set', async function noHandlePrevented() {
-      const { getByRole } = await render(<PlaygroundExample placement="bottom" preventDismissal />);
-      await getByRole('button', { name: 'Open drawer' }).click();
-      await waitForEntered();
+      await withCoarsePointer(async function run() {
+        const { getByRole } = await render(<PlaygroundExample placement="bottom" preventDismissal />);
+        await getByRole('button', { name: 'Open drawer' }).click();
+        await waitForEntered();
 
-      assume(getHandle()).equals(undefined);
+        assume(getHandle()).equals(undefined);
+      });
     });
 
     it.each([
@@ -214,14 +243,16 @@ describe('@godaddy/antares', function antares() {
       await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 44, bottom: 34 } });
       const restore = removeBoxSizingReset();
       try {
-        await withViewport(375, 667, async function run() {
-          const { getByRole } = await render(<IntrinsicSizingExample placement="bottom" minSize="max-content" />);
-          await getByRole('button', { name: 'Open drawer' }).click();
-          await waitForEntered();
-          await waitForRest();
+        await withCoarsePointer(async function coarse() {
+          await withViewport(375, 667, async function run() {
+            const { getByRole } = await render(<IntrinsicSizingExample placement="bottom" minSize="max-content" />);
+            await getByRole('button', { name: 'Open drawer' }).click();
+            await waitForEntered();
+            await waitForRest();
 
-          assume(getHandle()).is.not.equal(undefined);
-          expect(getPanel().offsetHeight).toBe(667 - 44);
+            assume(getHandle()).is.not.equal(undefined);
+            expect(getPanel().offsetHeight).toBe(667 - 44);
+          });
         });
       } finally {
         restore();
