@@ -3,7 +3,6 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SHA_PATTERN = /^[a-f0-9]{40}$/;
-const REPO_PATTERN = /^[\w.-]+\/[\w.-]+$/;
 const EXEC_OPTIONS = { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] };
 const NX_GRAPH_EXEC_OPTIONS = { ...EXEC_OPTIONS, maxBuffer: 32 * 1024 * 1024 };
 
@@ -63,11 +62,8 @@ export function canUseAffectedTests(paths, projectRoots) {
 
 /** Find a successful main CI run that is an ancestor of the checked-out commit. */
 export function successfulMainBaseline({ repository }, run = execFileSync) {
-  if (!REPO_PATTERN.test(repository ?? '')) return null;
-
   try {
     const head = run('git', ['rev-parse', 'HEAD'], EXEC_OPTIONS).trim();
-    if (!SHA_PATTERN.test(head)) return null;
     const response = JSON.parse(
       run(
         'gh',

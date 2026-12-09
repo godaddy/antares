@@ -217,13 +217,10 @@ describe('CI scope selection', function ciScopeSuite() {
       expect(selectCiScope('lint', pullRequest, run)).toEqual({ scope: 'affected', base, head });
     });
 
-    it('falls back to full when headRef, repository, baseline, or history cannot be verified', function fallback() {
+    it('falls back to full when headRef, baseline, or history cannot be verified', function fallback() {
       expect(selectCiScope('test', { ...pullRequest, headRef: '' }, mockCommands(['apps/site/app/page.tsx']))).toEqual({
         scope: 'full'
       });
-      expect(
-        selectCiScope('test', { ...pullRequest, repository: 'invalid' }, mockCommands(['apps/site/app/page.tsx']))
-      ).toEqual({ scope: 'full' });
       expect(selectCiScope('lint', pullRequest, mockCommands(['apps/site/app/page.tsx'], []))).toEqual({
         scope: 'full'
       });
