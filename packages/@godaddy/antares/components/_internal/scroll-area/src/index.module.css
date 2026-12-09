@@ -1,6 +1,11 @@
 .shell {
   --_scroll-area-fade-width: var(--size-space-100, calc(var(--ux-1sbfig8, 0.25rem) * 5));
   min-width: 0;
+
+  &:where([dir="rtl"]) {
+    --_scroll-area-fade-direction: to left;
+    --_scroll-area-icon-flip: scaleX(-1);
+  }
 }
 
 .viewport {
@@ -30,10 +35,6 @@
     );
   }
 
-  &:where(:dir(rtl)) {
-    --_scroll-area-fade-direction: to left;
-  }
-
   &:where([data-overflow-start]) {
     --_scroll-area-fade-start: var(--_scroll-area-fade-width);
   }
@@ -48,7 +49,7 @@
 }
 
 .controls {
-  &:where(:dir(rtl)) :where(svg) {
-    transform: scaleX(-1);
+  :where(svg) {
+    transform: var(--_scroll-area-icon-flip, none);
   }
 }

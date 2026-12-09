@@ -6,7 +6,7 @@ const items = ['Domains', 'Hosting', 'Email', 'Websites', 'Security', 'Marketing
 
 /**
  * Content swapped in after the first render keeps updating the fade and controls as it grows.
- * @ignore
+ * @order 3
  */
 export function LateContentExample() {
   const [isLoaded, setIsLoaded] = useState(false);

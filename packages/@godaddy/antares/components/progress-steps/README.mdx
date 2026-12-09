@@ -42,6 +42,7 @@ npm install --save @godaddy/antares
 ## Accessibility
 
 - The container renders a `<nav>` landmark; set `aria-label` to name it (defaults to `"Progress"`).
+- `overflowLabels` names the scroll controls and defaults to "Scroll previous" and "Scroll next". Provide localized labels that describe the logical direction rather than "left" or "right".
 - Steps are an ordered list (`<ol>`/`<li>`) so assistive technology conveys position and count.
 - The current step is marked with `aria-current="step"`.
 - Interactive steps are real buttons: focusable in the natural **Tab** order and activated with **Enter** or **Space**. Status icons are decorative (`aria-hidden`).

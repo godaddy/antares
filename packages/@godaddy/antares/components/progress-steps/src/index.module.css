@@ -17,6 +17,7 @@
     }
 
     .list {
+      box-sizing: border-box;
       min-width: 100%;
       padding: var(--_progress-steps-focus-space);
     }

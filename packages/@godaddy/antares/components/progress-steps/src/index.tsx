@@ -8,7 +8,7 @@ import { ScrollArea } from '#components/_internal/scroll-area';
 import styles from './index.module.css';
 import { textTreatmentClassName } from '#components/_internal/typography';
 
-const scrollLabels = { previous: 'Scroll previous', next: 'Scroll next' };
+const defaultOverflowLabels = { previous: 'Scroll previous', next: 'Scroll next' };
 const scrollButtonProps = { variant: 'minimal' } as const;
 
 /** Completion status of an individual step. Controls the status icon. */
@@ -38,6 +38,9 @@ export interface ProgressStepsProps extends Omit<FlexOwnProps, 'as' | 'direction
 
   /** Accessible label for the navigation landmark. @default 'Progress' */
   'aria-label'?: string;
+
+  /** Accessible labels for the previous and next scroll controls. Defaults to English labels. */
+  overflowLabels?: { previous: string; next: string };
 
   /** `ProgressStep` children — must be direct children. */
   children: ReactNode;
@@ -70,6 +73,7 @@ export function ProgressSteps(props: ProgressStepsProps) {
     currentStep,
     hideStepNumbers = false,
     'aria-label': ariaLabel = 'Progress',
+    overflowLabels = defaultOverflowLabels,
     children,
     className,
     ...rest
@@ -105,7 +109,7 @@ export function ProgressSteps(props: ProgressStepsProps) {
       {orientation === 'vertical' ? (
         list
       ) : (
-        <ScrollArea labels={scrollLabels} buttonProps={scrollButtonProps} className={styles.scrollArea}>
+        <ScrollArea labels={overflowLabels} buttonProps={scrollButtonProps} className={styles.scrollArea}>
           {list}
         </ScrollArea>
       )}

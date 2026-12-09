@@ -1,4 +1,4 @@
-import { useCallback, type ReactNode } from 'react';
+import { useCallback, type CSSProperties, type ReactNode } from 'react';
 import {
   ToggleButtonGroup as RACToggleButtonGroup,
   ToggleButton as RACToggleButton,
@@ -13,13 +13,22 @@ import { ScrollArea } from '#components/_internal/scroll-area';
 import { composeClassName } from '#utils/render-props.ts';
 import styles from './index.module.css';
 
-const scrollLabels = { previous: 'Scroll previous', next: 'Scroll next' };
+const defaultOverflowLabels = { previous: 'Scroll previous', next: 'Scroll next' };
 
 export interface SegmentedControllerProps
-  extends Omit<RACToggleButtonGroupProps, 'onSelectionChange'>,
+  extends Omit<RACToggleButtonGroupProps, 'onSelectionChange' | 'className' | 'style'>,
     Omit<FlexOwnProps, 'as'> {
   /** The size of the segmented controller. */
   size?: 'sm' | 'md' | 'lg';
+
+  /** Accessible labels for the previous and next scroll controls. Defaults to English labels. */
+  overflowLabels?: { previous: string; next: string };
+
+  /** Class names applied to the outer container. */
+  className?: string;
+
+  /** Inline styles applied to the outer container. */
+  style?: CSSProperties;
 
   /** The initial selected value. (uncontrolled) */
   defaultValue?: string;
@@ -44,7 +53,18 @@ export interface SegmentedControllerProps
  * @param props - The properties {@link SegmentedControllerProps} passed to the component.
  */
 export function SegmentedController(props: SegmentedControllerProps) {
-  const { size = 'md', className, children, defaultValue, value, onSelectionChange, isDisabled, ...rest } = props;
+  const {
+    size = 'md',
+    overflowLabels = defaultOverflowLabels,
+    className,
+    style,
+    children,
+    defaultValue,
+    value,
+    onSelectionChange,
+    isDisabled,
+    ...rest
+  } = props;
   const { direction } = useLocale();
 
   const handleSelectionChange = useCallback(
@@ -56,26 +76,31 @@ export function SegmentedController(props: SegmentedControllerProps) {
   );
 
   return (
-    <Flex
-      {...rest}
+    <ScrollArea
       display="inline-flex"
-      as={RACToggleButtonGroup}
-      defaultSelectedKeys={defaultValue ? [defaultValue] : undefined}
-      onSelectionChange={handleSelectionChange}
-      disallowEmptySelection
-      selectionMode="single"
-      isDisabled={isDisabled}
-      selectedKeys={value ? [value] : undefined}
       data-size={size}
-      dir={direction}
       className={composeClassName(className, styles.container)}
+      style={style}
+      labels={overflowLabels}
+      buttonProps={{ className: styles.scrollBtn, size }}
     >
-      <ScrollArea labels={scrollLabels} buttonProps={{ className: styles.scrollBtn, size }}>
-        <Flex gap="xs" padding="xs" className={styles.content}>
-          {children}
-        </Flex>
-      </ScrollArea>
-    </Flex>
+      <Flex
+        gap="xs"
+        padding="xs"
+        {...rest}
+        as={RACToggleButtonGroup}
+        defaultSelectedKeys={defaultValue ? [defaultValue] : undefined}
+        onSelectionChange={handleSelectionChange}
+        disallowEmptySelection
+        selectionMode="single"
+        isDisabled={isDisabled}
+        selectedKeys={value ? [value] : undefined}
+        dir={direction}
+        className={styles.content}
+      >
+        {children}
+      </Flex>
+    </ScrollArea>
   );
 }
 

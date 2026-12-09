@@ -285,7 +285,7 @@ describe('@godaddy/antares', function antares() {
     it('fades and adds scroll controls inside the group when buttons overflow', async function overflow() {
       const user = userEvent.setup();
       await render(<OverflowExample />);
-      const viewport = page.getByRole('radiogroup').element().firstElementChild?.firstElementChild;
+      const viewport = page.getByRole('radiogroup').element().parentElement;
       const previous = page.getByLabelText('Scroll previous');
 
       await expect.element(page.getByLabelText('Scroll next')).toBeVisible();
@@ -307,7 +307,9 @@ describe('@godaddy/antares', function antares() {
       await render(<SizesExample />);
       const widths: number[] = [];
 
-      for (const group of page.getByRole('radiogroup').elements()) {
+      for (const radiogroup of page.getByRole('radiogroup').elements()) {
+        const group = radiogroup.parentElement?.parentElement;
+        if (!group) throw new Error('Group container not found');
         const fitHeight = group.getBoundingClientRect().height;
         group.style.maxWidth = '120px';
         const next = page.elementLocator(group).getByLabelText('Scroll next');
@@ -317,6 +319,27 @@ describe('@godaddy/antares', function antares() {
       }
 
       assume(widths[0]).is.below(widths[1]);
+    });
+
+    it('keeps arrow keys on the buttons when the group overflows', async function arrowKeysStayOnItems() {
+      const user = userEvent.setup();
+      await render(<OverflowExample />);
+      await expect.element(page.getByLabelText('Scroll next')).toBeVisible();
+
+      await user.click(page.getByRole('radio', { name: 'Year' }));
+      await user.keyboard('{ArrowRight}');
+      assume(document.activeElement?.getAttribute('role')).equals('radio');
+
+      await user.click(page.getByRole('radio', { name: 'Day' }));
+      await user.keyboard('{ArrowLeft}');
+      assume(document.activeElement?.getAttribute('role')).equals('radio');
+    });
+
+    it('names its scroll controls with overflowLabels', async function customOverflowLabels() {
+      await render(<OverflowExample overflowLabels={{ previous: 'Anterior', next: 'Siguiente' }} />);
+
+      await expect.element(page.getByLabelText('Siguiente')).toBeVisible();
+      await expect.element(page.getByLabelText('Anterior')).toBeVisible();
     });
   });
 });

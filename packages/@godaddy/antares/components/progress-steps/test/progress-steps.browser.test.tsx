@@ -6,6 +6,7 @@ import { preloadTestIcons } from '#test/utils/test-helpers.tsx';
 import { InteractiveExample } from '../examples/interactive.tsx';
 import { DisabledExample } from '../examples/disabled.tsx';
 import { OverflowExample } from '../examples/overflow.tsx';
+import { ContentBoxHostExample } from '../examples/content-box-host.tsx';
 import { VerticalExample } from '../examples/vertical.tsx';
 
 describe('@godaddy/antares', function antares() {
@@ -106,6 +107,24 @@ describe('@godaddy/antares', function antares() {
 
       assume(page.getByLabelText('Scroll next').query()).equals(null);
       await page.viewport(innerWidth, innerHeight);
+    });
+
+    it('fits steps without scroll controls in a content-box host', async function contentBoxHost() {
+      const { innerWidth, innerHeight } = window;
+      await page.viewport(1280, 720);
+      await render(<ContentBoxHostExample />);
+      const viewport = page.getByRole('list').element().parentElement;
+      if (!viewport) throw new Error('Scroll area viewport not found');
+
+      assume(viewport.scrollWidth).is.most(viewport.clientWidth);
+      await page.viewport(innerWidth, innerHeight);
+    });
+
+    it('names its scroll controls with overflowLabels', async function customOverflowLabels() {
+      await render(<OverflowExample overflowLabels={{ previous: 'Anterior', next: 'Siguiente' }} />);
+
+      await expect.element(page.getByLabelText('Siguiente')).toBeVisible();
+      await expect.element(page.getByLabelText('Anterior')).toBeVisible();
     });
 
     it('does not scroll vertical steps', async function vertical() {
