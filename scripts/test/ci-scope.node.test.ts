@@ -19,9 +19,9 @@ function nxGraphJson(projectRoots: string[]) {
   return JSON.stringify({ graph: { nodes } });
 }
 
-function mockCommands(paths: string[], workflowRuns = [{ head_sha: base }], projectRoots = defaultProjectRoots) {
+function mockCommands(paths: string[], runShas = [base], projectRoots = defaultProjectRoots) {
   return vi.fn(function runCommand(command: string, args: string[]) {
-    if (command === 'gh') return JSON.stringify({ workflow_runs: workflowRuns });
+    if (command === 'gh') return JSON.stringify(runShas);
     if (command === 'pnpm' && args[0] === 'nx' && args[1] === 'graph' && args[2] === '--print') {
       return nxGraphJson(projectRoots);
     }
@@ -39,7 +39,9 @@ describe('CI scope selection', function ciScopeSuite() {
       expect(selectCiScope('lint', pullRequest, run)).toEqual({ scope: 'affected', base, head });
       expect(run.mock.calls.find(([, args]) => args[0] === 'diff')?.[1]).toContain('--no-renames');
       const apiArgs = run.mock.calls.find(([command]) => command === 'gh')?.[1];
-      expect(apiArgs).toEqual(expect.arrayContaining(['branch=main', 'event=push', 'status=success']));
+      expect(apiArgs).toEqual(
+        expect.arrayContaining(['branch=main', 'event=push', 'status=success', '--jq', '[.workflow_runs[].head_sha]'])
+      );
     });
 
     it.each([
@@ -133,10 +135,10 @@ describe('CI scope selection', function ciScopeSuite() {
 
     it('ignores a workspace root node while keeping subdirectory project roots', function ignoresWorkspaceRoot() {
       const roots = ['.', './packages/@bento/button/', 'scripts'];
-      const run = mockCommands(['packages/@bento/button/src/index.tsx'], [{ head_sha: base }], roots);
+      const run = mockCommands(['packages/@bento/button/src/index.tsx'], [base], roots);
       expect(discoverNxProjectRoots(run)).toEqual(['packages/@bento/button', 'scripts']);
       expect(selectCiScope('test', pullRequest, run)).toEqual({ scope: 'affected', base, head });
-      expect(selectCiScope('test', pullRequest, mockCommands(['nx.json'], [{ head_sha: base }], roots))).toEqual({
+      expect(selectCiScope('test', pullRequest, mockCommands(['nx.json'], [base], roots))).toEqual({
         scope: 'full'
       });
     });
@@ -210,7 +212,7 @@ describe('CI scope selection', function ciScopeSuite() {
     it('ignores successful runs that are not ancestors of the checkout', function ignoresUnrelatedRuns() {
       const unrelated = 'c'.repeat(40);
       const run = vi.fn(function runCommand(command: string, args: string[]) {
-        if (command === 'gh') return JSON.stringify({ workflow_runs: [{ head_sha: unrelated }, { head_sha: base }] });
+        if (command === 'gh') return JSON.stringify([unrelated, base]);
         if (args[0] === 'merge-base' && args[2] === unrelated) throw new Error('not an ancestor');
         return mockCommands(['apps/site/app/page.tsx'])(command, args);
       });

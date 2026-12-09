@@ -64,7 +64,7 @@ export function canUseAffectedTests(paths, projectRoots) {
 export function successfulMainBaseline({ repository }, run = execFileSync) {
   try {
     const head = run('git', ['rev-parse', 'HEAD'], EXEC_OPTIONS).trim();
-    const response = JSON.parse(
+    const shas = JSON.parse(
       run(
         'gh',
         [
@@ -79,14 +79,15 @@ export function successfulMainBaseline({ repository }, run = execFileSync) {
           '-f',
           'status=success',
           '-F',
-          'per_page=100'
+          'per_page=100',
+          '--jq',
+          '[.workflow_runs[].head_sha]'
         ],
         EXEC_OPTIONS
       )
     );
-    if (!Array.isArray(response?.workflow_runs)) return null;
-    for (const workflow of response.workflow_runs) {
-      const base = workflow.head_sha;
+    if (!Array.isArray(shas)) return null;
+    for (const base of shas) {
       if (!SHA_PATTERN.test(base ?? '')) continue;
       try {
         run('git', ['merge-base', '--is-ancestor', base, head], EXEC_OPTIONS);
