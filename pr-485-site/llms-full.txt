@@ -3000,6 +3000,7 @@ npm install --save @godaddy/antares
 ## Accessibility [#accessibility]
 
 - The container renders a `<nav>` landmark; set `aria-label` to name it (defaults to `"Progress"`).
+- `overflowLabels` names the scroll controls and defaults to "Scroll previous" and "Scroll next". Provide localized labels that describe the logical direction rather than "left" or "right".
 - Steps are an ordered list (`<ol>`/`<li>`) so assistive technology conveys position and count.
 - The current step is marked with `aria-current="step"`.
 - Interactive steps are real buttons: focusable in the natural **Tab** order and activated with **Enter** or **Space**. Status icons are decorative (`aria-hidden`).
@@ -3421,7 +3422,9 @@ npm install --save @godaddy/antares
 
 Components automatically add data attributes for styling different states:
 
-**SegmentedController Container:** `data-disabled`
+**SegmentedController Container:** `data-size`
+
+**SegmentedController radiogroup:** `data-disabled`
 
 **SegmentedController scroll area:** `data-overflow-start` and `data-overflow-end` while more segments remain in that direction
 
@@ -3442,6 +3445,7 @@ Components automatically add data attributes for styling different states:
 - `aria-checked` indicates selection state
 - `aria-disabled` for disabled segments
 - `aria-label` required on the container for screen readers
+- `overflowLabels` names the scroll controls and defaults to "Scroll previous" and "Scroll next". Provide localized labels that describe the logical direction rather than "left" or "right".
 
 ## Best Practices [#best-practices]
 
@@ -4198,6 +4202,7 @@ Individual components can be styled by passing `className` props:
 - `selectionMode="multiple"` → `role="toolbar"` on container, `role="button"` + `aria-pressed` per item
 - `aria-label` (or `aria-labelledby`) is required on the group container
 - Icon-only items require `aria-label` on each `ToggleButton`
+- `overflowLabels` names the scroll controls and defaults to "Scroll previous" and "Scroll next". Provide localized labels that describe the logical direction rather than "left" or "right".
 
 ## Troubleshooting [#troubleshooting]
 
