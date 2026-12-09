@@ -1525,9 +1525,9 @@ A drawer with `placement="bottom"` behaves as a bottom sheet.
 
 - **Corners**: the top corners are rounded. A top drawer rounds its bottom corners; left and right
   drawers stay square against the full height of the viewport.
-- **Handle**: a handle at the top shows that the sheet can be swiped down. It is decorative, hidden
-  from assistive technology, and never focused. It is left out when `preventDismissal` is set,
-  since swiping does not close the sheet then.
+- **Handle**: on touch (coarse pointer) devices, a handle at the top shows that the sheet can be
+  swiped down. It is decorative, hidden from assistive technology, and never focused. It is left out
+  when `preventDismissal` is set, since swiping does not close the sheet then.
 - **Height**: the sheet grows with its content until it is `5rem` below the top of the viewport and
   any top safe area, so the page header stays visible and there is room to tap outside. Past that,
   the `Content` region scrolls while the title stays pinned. The limit follows the viewport as it
