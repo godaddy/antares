@@ -26,26 +26,8 @@
       "inputs": ["default", "^default", "vitest"],
       "cache": true
     },
-    "test:browser": {
-      "inputs": ["default", "^default", "vitest"]
-    },
     "test:visual": {
-      "dependsOn": ["build"],
-      "inputs": ["default", "^default", "vitest"]
-    },
-    "vite:test": {
-      "inputs": [
-        "default",
-        "^default",
-        "vitest",
-        {
-          "json": "{workspaceRoot}/configs/tsconfig.json",
-          "fields": ["compilerOptions"]
-        },
-        { "externalDependencies": ["vitest"] },
-        { "env": "CI" },
-        { "dependentTasksOutputFiles": "**/*.js", "transitive": true }
-      ]
+      "dependsOn": ["build"]
     },
     "lint": {
       "dependsOn": ["build"],
