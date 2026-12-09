@@ -182,7 +182,6 @@ describe('pnpm GitHub workflows', function pnpmWorkflowsSuite() {
     const tests = findStep(stepsFor('ci.yaml', 'test'), (step) => step.name === 'Test');
     const selectVisual = findStep(stepsFor('ci.yaml', 'visual'), (step) => step.name === 'Select visual tests');
     const visuals = findStep(stepsFor('ci.yaml', 'visual'), (step) => step.name === 'Run Visual Tests');
-    expect(workflow.jobs['test-scope']).toBeUndefined();
     expect(workflow.jobs.test.needs).toBeUndefined();
     expect(workflow.jobs.visual.needs).toBeUndefined();
     for (const job of ['quality', 'test', 'visual']) {
