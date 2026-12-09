@@ -6,17 +6,7 @@ const FONT_VERSION = '4.4.0';
 
 type Face = { weight: string; woff2: string; woff?: string; variation?: boolean };
 
-/**
- * Mirrors the faces uxcore2 generates for its Storybook head
- */
-const FACES: Face[] = [
-  { weight: '700', woff2: 'GDSherpa-bold.woff2', woff: 'GDSherpa-bold.woff' },
-  { weight: '400', woff2: 'GDSherpa-regular.woff2', woff: 'GDSherpa-regular.woff' },
-  { weight: '1 999', woff2: 'GDSherpa-vf.woff2', variation: true },
-  { weight: '1 900', woff2: 'GDSherpa-vf2.woff2', variation: true },
-  { weight: '1 900', woff2: 'GDSherpa-vf3.woff2', variation: true },
-  { weight: '1 900', woff2: 'GDSherpa-vf4.woff2', variation: true }
-];
+const FACES: Face[] = [{ weight: '1 900', woff2: 'GDSherpa-vf4.woff2', variation: true }];
 
 function asset(file: string): string {
   return generateCdnUrl({ cdn: CDN, packageName: FONT_PACKAGE, version: FONT_VERSION, assetPath: file });
@@ -32,8 +22,7 @@ function src(face: Face): string {
   return sources.join(', ');
 }
 
-/** Only the faces that render; `vf2` through `vf4` never win a weight match. */
-export const GDSHERPA_PRELOAD_HREFS = ['GDSherpa-regular.woff2', 'GDSherpa-bold.woff2', 'GDSherpa-vf.woff2'].map(asset);
+export const GDSHERPA_PRELOAD_HREFS = ['GDSherpa-vf4.woff2'].map(asset);
 
 export const GDSHERPA_FONT_FACE_CSS = FACES.map(
   (face) => `@font-face {
