@@ -1,5 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { canUseAffectedLint, canUseAffectedTests, discoverNxProjectRoots, selectCiScope } from '../ci-scope.mjs';
 
 const base = 'a'.repeat(40);
@@ -242,6 +246,62 @@ describe('CI scope selection', function ciScopeSuite() {
       expect(function invalidMode() {
         selectCiScope('unknown', pullRequest, mockCommands(['apps/site/app/page.tsx']));
       }).toThrow('Unknown CI scope mode: unknown');
+    });
+  });
+
+  describe('CLI output', function cliOutput() {
+    const script = fileURLToPath(new URL('../ci-scope.mjs', import.meta.url));
+    let tempDir: string | undefined;
+
+    afterEach(function cleanup() {
+      if (tempDir) rmSync(tempDir, { recursive: true, force: true });
+      tempDir = undefined;
+    });
+
+    function git(cwd: string, ...args: string[]) {
+      return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+    }
+
+    function runCli(eventName: string) {
+      tempDir = mkdtempSync(join(tmpdir(), 'ci-scope-'));
+      const repo = join(tempDir, 'repo');
+      const bin = join(tempDir, 'bin');
+      mkdirSync(join(repo, 'apps/site'), { recursive: true });
+      mkdirSync(bin);
+      git(repo, 'init', '-q');
+      git(repo, 'config', 'user.email', 'ci@example.com');
+      git(repo, 'config', 'user.name', 'CI');
+      git(repo, 'config', 'commit.gpgsign', 'false');
+      git(repo, 'commit', '-q', '--allow-empty', '-m', 'base');
+      const baseSha = git(repo, 'rev-parse', 'HEAD');
+      writeFileSync(join(repo, 'apps/site/page.tsx'), 'export {};\n');
+      git(repo, 'add', '.');
+      git(repo, 'commit', '-q', '-m', 'head');
+      const headSha = git(repo, 'rev-parse', 'HEAD');
+      writeFileSync(join(bin, 'gh'), `#!/bin/sh\necho '["${baseSha}"]'\n`);
+      chmodSync(join(bin, 'gh'), 0o755);
+
+      const stdout = execFileSync(process.execPath, [script, 'lint'], {
+        cwd: repo,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          PATH: `${bin}:${process.env.PATH}`,
+          GITHUB_EVENT_NAME: eventName,
+          GITHUB_REPOSITORY: 'godaddy/antares',
+          PR_HEAD_REF: 'feature/site'
+        }
+      });
+      return { stdout, baseSha, headSha };
+    }
+
+    it('prints "affected <base> <head>" for the workflow to read', function affectedOutput() {
+      const { stdout, baseSha, headSha } = runCli('pull_request');
+      expect(stdout).toBe(`affected ${baseSha} ${headSha}\n`);
+    });
+
+    it('prints "full" when the scope cannot be narrowed', function fullOutput() {
+      expect(runCli('push').stdout).toBe('full\n');
     });
   });
 });
