@@ -48,8 +48,16 @@ function readWorkflow(file: string): Workflow {
   return parse(readFileSync(join(workflowsDir, file), 'utf8')) as Workflow;
 }
 
+function localActionSteps(path: string): WorkflowStep[] {
+  const action = parse(readFileSync(join(root, path, 'action.yml'), 'utf8')) as { runs: { steps?: WorkflowStep[] } };
+  return action.runs.steps ?? [];
+}
+
+/** Workflow job steps with local composite actions expanded in place. */
 function stepsFor(file: string, job: string): WorkflowStep[] {
-  return readWorkflow(file).jobs[job].steps ?? [];
+  return (readWorkflow(file).jobs[job].steps ?? []).flatMap((step) =>
+    step.uses?.startsWith('./') ? localActionSteps(step.uses) : [step]
+  );
 }
 
 function findStep(steps: WorkflowStep[], predicate: (step: WorkflowStep) => boolean): WorkflowStep {
