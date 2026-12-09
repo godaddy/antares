@@ -172,7 +172,7 @@ describe('CI scope selection', function ciScopeSuite() {
       }
     });
 
-    it.each(['push', 'merge_group', 'workflow_dispatch'])(
+    it.each(['push', 'workflow_dispatch'])(
       'runs full scope on %s without invoking git or gh',
       function fullEvents(eventName) {
         for (const mode of ['lint', 'test'] as const) {

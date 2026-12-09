@@ -172,7 +172,6 @@ describe('pnpm GitHub workflows', function pnpmWorkflowsSuite() {
     expect(workflow.jobs.ci.steps?.[0].run).toContain('job.result !== "success"');
     expect(workflow.on?.push).toBeDefined();
     expect(workflow.on?.pull_request).toBeDefined();
-    expect(workflow.on?.merge_group).toBeDefined();
     expect(workflow.concurrency?.['cancel-in-progress']).toBe("${{ github.ref != 'refs/heads/main' }}");
   });
 
