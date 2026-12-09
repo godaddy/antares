@@ -122,7 +122,7 @@ export function HealthScore() {
 }
 ```
 
-Compose the optional center and range in either order. Use `Text` in the `value` and `description` slots and set `size` to override the responsive default. Set `valueLabel` for accessible value text. Use ProgressBar or CircularProgress for task completion.
+Place `GaugeChartCenter` before `GaugeChartRange` when using both so keyboard focus follows the visual order. Use `Text` in the `value` and `description` slots and set `size` to override the responsive default. Set `valueLabel` for accessible value text. Use ProgressBar or CircularProgress for task completion.
 
 ## Dimensions, legends and tooltips
 

@@ -34,8 +34,9 @@ function resolveSegmentCount(segments: number | undefined): number | undefined {
 /**
  * Gauge Chart component props.
  */
-export interface GaugeChartProps extends ChartRootProps {
-  /** Optional center and range regions, in either order. */
+export interface GaugeChartProps
+  extends Omit<ChartRootProps, 'role' | 'aria-valuenow' | 'aria-valuemin' | 'aria-valuemax' | 'aria-valuetext'> {
+  /** Optional regions. Render GaugeChartCenter before GaugeChartRange to keep keyboard focus in visual order. */
   children?: ReactNode;
 
   /** Fill value — 0–100 for continuous, 0 to effective segment count when segmented. Clamped at runtime. */
@@ -135,6 +136,11 @@ export function GaugeChart(props: GaugeChartProps) {
   return (
     <Grid
       {...gridRest}
+      role={undefined}
+      aria-valuenow={undefined}
+      aria-valuemin={undefined}
+      aria-valuemax={undefined}
+      aria-valuetext={undefined}
       className={composeClassName(className, styles.root)}
       style={rootStyle}
       data-variant={variant}

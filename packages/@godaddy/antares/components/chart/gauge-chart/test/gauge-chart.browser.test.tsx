@@ -10,8 +10,9 @@ import { DefaultExample } from '../examples/default.tsx';
 import { DynamicDescriptionExample } from '../examples/dynamic-description.tsx';
 import { PlaygroundExample } from '../examples/gauge-chart-playground.tsx';
 import { OverlappingDescriptionsExample } from '../examples/overlapping-descriptions.tsx';
-import { RegionOrderExample } from '../examples/region-order.tsx';
+import { ReservedPlacementExample } from '../examples/reserved-placement.tsx';
 import { SegmentedExample } from '../examples/segmented.tsx';
+import { SlotOrderExample } from '../examples/slot-order.tsx';
 import { VariantsExample } from '../examples/variants.tsx';
 import { WithRangeLabelsExample } from '../examples/with-range-labels.tsx';
 
@@ -219,10 +220,10 @@ describe('@godaddy/antares', function antares() {
         }
       });
 
-      it('lays out regions the same in either order', async function regionOrder() {
-        const { getByTestId } = await render(<RegionOrderExample />);
+      it('lays out text slots the same in either order', async function slotOrder() {
+        const { getByTestId } = await render(<SlotOrderExample />);
 
-        const [rangeFirst, centerFirst] = ['range-first', 'center-first'].map(function measure(id) {
+        const [reversedSlots, defaultSlots] = ['reversed-slots', 'default-slots'].map(function measure(id) {
           const chart = getByTestId(id);
           const origin = chart.element().getBoundingClientRect();
           return ['72%', 'Score', 'Low', 'High'].map(function offset(text) {
@@ -231,7 +232,7 @@ describe('@godaddy/antares', function antares() {
           });
         });
 
-        expect(rangeFirst).toEqual(centerFirst);
+        expect(reversedSlots).toEqual(defaultSlots);
       });
 
       it('keeps region layout with consumer context overrides', async function contextOverrides() {
@@ -260,6 +261,17 @@ describe('@godaddy/antares', function antares() {
     });
 
     describe('#accessible-text', function accessibleText() {
+      it('keeps caller-supplied meter semantics off the layout wrapper', async function meterSemantics() {
+        const { getByRole } = await render(<ReservedPlacementExample />);
+        const meter = getByRole('meter', { name: 'Reserved placement' });
+
+        await expect.element(getByRole('img')).not.toBeInTheDocument();
+        await expect.element(meter).toHaveAttribute('aria-valuemin', '0');
+        await expect.element(meter).toHaveAttribute('aria-valuemax', '100');
+        await expect.element(meter).toHaveAttribute('aria-valuenow', '50');
+        await expect.element(meter).not.toHaveAttribute('aria-valuetext');
+      });
+
       it('keeps the description linked until the last slot unmounts', async function overlappingDescriptions() {
         const { getByRole, rerender } = await render(<OverlappingDescriptionsExample count={2} />);
         const meter = getByRole('meter', { name: 'Site health' });
@@ -271,62 +283,61 @@ describe('@godaddy/antares', function antares() {
         await expect.element(meter).toHaveAccessibleDescription('Updated daily.');
       });
 
-      it.each([false, true])(
-        'keeps region controls clickable and descriptions current (range first: %s)',
-        async function dynamicDescription(rangeFirst) {
-          const { getByRole, getByText } = await render(<DynamicDescriptionExample rangeFirst={rangeFirst} />);
-          const meter = getByRole('meter', { name: 'Site health' });
-          const changeDescription = getByRole('button', { name: 'Change description' });
-          const descriptionButton = getByRole('button', { name: 'Change from description' });
-          const changeAgain = getByRole('button', { name: 'Change again' });
-          const changeFromRange = getByRole('button', { name: 'Change from range' });
-          const arc = meter.element().getBoundingClientRect();
-          const control = changeDescription.element().getBoundingClientRect();
-          const sibling = changeAgain.element().getBoundingClientRect();
-          const groupCenter = (control.top + sibling.bottom) / 2;
-          const description = descriptionButton.element().getBoundingClientRect();
-          const min = getByText('Low').element().getBoundingClientRect();
-          const max = getByText('High').element().getBoundingClientRect();
-          const rangeControl = changeFromRange.element().getBoundingClientRect();
+      it('keeps focus in visual order, controls clickable, and descriptions current', async function dynamicDescription() {
+        const { getByRole, getByText } = await render(<DynamicDescriptionExample />);
+        const meter = getByRole('meter', { name: 'Site health' });
+        const changeDescription = getByRole('button', { name: 'Change description' });
+        const descriptionButton = getByRole('button', { name: 'Change from description' });
+        const changeAgain = getByRole('button', { name: 'Change again' });
+        const changeFromRange = getByRole('button', { name: 'Change from range' });
+        const arc = meter.element().getBoundingClientRect();
+        const control = changeDescription.element().getBoundingClientRect();
+        const sibling = changeAgain.element().getBoundingClientRect();
+        const groupCenter = (control.top + sibling.bottom) / 2;
+        const description = descriptionButton.element().getBoundingClientRect();
+        const min = getByText('Low').element().getBoundingClientRect();
+        const max = getByText('High').element().getBoundingClientRect();
+        const rangeControl = changeFromRange.element().getBoundingClientRect();
 
-          expect(description.top).toBeGreaterThanOrEqual(arc.bottom);
-          expect(rangeControl.top).toBeGreaterThanOrEqual(Math.max(min.bottom, max.bottom, description.bottom));
-          expect(control.left + control.width / 2).toBeCloseTo(arc.left + arc.width / 2, 0);
-          expect(Math.abs(groupCenter - (arc.top + arc.height / 2))).toBeLessThan(arc.height / 10);
+        expect(description.top).toBeGreaterThanOrEqual(arc.bottom);
+        expect(rangeControl.top).toBeGreaterThanOrEqual(Math.max(min.bottom, max.bottom, description.bottom));
+        expect(control.left + control.width / 2).toBeCloseTo(arc.left + arc.width / 2, 0);
+        expect(Math.abs(groupCenter - (arc.top + arc.height / 2))).toBeLessThan(arc.height / 10);
 
-          const id = descriptionButton.element().id;
-          expect(id).toBeTruthy();
-          expect(id).toBe('score-description');
-          const describedBy = 'external-description ' + id;
-          await expect.element(meter).toHaveAttribute('aria-describedby', describedBy);
-          await expect.element(meter).toHaveAccessibleDescription('Updated daily. Change from description');
-          expect(meter.element().contains(changeDescription.element())).toBe(false);
-          await userEvent.tab();
-          if (rangeFirst) {
-            await expect.element(changeFromRange).toHaveFocus();
-            await userEvent.tab();
-          }
-          await expect.element(changeDescription).toHaveFocus();
+        const id = descriptionButton.element().id;
+        expect(id).toBeTruthy();
+        expect(id).toBe('score-description');
+        const describedBy = 'external-description ' + id;
+        await expect.element(meter).toHaveAttribute('aria-describedby', describedBy);
+        await expect.element(meter).toHaveAccessibleDescription('Updated daily. Change from description');
+        expect(meter.element().contains(changeDescription.element())).toBe(false);
+        await userEvent.tab();
+        await expect.element(changeDescription).toHaveFocus();
+        await userEvent.tab();
+        await expect.element(changeAgain).toHaveFocus();
+        await userEvent.tab();
+        await expect.element(descriptionButton).toHaveFocus();
+        await userEvent.tab();
+        await expect.element(changeFromRange).toHaveFocus();
 
-          const target = descriptionButton.element().getBoundingClientRect();
-          expect(document.elementFromPoint(target.x + target.width / 2, target.y + target.height / 2)).toBe(
-            descriptionButton.element()
-          );
-          await descriptionButton.click();
-          await expect.element(descriptionButton).toHaveAttribute('id', 'renamed-description');
-          await expect.element(meter).toHaveAttribute('aria-describedby', 'external-description renamed-description');
-          await changeAgain.click();
-          await expect.element(meter).toHaveAttribute('aria-describedby', 'external-description');
-          await expect.element(meter).toHaveAccessibleDescription('Updated daily.');
-          const rangeTarget = changeFromRange.element().getBoundingClientRect();
-          expect(
-            document.elementFromPoint(rangeTarget.x + rangeTarget.width / 2, rangeTarget.y + rangeTarget.height / 2)
-          ).toBe(changeFromRange.element());
-          await changeFromRange.click();
-          await expect.element(meter).toHaveAttribute('aria-describedby', describedBy);
-          await expect.element(meter).toHaveAccessibleDescription('Updated daily. Change from description');
-        }
-      );
+        const target = descriptionButton.element().getBoundingClientRect();
+        expect(document.elementFromPoint(target.x + target.width / 2, target.y + target.height / 2)).toBe(
+          descriptionButton.element()
+        );
+        await descriptionButton.click();
+        await expect.element(descriptionButton).toHaveAttribute('id', 'renamed-description');
+        await expect.element(meter).toHaveAttribute('aria-describedby', 'external-description renamed-description');
+        await changeAgain.click();
+        await expect.element(meter).toHaveAttribute('aria-describedby', 'external-description');
+        await expect.element(meter).toHaveAccessibleDescription('Updated daily.');
+        const rangeTarget = changeFromRange.element().getBoundingClientRect();
+        expect(
+          document.elementFromPoint(rangeTarget.x + rangeTarget.width / 2, rangeTarget.y + rangeTarget.height / 2)
+        ).toBe(changeFromRange.element());
+        await changeFromRange.click();
+        await expect.element(meter).toHaveAttribute('aria-describedby', describedBy);
+        await expect.element(meter).toHaveAccessibleDescription('Updated daily. Change from description');
+      });
 
       it('announces valueLabel as the value text', async function valueLabel() {
         const { getByRole } = await render(<SegmentedExample />);

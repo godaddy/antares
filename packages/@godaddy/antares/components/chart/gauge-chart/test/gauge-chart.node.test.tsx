@@ -4,6 +4,7 @@ import { renderToString } from 'react-dom/server';
 import { ContextDescriptionExample } from '../examples/context-description.tsx';
 import { ContinuousExample } from '../examples/continuous.tsx';
 import { DefaultExample } from '../examples/default.tsx';
+import { DynamicDescriptionExample } from '../examples/dynamic-description.tsx';
 import { PlaygroundExample } from '../examples/gauge-chart-playground.tsx';
 import { ReservedPlacementExample } from '../examples/reserved-placement.tsx';
 import { SegmentedExample } from '../examples/segmented.tsx';
@@ -14,6 +15,7 @@ const SSR_EXAMPLES: Array<[string, ReactElement]> = [
   ['continuous', <ContinuousExample key="continuous" />],
   ['context description', <ContextDescriptionExample key="context" />],
   ['basic', <DefaultExample key="basic" />],
+  ['dynamic description', <DynamicDescriptionExample key="dynamic-description" />],
   [
     'playground',
     <PlaygroundExample
