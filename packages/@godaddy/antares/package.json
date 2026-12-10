@@ -63,7 +63,7 @@
     "embla-carousel-accessibility": "^9.0.0-rc04",
     "embla-carousel-react": "^9.0.0-rc04",
     "react-aria": "catalog:",
-    "react-aria-components": "^1.22.1"
+    "react-aria-components": "^1.23.0"
   },
   "devDependencies": {
     "react": "catalog:",
