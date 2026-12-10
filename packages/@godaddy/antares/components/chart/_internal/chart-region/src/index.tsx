@@ -48,13 +48,13 @@ export interface ChartRegionProps
 }
 
 /** Extra props a chart gives one text slot, such as an `id` the chart references. */
-export interface ChartRegionSlotProps extends Pick<RACTextProps, 'id'> {
+interface ChartRegionSlotProps extends Pick<RACTextProps, 'id'> {
   /** Ref to the slotted element, for example to know when it is mounted. */
   ref?: Ref<HTMLElement>;
 }
 
 /** What a chart tells a composed region: where it sits and what its slots need. */
-export interface ChartRegionPlacement {
+interface ChartRegionPlacement {
   /** Places the region in the chart's layout. */
   className?: string;
 
