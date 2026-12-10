@@ -1,4 +1,4 @@
-import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-MKhVqBIO.js";import{N as n,P as r,c as i,l as a,n as o,s,u as c}from"./blocks-CcIUqNHU.js";import{a as l,c as u,d,f,i as p,l as m,n as h,o as g,p as _,r as v,s as y,t as b,u as x}from"./tabs.stories-C3TlaGDq.js";function S(e){let t={code:`code`,h1:`h1`,h2:`h2`,h3:`h3`,li:`li`,p:`p`,pre:`pre`,ul:`ul`,...r(),...e.components};return(0,w.jsxs)(w.Fragment,{children:[(0,w.jsx)(s,{of:_,name:`Overview`}),`
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-MKhVqBIO.js";import{N as n,P as r,c as i,l as a,n as o,s,u as c}from"./blocks-CcIUqNHU.js";import{a as l,c as u,d,f,i as p,l as m,n as h,o as g,p as _,r as v,s as y,t as b,u as x}from"./tabs.stories-DlMnNINw.js";function S(e){let t={code:`code`,h1:`h1`,h2:`h2`,h3:`h3`,li:`li`,p:`p`,pre:`pre`,ul:`ul`,...r(),...e.components};return(0,w.jsxs)(w.Fragment,{children:[(0,w.jsx)(s,{of:_,name:`Overview`}),`
 `,(0,w.jsx)(t.h1,{id:`tabs`,children:`Tabs`}),`
 `,(0,w.jsx)(t.p,{children:`Tabs organize peer sections of content and let users switch between them without leaving the page.`}),`
 `,(0,w.jsx)(t.h2,{id:`features`,children:`Features`}),`
@@ -6,7 +6,7 @@ import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-M
 `,(0,w.jsx)(t.li,{children:`Accessible Tabs semantics powered by React Aria Components.`}),`
 `,(0,w.jsx)(t.li,{children:`Underline and Manilla visual treatments.`}),`
 `,(0,w.jsx)(t.li,{children:`Controlled and uncontrolled selection.`}),`
-`,(0,w.jsx)(t.li,{children:`Automatic horizontal overflow controls that move one tab at a time.`}),`
+`,(0,w.jsx)(t.li,{children:`Automatic horizontal overflow controls that move one tab at a time, with a fade on each edge that has more tabs to reveal.`}),`
 `,(0,w.jsx)(t.li,{children:`Localized labels for the automatic overflow controls.`}),`
 `]}),`
 `,(0,w.jsx)(t.h2,{id:`installation`,children:`Installation`}),`
@@ -158,6 +158,7 @@ export function RTLExample() {
 `,(0,w.jsx)(t.p,{children:`The component exposes state through data attributes:`}),`
 `,(0,w.jsxs)(t.ul,{children:[`
 `,(0,w.jsxs)(t.li,{children:[(0,w.jsx)(t.code,{children:`Tabs`}),`: `,(0,w.jsx)(t.code,{children:`data-design="underline"`}),` or `,(0,w.jsx)(t.code,{children:`data-design="manilla"`}),`.`]}),`
+`,(0,w.jsxs)(t.li,{children:[(0,w.jsx)(t.code,{children:`TabList`}),` scroll area: `,(0,w.jsx)(t.code,{children:`data-overflow-start`}),` and `,(0,w.jsx)(t.code,{children:`data-overflow-end`}),` while more tabs remain in that direction.`]}),`
 `,(0,w.jsxs)(t.li,{children:[(0,w.jsx)(t.code,{children:`Tab`}),`: `,(0,w.jsx)(t.code,{children:`data-selected`}),`, `,(0,w.jsx)(t.code,{children:`data-hovered`}),`, `,(0,w.jsx)(t.code,{children:`data-pressed`}),`, `,(0,w.jsx)(t.code,{children:`data-focus-visible`}),`, and `,(0,w.jsx)(t.code,{children:`data-disabled`}),`.`]}),`
 `,(0,w.jsxs)(t.li,{children:[(0,w.jsx)(t.code,{children:`TabPanel`}),`: `,(0,w.jsx)(t.code,{children:`data-inert`}),` when a force-mounted inactive panel is not interactive.`]}),`
 `]}),`

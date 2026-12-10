@@ -1,4 +1,4 @@
-import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-MKhVqBIO.js";import{N as n,P as r,c as i,l as a,n as o,s,u as c}from"./blocks-CcIUqNHU.js";import{a as l,c as u,d,f,i as p,l as m,n as h,o as g,r as _,s as v,t as y,u as b}from"./segmented-controller.stories-BSZPYuq0.js";function x(e){let t={code:`code`,h1:`h1`,h2:`h2`,h3:`h3`,li:`li`,p:`p`,pre:`pre`,strong:`strong`,ul:`ul`,...r(),...e.components};return(0,C.jsxs)(C.Fragment,{children:[(0,C.jsx)(s,{of:f,name:`Overview`}),`
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-MKhVqBIO.js";import{N as n,P as r,c as i,l as a,n as o,s,u as c}from"./blocks-CcIUqNHU.js";import{a as l,c as u,d,f,i as p,l as m,n as h,o as g,r as _,s as v,t as y,u as b}from"./segmented-controller.stories-CecycS0O.js";function x(e){let t={code:`code`,h1:`h1`,h2:`h2`,h3:`h3`,li:`li`,p:`p`,pre:`pre`,strong:`strong`,ul:`ul`,...r(),...e.components};return(0,C.jsxs)(C.Fragment,{children:[(0,C.jsx)(s,{of:f,name:`Overview`}),`
 `,(0,C.jsx)(t.h1,{id:`segmentedcontroller`,children:`SegmentedController`}),`
 `,(0,C.jsx)(t.p,{children:`A segmented controller is a linear set of two or more segments, each of which functions as a button. A segmented controller allows users to select options, switch views, or sort elements.`}),`
 `,(0,C.jsx)(t.h2,{id:`installation`,children:`Installation`}),`
@@ -108,9 +108,20 @@ export function IconOnlyExample() {
 `,(0,C.jsx)(a,{of:g,inline:!0}),`
 `,(0,C.jsx)(i,{code:`import { SegmentedController, SegmentedControllerItem } from '@godaddy/antares';
 
-export function OverflowExample({ maxWidth = '300px' }: { maxWidth?: string }) {
+export function OverflowExample({
+  maxWidth = '300px',
+  overflowLabels
+}: {
+  maxWidth?: string;
+  overflowLabels?: { previous: string; next: string };
+}) {
   return (
-    <SegmentedController aria-label="Category" defaultValue="electronics" style={{ maxWidth }}>
+    <SegmentedController
+      aria-label="Category"
+      defaultValue="electronics"
+      overflowLabels={overflowLabels}
+      style={{ maxWidth }}
+    >
       <SegmentedControllerItem value="electronics">Electronics</SegmentedControllerItem>
       <SegmentedControllerItem value="clothing">Clothing</SegmentedControllerItem>
       <SegmentedControllerItem value="home">Home</SegmentedControllerItem>
@@ -161,7 +172,9 @@ export function DisabledExample() {
 `,(0,C.jsx)(t.h2,{id:`customization`,children:`Customization`}),`
 `,(0,C.jsx)(t.h3,{id:`data-attributes`,children:`Data Attributes`}),`
 `,(0,C.jsx)(t.p,{children:`Components automatically add data attributes for styling different states:`}),`
-`,(0,C.jsxs)(t.p,{children:[(0,C.jsx)(t.strong,{children:`SegmentedController Container:`}),` `,(0,C.jsx)(t.code,{children:`data-disabled`})]}),`
+`,(0,C.jsxs)(t.p,{children:[(0,C.jsx)(t.strong,{children:`SegmentedController Container:`}),` `,(0,C.jsx)(t.code,{children:`data-size`})]}),`
+`,(0,C.jsxs)(t.p,{children:[(0,C.jsx)(t.strong,{children:`SegmentedController radiogroup:`}),` `,(0,C.jsx)(t.code,{children:`data-disabled`})]}),`
+`,(0,C.jsxs)(t.p,{children:[(0,C.jsx)(t.strong,{children:`SegmentedController scroll area:`}),` `,(0,C.jsx)(t.code,{children:`data-overflow-start`}),` and `,(0,C.jsx)(t.code,{children:`data-overflow-end`}),` while more segments remain in that direction`]}),`
 `,(0,C.jsxs)(t.p,{children:[(0,C.jsx)(t.strong,{children:`SegmentedControllerItem:`}),` `,(0,C.jsx)(t.code,{children:`data-selected`}),`, `,(0,C.jsx)(t.code,{children:`data-hovered`}),`, `,(0,C.jsx)(t.code,{children:`data-pressed`}),`, `,(0,C.jsx)(t.code,{children:`data-focus-visible`}),`, `,(0,C.jsx)(t.code,{children:`data-disabled`})]}),`
 `,(0,C.jsx)(t.h2,{id:`accessibility`,children:`Accessibility`}),`
 `,(0,C.jsx)(t.h3,{id:`keyboard-navigation`,children:`Keyboard Navigation`}),`
@@ -177,6 +190,7 @@ export function DisabledExample() {
 `,(0,C.jsxs)(t.li,{children:[(0,C.jsx)(t.code,{children:`aria-checked`}),` indicates selection state`]}),`
 `,(0,C.jsxs)(t.li,{children:[(0,C.jsx)(t.code,{children:`aria-disabled`}),` for disabled segments`]}),`
 `,(0,C.jsxs)(t.li,{children:[(0,C.jsx)(t.code,{children:`aria-label`}),` required on the container for screen readers`]}),`
+`,(0,C.jsxs)(t.li,{children:[(0,C.jsx)(t.code,{children:`overflowLabels`}),` names the scroll controls and defaults to "Scroll previous" and "Scroll next". Provide localized labels that describe the logical direction rather than "left" or "right".`]}),`
 `]}),`
 `,(0,C.jsx)(t.h2,{id:`best-practices`,children:`Best Practices`}),`
 `,(0,C.jsx)(t.h3,{id:`when-to-use-a-segmented-controller`,children:`When to Use a Segmented Controller`}),`
