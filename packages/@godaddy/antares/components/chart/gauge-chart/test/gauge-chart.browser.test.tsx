@@ -1,16 +1,17 @@
 import { GaugeChartCenterContext, GaugeChartRangeContext } from '@godaddy/antares';
 import { createRef } from 'react';
 import { render } from 'vitest-browser-react';
-import { describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { assert, describe, expect, it, vi } from 'vitest';
+import { page, userEvent, type Locator } from 'vitest/browser';
 import { CenterControlsExample } from '../examples/center-controls.tsx';
+import { CompositionControlsExample } from '../examples/composition-controls.tsx';
 import { ContextDescriptionExample } from '../examples/context-description.tsx';
 import { ContinuousExample } from '../examples/continuous.tsx';
 import { DefaultExample } from '../examples/default.tsx';
 import { DynamicDescriptionExample } from '../examples/dynamic-description.tsx';
 import { PlaygroundExample } from '../examples/gauge-chart-playground.tsx';
+import { MeterSemanticsExample } from '../examples/meter-semantics.tsx';
 import { OverlappingDescriptionsExample } from '../examples/overlapping-descriptions.tsx';
-import { ReservedPlacementExample } from '../examples/reserved-placement.tsx';
 import { SegmentedExample } from '../examples/segmented.tsx';
 import { SlotOrderExample } from '../examples/slot-order.tsx';
 import { VariantsExample } from '../examples/variants.tsx';
@@ -18,6 +19,27 @@ import { WithRangeLabelsExample } from '../examples/with-range-labels.tsx';
 
 function horizontalCenter({ left, right }: DOMRect) {
   return (left + right) / 2;
+}
+
+async function arcEndColors(meter: Locator) {
+  const screenshot = await page.screenshot({ element: meter, save: false });
+  const image = new Image();
+  image.src = `data:image/png;base64,${screenshot}`;
+  await image.decode();
+
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const context = canvas.getContext('2d');
+  assert(context, 'Canvas 2D context is required to sample the arc');
+  context.drawImage(image, 0, 0);
+
+  // Sample inside the stroke near the arc's two ends.
+  const inset = Math.round(image.width * 0.025);
+  const y = Math.round(image.height * 0.95);
+  return [inset, image.width - 1 - inset].map(function sample(x) {
+    return Array.from(context.getImageData(x, y, 1, 1).data);
+  });
 }
 
 describe('@godaddy/antares', function antares() {
@@ -98,6 +120,29 @@ describe('@godaddy/antares', function antares() {
     });
 
     describe('#range-labels', function rangeLabels() {
+      it.each([
+        ['CPU usage gauge', '0'],
+        ['Risk level gauge', 'Low']
+      ])('fills the %s from its minimum label in RTL', async function rtlFill(name, minLabel) {
+        const { getByRole, getByText, rerender } = await render(
+          <div dir="ltr" style={{ width: 440 }}>
+            <WithRangeLabelsExample />
+          </div>
+        );
+        const meter = getByRole('meter', { name });
+        const [fill, track] = await arcEndColors(meter);
+        expect(fill).not.toEqual(track);
+
+        await rerender(
+          <div dir="rtl" style={{ width: 440 }}>
+            <WithRangeLabelsExample />
+          </div>
+        );
+        const min = getByText(minLabel, { exact: true }).element().getBoundingClientRect();
+        expect(horizontalCenter(min)).toBeCloseTo(meter.element().getBoundingClientRect().right, 0);
+        expect(await arcEndColors(meter)).toEqual([track, fill]);
+      });
+
       it('places min and max labels below the arc and keeps the unlabeled arc full width', async function rangeLabelPlacement() {
         const rangeRef = createRef<HTMLDivElement>();
         const { getByRole, getByText, rerender } = await render(<WithRangeLabelsExample rangeRef={rangeRef} />);
@@ -200,6 +245,45 @@ describe('@godaddy/antares', function antares() {
         );
       });
 
+      it('centers the controls inside the arc and places range controls below the labels', async function controlLayout() {
+        const { getByRole, getByText } = await render(<CompositionControlsExample />);
+        const arc = getByRole('meter', { name: 'Site health' }).element().getBoundingClientRect();
+        const edit = getByRole('button', { name: 'Edit' }).element().getBoundingClientRect();
+        const reset = getByRole('button', { name: 'Reset' }).element().getBoundingClientRect();
+        const description = getByRole('button', { name: 'Read status' }).element().getBoundingClientRect();
+        const min = getByText('Low').element().getBoundingClientRect();
+        const max = getByText('High').element().getBoundingClientRect();
+        const rangeControl = getByRole('button', { name: 'View scale' }).element().getBoundingClientRect();
+
+        expect(description.top).toBeGreaterThanOrEqual(arc.bottom);
+        expect(rangeControl.top).toBeGreaterThanOrEqual(Math.max(min.bottom, max.bottom, description.bottom));
+        expect(horizontalCenter(edit)).toBeCloseTo(horizontalCenter(arc), 0);
+        expect(Math.abs((edit.top + reset.bottom) / 2 - (arc.top + arc.height / 2))).toBeLessThan(arc.height / 10);
+      });
+
+      it('tabs through the center controls and description before the range control', async function controlFocusOrder() {
+        const { getByRole } = await render(<CompositionControlsExample />);
+
+        for (const name of ['Edit', 'Reset', 'Read status', 'View scale']) {
+          await userEvent.tab();
+          await expect.element(getByRole('button', { name })).toHaveFocus();
+        }
+      });
+
+      it('lets users click the description and range controls through the overlapping regions', async function controlClicks() {
+        const onDescriptionPress = vi.fn();
+        const onRangePress = vi.fn();
+        const { getByRole } = await render(
+          <CompositionControlsExample onDescriptionPress={onDescriptionPress} onRangePress={onRangePress} />
+        );
+
+        await getByRole('button', { name: 'Read status' }).click();
+        expect(onDescriptionPress).toHaveBeenCalledTimes(1);
+
+        await getByRole('button', { name: 'View scale' }).click();
+        expect(onRangePress).toHaveBeenCalledTimes(1);
+      });
+
       it('honors explicit text emphasis and center sizing', async function slotEmphasis() {
         const { getByText } = await render(
           <PlaygroundExample
@@ -263,12 +347,12 @@ describe('@godaddy/antares', function antares() {
 
     describe('#accessible-text', function accessibleText() {
       it('applies caller-supplied descriptions to the meter and owns its role and values', async function meterSemantics() {
-        const { getByRole } = await render(<ReservedPlacementExample />);
-        const meter = getByRole('meter', { name: 'Reserved placement' });
+        const { getByRole } = await render(<MeterSemanticsExample />);
+        const meter = getByRole('meter', { name: 'Site health' });
 
         await expect.element(getByRole('img')).not.toBeInTheDocument();
         await expect.element(meter).toHaveAttribute('aria-roledescription', 'gauge');
-        await expect.element(meter).toHaveAttribute('aria-braillelabel', '⠗⠑⠎⠑⠗⠧⠑⠙ ⠏⠇⠁⠉⠑⠍⠑⠝⠞');
+        await expect.element(meter).toHaveAttribute('aria-braillelabel', '⠎⠊⠞⠑ ⠓⠑⠁⠇⠞⠓');
         await expect.element(meter).toHaveAttribute('aria-brailleroledescription', '⠛⠁⠥⠛⠑');
         await expect.element(meter).toHaveAttribute('aria-valuemin', '0');
         await expect.element(meter).toHaveAttribute('aria-valuemax', '100');
@@ -287,60 +371,27 @@ describe('@godaddy/antares', function antares() {
         await expect.element(meter).toHaveAccessibleDescription('Updated daily.');
       });
 
-      it('keeps focus in visual order, controls clickable, and descriptions current', async function dynamicDescription() {
+      it('keeps the external description linked when the slot ID changes or unmounts', async function dynamicDescription() {
         const { getByRole, getByText } = await render(<DynamicDescriptionExample />);
         const meter = getByRole('meter', { name: 'Site health' });
         const changeDescription = getByRole('button', { name: 'Change description' });
-        const descriptionButton = getByRole('button', { name: 'Change from description' });
-        const changeAgain = getByRole('button', { name: 'Change again' });
-        const changeFromRange = getByRole('button', { name: 'Change from range' });
-        const arc = meter.element().getBoundingClientRect();
-        const control = changeDescription.element().getBoundingClientRect();
-        const sibling = changeAgain.element().getBoundingClientRect();
-        const groupCenter = (control.top + sibling.bottom) / 2;
-        const description = descriptionButton.element().getBoundingClientRect();
-        const min = getByText('Low').element().getBoundingClientRect();
-        const max = getByText('High').element().getBoundingClientRect();
-        const rangeControl = changeFromRange.element().getBoundingClientRect();
+        const description = getByText('Current score.');
 
-        expect(description.top).toBeGreaterThanOrEqual(arc.bottom);
-        expect(rangeControl.top).toBeGreaterThanOrEqual(Math.max(min.bottom, max.bottom, description.bottom));
-        expect(control.left + control.width / 2).toBeCloseTo(arc.left + arc.width / 2, 0);
-        expect(Math.abs(groupCenter - (arc.top + arc.height / 2))).toBeLessThan(arc.height / 10);
+        await expect.element(description).toHaveAttribute('id', 'score-description');
+        await expect.element(meter).toHaveAttribute('aria-describedby', 'external-description score-description');
+        await expect.element(meter).toHaveAccessibleDescription('Updated daily. Current score.');
 
-        const id = descriptionButton.element().id;
-        expect(id).toBeTruthy();
-        expect(id).toBe('score-description');
-        const describedBy = 'external-description ' + id;
-        await expect.element(meter).toHaveAttribute('aria-describedby', describedBy);
-        await expect.element(meter).toHaveAccessibleDescription('Updated daily. Change from description');
-        expect(meter.element().contains(changeDescription.element())).toBe(false);
-        await userEvent.tab();
-        await expect.element(changeDescription).toHaveFocus();
-        await userEvent.tab();
-        await expect.element(changeAgain).toHaveFocus();
-        await userEvent.tab();
-        await expect.element(descriptionButton).toHaveFocus();
-        await userEvent.tab();
-        await expect.element(changeFromRange).toHaveFocus();
-
-        const target = descriptionButton.element().getBoundingClientRect();
-        expect(document.elementFromPoint(target.x + target.width / 2, target.y + target.height / 2)).toBe(
-          descriptionButton.element()
-        );
-        await descriptionButton.click();
-        await expect.element(descriptionButton).toHaveAttribute('id', 'renamed-description');
+        await changeDescription.click();
+        await expect.element(description).toHaveAttribute('id', 'renamed-description');
         await expect.element(meter).toHaveAttribute('aria-describedby', 'external-description renamed-description');
-        await changeAgain.click();
+
+        await changeDescription.click();
         await expect.element(meter).toHaveAttribute('aria-describedby', 'external-description');
         await expect.element(meter).toHaveAccessibleDescription('Updated daily.');
-        const rangeTarget = changeFromRange.element().getBoundingClientRect();
-        expect(
-          document.elementFromPoint(rangeTarget.x + rangeTarget.width / 2, rangeTarget.y + rangeTarget.height / 2)
-        ).toBe(changeFromRange.element());
-        await changeFromRange.click();
-        await expect.element(meter).toHaveAttribute('aria-describedby', describedBy);
-        await expect.element(meter).toHaveAccessibleDescription('Updated daily. Change from description');
+
+        await changeDescription.click();
+        await expect.element(meter).toHaveAttribute('aria-describedby', 'external-description score-description');
+        await expect.element(meter).toHaveAccessibleDescription('Updated daily. Current score.');
       });
 
       it('announces valueLabel as the value text', async function valueLabel() {

@@ -94,6 +94,7 @@ export function TrafficSources() {
 ## GaugeChart: one value on a known scale
 
 Provide a numeric `value` and an accessible name. Continuous mode clamps to 0–100. To use a segmented scale, pass a positive integer as `segments`.
+The `min` and `max` slots label the ends of the scale. They don't change its numeric bounds.
 
 ```tsx
 import { GaugeChart, GaugeChartCenter, GaugeChartRange } from '@godaddy/antares/Chart';

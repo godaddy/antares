@@ -1,15 +1,7 @@
-import { Button, Flex, GaugeChart, GaugeChartCenter, GaugeChartRange, Text } from '@godaddy/antares';
+import { Button, GaugeChart, GaugeChartCenter, Text } from '@godaddy/antares';
 import { useState } from 'react';
 
 const descriptionIds = ['score-description', 'renamed-description', null] as const;
-
-function DescriptionButton({ id, onClick }: { id: string; onClick: () => void }) {
-  return (
-    <Text as="button" id={id} slot="description" onClick={onClick}>
-      Change from description
-    </Text>
-  );
-}
 
 /** @ignore */
 export function DynamicDescriptionExample() {
@@ -17,7 +9,9 @@ export function DynamicDescriptionExample() {
   const descriptionId = descriptionIds[step];
 
   function changeDescription() {
-    setStep((current) => (current + 1) % descriptionIds.length);
+    setStep(function nextDescription(current) {
+      return (current + 1) % descriptionIds.length;
+    });
   }
 
   return (
@@ -26,17 +20,13 @@ export function DynamicDescriptionExample() {
       {descriptionId === null && <Text id="renamed-description">Previous ID reused elsewhere.</Text>}
       <GaugeChart value={72} aria-label="Site health" aria-describedby="external-description" style={{ maxWidth: 360 }}>
         <GaugeChartCenter>
-          <Flex direction="column" alignItems="center">
-            <Button onPress={changeDescription}>Change description</Button>
-            <Button onPress={changeDescription}>Change again</Button>
-          </Flex>
-          {descriptionId !== null && <DescriptionButton id={descriptionId} onClick={changeDescription} />}
+          <Button onPress={changeDescription}>Change description</Button>
+          {descriptionId !== null && (
+            <Text id={descriptionId} slot="description">
+              Current score.
+            </Text>
+          )}
         </GaugeChartCenter>
-        <GaugeChartRange>
-          <Text slot="min">Low</Text>
-          <Text slot="max">High</Text>
-          <Button onPress={changeDescription}>Change from range</Button>
-        </GaugeChartRange>
       </GaugeChart>
     </>
   );

@@ -161,6 +161,10 @@
   width: calc(100% - var(--_gauge-range-column-width));
   margin-bottom: calc(var(--gauge-thickness) / 2);
 
+  &:where(:dir(rtl)) {
+    scale: -1 1;
+  }
+
   &::before,
   &::after {
     content: "";

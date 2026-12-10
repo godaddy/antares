@@ -1,10 +1,10 @@
 import { GaugeChart, GaugeChartCenter, Text } from '@godaddy/antares';
 
 /** @ignore */
-export function ReservedPlacementExample() {
+export function MeterSemanticsExample() {
   const meterProps = {
     'aria-roledescription': 'gauge',
-    'aria-braillelabel': '⠗⠑⠎⠑⠗⠧⠑⠙ ⠏⠇⠁⠉⠑⠍⠑⠝⠞',
+    'aria-braillelabel': '⠎⠊⠞⠑ ⠓⠑⠁⠇⠞⠓',
     'aria-brailleroledescription': '⠛⠁⠥⠛⠑',
     'aria-valuemin': 10,
     'aria-valuemax': 20,
@@ -14,9 +14,8 @@ export function ReservedPlacementExample() {
 
   return (
     // @ts-expect-error - GaugeChart owns the meter role.
-    <GaugeChart {...meterProps} role="img" value={50} aria-label="Reserved placement">
-      {/* @ts-expect-error - The chart owns how the center region aligns its items. */}
-      <GaugeChartCenter justifyItems="start">
+    <GaugeChart {...meterProps} role="img" value={50} aria-label="Site health">
+      <GaugeChartCenter>
         <Text slot="value">50%</Text>
       </GaugeChartCenter>
     </GaugeChart>
