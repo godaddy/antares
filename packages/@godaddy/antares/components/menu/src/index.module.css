@@ -34,7 +34,7 @@
 }
 
 .overlay {
-  --_menu-offset: var(--size-space-020, var(--ux-1sbfig8, 0.25rem));
+  --_menu-offset: var(--size-space-010, var(--ux-1sbfig8, 0.25rem));
 }
 
 /* `[data-placement]` stays outside `:where()` so these beat Popover's per-placement margin in any load order. */
