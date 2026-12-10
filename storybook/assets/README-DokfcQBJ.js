@@ -1,4 +1,4 @@
-import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-MKhVqBIO.js";import{N as n,P as r,c as i,l as a,n as o,s,u as c}from"./blocks-CcIUqNHU.js";import{a as l,i as u,n as d,o as f,r as p,t as m}from"./axis-title.stories-C2xQ47_R.js";function h(e){let t={code:`code`,h1:`h1`,h2:`h2`,h3:`h3`,p:`p`,strong:`strong`,...r(),...e.components};return(0,_.jsxs)(_.Fragment,{children:[(0,_.jsx)(s,{of:l,name:`Overview`}),`
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-MKhVqBIO.js";import{N as n,P as r,c as i,l as a,n as o,s,u as c}from"./blocks-CcIUqNHU.js";import{a as l,i as u,n as d,o as f,r as p,t as m}from"./axis-title.stories-DlWK1usK.js";function h(e){let t={code:`code`,h1:`h1`,h2:`h2`,h3:`h3`,p:`p`,strong:`strong`,...r(),...e.components};return(0,_.jsxs)(_.Fragment,{children:[(0,_.jsx)(s,{of:l,name:`Overview`}),`
 `,(0,_.jsx)(t.h1,{id:`axistitle`,children:`AxisTitle`}),`
 `,(0,_.jsx)(t.p,{children:`The AxisTitle is an internal component used for displaying axis titles in chart components`}),`
 `,(0,_.jsx)(t.h2,{id:`internal-component`,children:`Internal Component`}),`

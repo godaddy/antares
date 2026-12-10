@@ -1,4 +1,4 @@
-import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-MKhVqBIO.js";import{N as n,P as r,c as i,l as a,n as o,s,u as c}from"./blocks-CcIUqNHU.js";import{a as l,c as u,i as d,n as f,o as p,r as m,s as h,t as g}from"./legend.stories-CwT5EvDP.js";function _(e){let t={code:`code`,h1:`h1`,h2:`h2`,h3:`h3`,p:`p`,strong:`strong`,...r(),...e.components};return(0,y.jsxs)(y.Fragment,{children:[(0,y.jsx)(s,{of:u,name:`Overview`}),`
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-MKhVqBIO.js";import{N as n,P as r,c as i,l as a,n as o,s,u as c}from"./blocks-CcIUqNHU.js";import{a as l,c as u,i as d,n as f,o as p,r as m,s as h,t as g}from"./legend.stories-O5BopAfh.js";function _(e){let t={code:`code`,h1:`h1`,h2:`h2`,h3:`h3`,p:`p`,strong:`strong`,...r(),...e.components};return(0,y.jsxs)(y.Fragment,{children:[(0,y.jsx)(s,{of:u,name:`Overview`}),`
 `,(0,y.jsx)(t.h1,{id:`legend`,children:`Legend`}),`
 `,(0,y.jsx)(t.p,{children:`The Legend component is an internal component used for displaying series information in chart components.`}),`
 `,(0,y.jsx)(t.h2,{id:`internal-component`,children:`Internal Component`}),`

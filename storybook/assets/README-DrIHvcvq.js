@@ -1,4 +1,4 @@
-import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-MKhVqBIO.js";import{N as n,P as r,l as i,s as a,u as o}from"./blocks-CcIUqNHU.js";import{n as s}from"./runtime-JgRRb6CA.js";import{n as c,t as l}from"./storybook-runtime-DB_9kLBz.js";import{n as u,t as d}from"./overview-dashboard.stories-BDWhowY8.js";import{n as f,t as p}from"./sign-in-form.stories-B-0nNWLl.js";import{r as m,t as h}from"./gallery.stories-B5HSCIbt.js";import{n as g,t as _}from"./project-inquiry-form.stories-CQ3HMT6Y.js";function v(e){let t={code:`code`,h1:`h1`,h2:`h2`,h3:`h3`,p:`p`,pre:`pre`,...r(),...e.components};return(0,b.jsxs)(b.Fragment,{children:[(0,b.jsx)(a,{title:`Blocks`,id:`blocks`}),`
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-MKhVqBIO.js";import{N as n,P as r,l as i,s as a,u as o}from"./blocks-CcIUqNHU.js";import{n as s}from"./runtime-JgRRb6CA.js";import{n as c,t as l}from"./storybook-runtime-DB_9kLBz.js";import{n as u,t as d}from"./overview-dashboard.stories-6ZvLQ19s.js";import{n as f,t as p}from"./sign-in-form.stories-B-0nNWLl.js";import{r as m,t as h}from"./gallery.stories-B5HSCIbt.js";import{n as g,t as _}from"./project-inquiry-form.stories-CQ3HMT6Y.js";function v(e){let t={code:`code`,h1:`h1`,h2:`h2`,h3:`h3`,p:`p`,pre:`pre`,...r(),...e.components};return(0,b.jsxs)(b.Fragment,{children:[(0,b.jsx)(a,{title:`Blocks`,id:`blocks`}),`
 `,(0,b.jsx)(t.h1,{id:`build-product-experiences-with-antares`,children:`Build product experiences with Antares.`}),`
 `,(0,b.jsx)(t.p,{children:`Discover complete UI patterns, inspect how they are built, and use them as a foundation for your product.`}),`
 `,(0,b.jsx)(t.h2,{id:`install-a-block`,children:`Install a block`}),`
@@ -661,7 +661,7 @@ export function OverviewDashboard() {
 `},{path:`components/sales-channels-card/index.module.css`,language:`css`,source:`.salesCardMeasure {
   min-inline-size: 0;
 }
-`},{path:`components/sales-channels-card/index.tsx`,language:`tsx`,source:`import { Card, DonutChart, Flex, Heading } from '@godaddy/antares';
+`},{path:`components/sales-channels-card/index.tsx`,language:`tsx`,source:`import { Card, ChartLegend, DonutChart, DonutChartCenter, Flex, Heading, Text } from '@godaddy/antares';
 import { salesChannelData } from '../../constants/config';
 import styles from './index.module.css';
 
@@ -700,14 +700,13 @@ export function SalesChannelsCard() {
     <Card elevation="card" className={styles.salesCardMeasure}>
       <Flex direction="column" gap="lg">
         <Heading level={3}>Sales by Sales Channels</Heading>
-        <DonutChart
-          data={salesChannelData}
-          label={formatNumber(totalSales)}
-          subLabel="USD"
-          legend="bottom"
-          formatValue={formatCurrency}
-          aria-label={salesChannelAriaLabel}
-        />
+        <DonutChart data={salesChannelData} formatValue={formatCurrency} aria-label={salesChannelAriaLabel}>
+          <DonutChartCenter>
+            <Text slot="value">{formatNumber(totalSales)}</Text>
+            <Text slot="description">USD</Text>
+          </DonutChartCenter>
+          <ChartLegend />
+        </DonutChart>
       </Flex>
     </Card>
   );

@@ -1,4 +1,4 @@
-import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-MKhVqBIO.js";import{N as n,P as r,c as i,l as a,n as o,s,u as c}from"./blocks-CcIUqNHU.js";import{a as l,i as u,n as d,o as f,r as p,t as m}from"./tooltip.stories-Bu00JldO.js";function h(e){let t={code:`code`,h1:`h1`,h2:`h2`,h3:`h3`,li:`li`,p:`p`,pre:`pre`,strong:`strong`,ul:`ul`,...r(),...e.components};return(0,_.jsxs)(_.Fragment,{children:[(0,_.jsx)(s,{of:f,name:`Overview`}),`
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-MKhVqBIO.js";import{N as n,P as r,c as i,l as a,n as o,s,u as c}from"./blocks-CcIUqNHU.js";import{a as l,i as u,n as d,o as f,r as p,t as m}from"./tooltip.stories-DrdVAK-y.js";function h(e){let t={code:`code`,h1:`h1`,h2:`h2`,h3:`h3`,li:`li`,p:`p`,pre:`pre`,strong:`strong`,ul:`ul`,...r(),...e.components};return(0,_.jsxs)(_.Fragment,{children:[(0,_.jsx)(s,{of:f,name:`Overview`}),`
 `,(0,_.jsx)(t.h1,{id:`tooltip`,children:`Tooltip`}),`
 `,(0,_.jsx)(t.p,{children:`An internal component used for displaying tooltip information in chart components.`}),`
 `,(0,_.jsx)(t.h2,{id:`features`,children:`Features`}),`

@@ -1,4 +1,4 @@
-import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-MKhVqBIO.js";import{N as n,P as r,l as i,s as a,u as o}from"./blocks-CcIUqNHU.js";import{n as s}from"./runtime-JgRRb6CA.js";import{n as c,t as l}from"./storybook-runtime-DB_9kLBz.js";import{n as u,r as d,t as f}from"./overview-dashboard.stories-BDWhowY8.js";function p(e){let t={h1:`h1`,p:`p`,...r(),...e.components};return(0,h.jsxs)(h.Fragment,{children:[(0,h.jsx)(a,{of:d,name:`Overview`,id:`blocks-overview-dashboard`}),`
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-MKhVqBIO.js";import{N as n,P as r,l as i,s as a,u as o}from"./blocks-CcIUqNHU.js";import{n as s}from"./runtime-JgRRb6CA.js";import{n as c,t as l}from"./storybook-runtime-DB_9kLBz.js";import{n as u,r as d,t as f}from"./overview-dashboard.stories-6ZvLQ19s.js";function p(e){let t={h1:`h1`,p:`p`,...r(),...e.components};return(0,h.jsxs)(h.Fragment,{children:[(0,h.jsx)(a,{of:d,name:`Overview`,id:`blocks-overview-dashboard`}),`
 `,(0,h.jsx)(t.h1,{id:`overview-dashboard`,children:`Overview dashboard`}),`
 `,(0,h.jsx)(t.p,{children:`A responsive Antares overview dashboard with users, sales channels, and conversations.`}),`
 `,(0,h.jsx)(l,{block:{id:`overview-dashboard`,description:`A responsive Antares overview dashboard with users, sales channels, and conversations.`,installCommand:`npx shadcn@latest add godaddy/antares/blocks/overview-dashboard`,files:[{path:`components/appointments-promotion-card/index.module.css`,language:`css`,source:`.mediaCard {
@@ -655,7 +655,7 @@ export function OverviewDashboard() {
 `},{path:`components/sales-channels-card/index.module.css`,language:`css`,source:`.salesCardMeasure {
   min-inline-size: 0;
 }
-`},{path:`components/sales-channels-card/index.tsx`,language:`tsx`,source:`import { Card, DonutChart, Flex, Heading } from '@godaddy/antares';
+`},{path:`components/sales-channels-card/index.tsx`,language:`tsx`,source:`import { Card, ChartLegend, DonutChart, DonutChartCenter, Flex, Heading, Text } from '@godaddy/antares';
 import { salesChannelData } from '../../constants/config';
 import styles from './index.module.css';
 
@@ -694,14 +694,13 @@ export function SalesChannelsCard() {
     <Card elevation="card" className={styles.salesCardMeasure}>
       <Flex direction="column" gap="lg">
         <Heading level={3}>Sales by Sales Channels</Heading>
-        <DonutChart
-          data={salesChannelData}
-          label={formatNumber(totalSales)}
-          subLabel="USD"
-          legend="bottom"
-          formatValue={formatCurrency}
-          aria-label={salesChannelAriaLabel}
-        />
+        <DonutChart data={salesChannelData} formatValue={formatCurrency} aria-label={salesChannelAriaLabel}>
+          <DonutChartCenter>
+            <Text slot="value">{formatNumber(totalSales)}</Text>
+            <Text slot="description">USD</Text>
+          </DonutChartCenter>
+          <ChartLegend />
+        </DonutChart>
       </Flex>
     </Card>
   );
