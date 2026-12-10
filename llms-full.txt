@@ -2974,7 +2974,8 @@ Grid props, `className`, and `style`.
 - Timeline (past / current / future) derived from a single `currentStep` prop
 - Auto-generated step numbers (opt out with `hideStepNumbers`)
 - Interactive (navigable) and inert (display-only) steps
-- Title truncation and RTL support
+- Horizontal steps keep full titles and scroll when they overflow, fading each edge with more steps to reveal
+- RTL support
 - Rendered as a `<nav>` landmark with an ordered list for assistive technology
 
 ## Installation [#installation]
@@ -2991,6 +2992,7 @@ npm install --save @godaddy/antares
 
 - Step numbers (`"N. "`) are prepended automatically — keep them where possible, as user testing shows people recognize the component better with them. Set `hideStepNumbers` to omit them.
 - `orientation` switches between `horizontal` (accent bar on top) and `vertical` (accent bar on the leading edge).
+- Horizontal steps share the width equally while they fit. Past that, each step keeps its full title and the list scrolls, with `data-overflow-start` and `data-overflow-end` on the scroll area while more steps remain in that direction.
 - `currentStep` is the single source of truth for the timeline. Omit it for a not-yet-started flow where every step is `future`; pass the step count for a fully completed flow where every step is `past`.
 - `status` is independent of timeline and only controls the status icon and (for `error`) the accent bar color.
 - Pass `className` to the container or an individual step to extend the styles.
@@ -2998,6 +3000,7 @@ npm install --save @godaddy/antares
 ## Accessibility [#accessibility]
 
 - The container renders a `<nav>` landmark; set `aria-label` to name it (defaults to `"Progress"`).
+- `overflowLabels` names the scroll controls and defaults to "Scroll previous" and "Scroll next". Provide localized labels that describe the logical direction rather than "left" or "right".
 - Steps are an ordered list (`<ol>`/`<li>`) so assistive technology conveys position and count.
 - The current step is marked with `aria-current="step"`.
 - Interactive steps are real buttons: focusable in the natural **Tab** order and activated with **Enter** or **Space**. Status icons are decorative (`aria-hidden`).
@@ -3007,14 +3010,14 @@ npm install --save @godaddy/antares
 
 - Drive the timeline from `currentStep` rather than styling individual steps.
 - Provide `onPress` only for steps a user can actually navigate to; leave it off for display-only steps.
-- Keep titles short — they truncate with an ellipsis when space is tight.
+- Keep titles short so horizontal steps fit without scrolling.
 - Always give the container an `aria-label` that describes the flow (e.g. `"Checkout progress"`).
 
 ## Troubleshooting [#troubleshooting]
 
 - **No step is highlighted:** `currentStep` is omitted, negative, or out of range. Set it to the active step's 0-based index.
 - **A step isn't clickable:** it has no `onPress`, so it's inert by design. Add `onPress` to make it interactive.
-- **Titles overflow:** that's expected — titles truncate. Shorten the title.
+- **Horizontal steps scroll:** the titles don't fit side by side. Shorten the titles, give the container more room, or use `orientation="vertical"`.
 
 ## Props [#props]
 
@@ -3419,7 +3422,11 @@ npm install --save @godaddy/antares
 
 Components automatically add data attributes for styling different states:
 
-**SegmentedController Container:** `data-disabled`
+**SegmentedController Container:** `data-size`
+
+**SegmentedController radiogroup:** `data-disabled`
+
+**SegmentedController scroll area:** `data-overflow-start` and `data-overflow-end` while more segments remain in that direction
 
 **SegmentedControllerItem:** `data-selected`, `data-hovered`, `data-pressed`, `data-focus-visible`, `data-disabled`
 
@@ -3438,6 +3445,7 @@ Components automatically add data attributes for styling different states:
 - `aria-checked` indicates selection state
 - `aria-disabled` for disabled segments
 - `aria-label` required on the container for screen readers
+- `overflowLabels` names the scroll controls and defaults to "Scroll previous" and "Scroll next". Provide localized labels that describe the logical direction rather than "left" or "right".
 
 ## Best Practices [#best-practices]
 
@@ -3781,7 +3789,7 @@ Use the interactive root data attributes for state-based customization. The trac
 - Accessible Tabs semantics powered by React Aria Components.
 - Underline and Manilla visual treatments.
 - Controlled and uncontrolled selection.
-- Automatic horizontal overflow controls that move one tab at a time.
+- Automatic horizontal overflow controls that move one tab at a time, with a fade on each edge that has more tabs to reveal.
 - Localized labels for the automatic overflow controls.
 
 ## Installation [#installation]
@@ -3807,6 +3815,7 @@ Tabs require an accessible label on `TabList`. Use the keyboard to move between 
 The component exposes state through data attributes:
 
 - `Tabs`: `data-design="underline"` or `data-design="manilla"`.
+- `TabList` scroll area: `data-overflow-start` and `data-overflow-end` while more tabs remain in that direction.
 - `Tab`: `data-selected`, `data-hovered`, `data-pressed`, `data-focus-visible`, and `data-disabled`.
 - `TabPanel`: `data-inert` when a force-mounted inactive panel is not interactive.
 
@@ -4143,6 +4152,8 @@ Components automatically add data attributes for styling different states:
 
 **ToggleButtonGroup Container:** `data-size`
 
+**ToggleButtonGroup scroll area:** `data-overflow-start` and `data-overflow-end` while more buttons remain in that direction
+
 **ToggleButton Item:** `data-selected`, `data-hovered`, `data-pressed`, `data-focus-visible`, `data-disabled`
 
 ```css
@@ -4191,6 +4202,7 @@ Individual components can be styled by passing `className` props:
 - `selectionMode="multiple"` → `role="toolbar"` on container, `role="button"` + `aria-pressed` per item
 - `aria-label` (or `aria-labelledby`) is required on the group container
 - Icon-only items require `aria-label` on each `ToggleButton`
+- `overflowLabels` names the scroll controls and defaults to "Scroll previous" and "Scroll next". Provide localized labels that describe the logical direction rather than "left" or "right".
 
 ## Troubleshooting [#troubleshooting]
 
