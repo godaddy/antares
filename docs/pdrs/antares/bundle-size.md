@@ -70,7 +70,7 @@ When adding or changing an export:
 4. Run the package check and explain intentional budget increases in the PR.
 5. Regenerate reports and remove obsolete budget keys when deleting or renaming exports. A budget without a matching measurement fails the check.
 
-Chart exports share a published JavaScript chunk. Mark top-level `forwardRef` and `createContext` calls there with `/* @__PURE__ */` so consumer bundlers can discard unused chart code.
+Chart exports share a published JavaScript chunk. Mark top-level `forwardRef` and `createContext` calls there with `/* @__PURE__ */` so consumer bundlers can discard unused chart code. Wrap chart region definitions that read CSS module properties in a pure initializer so those reads can be dropped with the region.
 
 For changes to the analyzer itself, run `npm exec -- nx run scripts:test` and regenerate the affected reports. The implementation is in [bundle-analysis.ts](../../../scripts/bundle-analysis.ts) and [bundle-discovery.ts](../../../scripts/bundle-discovery.ts).
 

@@ -12,11 +12,11 @@ export interface GaugeChartCenterProps extends ChartRegionProps {}
 export const GaugeChartCenterContext =
   /* @__PURE__ */ createContext<ContextValue<GaugeChartCenterProps, HTMLDivElement>>(null);
 
-const centerRegion: ChartRegionDefinition = {
+const centerRegion: ChartRegionDefinition = /* @__PURE__ */ (() => ({
   name: 'center',
   context: GaugeChartCenterContext,
   slots: { value: styles.value, description: styles.description }
-};
+}))();
 
 /** Positions a value inside the gauge arc and a description below it. Use the `value` and `description` slots. */
 export const GaugeChartCenter = /* @__PURE__ */ forwardRef<HTMLDivElement, GaugeChartCenterProps>(

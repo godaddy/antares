@@ -6,6 +6,7 @@ import { render } from 'vitest-browser-react';
 import { page, userEvent } from 'vitest/browser';
 import { waitForSelector } from '#test/utils/wait-for-selector.ts';
 import { DefaultExample as LegendExample } from '../../chart-legend/examples/default.tsx';
+import { AccessibleGraphicExample } from '../examples/accessible-graphic.tsx';
 import { AllSmallSlicesExample } from '../examples/all-small-slices.tsx';
 import { CenterOverrideExample } from '../examples/center-override.tsx';
 import { DefaultExample } from '../examples/default.tsx';
@@ -15,6 +16,7 @@ import { InteractiveCenterExample } from '../examples/interactive-center.tsx';
 import { LegendLayoutExample } from '../examples/legend-layout.tsx';
 import { RegionRefsExample } from '../examples/region-refs.tsx';
 import { SingleSliceExample } from '../examples/single-slice.tsx';
+import { SlotOrderExample } from '../examples/slot-order.tsx';
 import { SmallSlicesExample } from '../examples/small-slices.tsx';
 /**
  * Renders a donut example in a fixed box and waits for SVG arcs (ResizeObserver + layout).
@@ -33,40 +35,43 @@ async function renderDonutExample(node: ReactNode, width = 400, height = 400) {
   return result;
 }
 
+async function hoverRingEdge(chart: Element) {
+  const slice = chart.querySelector('path');
+  const { left, top, width, height } = chart.getBoundingClientRect();
+  const position = { x: width - 5, y: height / 2 };
+  expect(document.elementFromPoint(left + position.x, top + position.y)).toBe(slice);
+  await page.elementLocator(chart).hover({ position });
+}
+
 describe('@godaddy/antares', function antares() {
   describe('#DonutChart', function donutChartTests() {
     describe('#render', function renderTests() {
-      it.each([false, true])(
-        'lays out a single slice and center labels (description first: %s)',
-        async function singleSlice(descriptionFirst) {
-          const { container, locator } = await renderDonutExample(
-            <SingleSliceExample descriptionFirst={descriptionFirst} />
-          );
+      it.each([
+        { order: 'value first', Example: SingleSliceExample },
+        { order: 'description first', Example: SlotOrderExample }
+      ])('lays out a single slice and center labels ($order)', async function singleSlice({ Example }) {
+        const { container, locator } = await renderDonutExample(<Example />);
 
-          const svg = container.querySelector('svg') as SVGSVGElement;
-          assume(svg).exists();
-          assume(svg.getAttribute('role')).equals('img');
-          assume(svg.getAttribute('aria-label')).equals('Donut chart with a single full ring');
+        const svg = container.querySelector('svg') as SVGSVGElement;
+        assume(svg).exists();
+        assume(svg.getAttribute('role')).equals('img');
+        assume(svg.getAttribute('aria-label')).equals('Donut chart with a single full ring');
 
-          const paths = svg.querySelectorAll('path');
-          assume(paths.length).equals(1);
+        const paths = svg.querySelectorAll('path');
+        assume(paths.length).equals(1);
 
-          const value = locator.getByText('$1,000').element();
-          const description = locator.getByText('Sub label').element();
-          const valueBounds = value.getBoundingClientRect();
-          const descriptionBounds = description.getBoundingClientRect();
-          const ringBounds = svg.getBoundingClientRect();
+        const value = locator.getByText('$1,000').element();
+        const description = locator.getByText('Sub label').element();
+        const valueBounds = value.getBoundingClientRect();
+        const descriptionBounds = description.getBoundingClientRect();
+        const ringBounds = svg.getBoundingClientRect();
 
-          expect(valueBounds.left + valueBounds.width / 2).toBeCloseTo(ringBounds.left + ringBounds.width / 2, 1);
-          expect(valueBounds.bottom).toBeLessThanOrEqual(descriptionBounds.top);
-          expect((valueBounds.top + descriptionBounds.bottom) / 2).toBeCloseTo(
-            ringBounds.top + ringBounds.height / 2,
-            0
-          );
-          expect(Number.parseFloat(getComputedStyle(value).fontSize)).toBeCloseTo(ringBounds.width * 0.1573, 1);
-          expect(Number.parseFloat(getComputedStyle(description).fontSize)).toBeCloseTo(ringBounds.width * 0.0681, 1);
-        }
-      );
+        expect(valueBounds.left + valueBounds.width / 2).toBeCloseTo(ringBounds.left + ringBounds.width / 2, 1);
+        expect(valueBounds.bottom).toBeLessThanOrEqual(descriptionBounds.top);
+        expect((valueBounds.top + descriptionBounds.bottom) / 2).toBeCloseTo(ringBounds.top + ringBounds.height / 2, 0);
+        expect(Number.parseFloat(getComputedStyle(value).fontSize)).toBeCloseTo(ringBounds.width * 0.1573, 1);
+        expect(Number.parseFloat(getComputedStyle(description).fontSize)).toBeCloseTo(ringBounds.width * 0.0681, 1);
+      });
 
       it('honors explicit text sizing and emphasis in the center slots', async function overrides() {
         const { locator } = await renderDonutExample(<CenterOverrideExample size="xs" emphasis="critical" />);
@@ -98,6 +103,14 @@ describe('@godaddy/antares', function antares() {
         await changeDescription.click();
         await expect.element(slot).toHaveAttribute('id', 'sales-description');
         await expect.element(chart).toHaveAttribute('aria-describedby', describedBy);
+      });
+
+      it('applies the accessible name, description, and details to the chart graphic', async function graphicAria() {
+        const { locator } = await renderDonutExample(<AccessibleGraphicExample />);
+        const chart = locator.getByRole('img', { name: 'Sales by channel' });
+
+        await expect.element(chart).toHaveAccessibleDescription('Share of total sales.');
+        await expect.element(chart).toHaveAttribute('aria-details', 'chart-details');
       });
 
       it('renders basic chart with central label and category names', async function basicChart() {
@@ -231,13 +244,7 @@ describe('@godaddy/antares', function antares() {
           180,
           300
         );
-        const chart = locator.getByRole('img').element();
-        const slice = chart.querySelector('path')!;
-        const { width, height } = chart.getBoundingClientRect();
-
-        const bounds = slice.getBoundingClientRect();
-        expect(document.elementFromPoint(bounds.left + width - 5, bounds.top + height / 2)).toBe(slice);
-        await page.elementLocator(slice).hover({ position: { x: width - 5, y: height / 2 } });
+        await hoverRingEdge(locator.getByRole('img').element());
         await expect.element(page.getByRole('tooltip')).toHaveTextContent('Total100%100');
       });
 
@@ -305,10 +312,7 @@ describe('@godaddy/antares', function antares() {
             ?.querySelector<HTMLElement>('[style*="background-color"]')?.style.backgroundColor;
         }
 
-        const { width, height } = chart.element().getBoundingClientRect();
-        const bounds = slice.getBoundingClientRect();
-        expect(document.elementFromPoint(bounds.left + width - 5, bounds.top + height / 2)).toBe(slice);
-        await page.elementLocator(slice).hover({ position: { x: width - 5, y: height / 2 } });
+        await hoverRingEdge(chart.element());
         const tooltip = page.getByRole('tooltip');
         await expect.element(tooltip).toBeVisible();
         const originalFill = slice.getAttribute('fill');
@@ -346,11 +350,9 @@ describe('@godaddy/antares', function antares() {
         await waitForSelector(container, 'svg path');
         const chart = locator.getByRole('img', { name: 'Sales by channel' });
         const tooltip = page.getByRole('tooltip');
-        const { width, height } = chart.element().getBoundingClientRect();
-        const rightEdge = { x: width - 5, y: height / 2 };
 
         async function hoverOnline() {
-          await chart.hover({ position: rightEdge });
+          await hoverRingEdge(chart.element());
           await expect.element(tooltip).toBeVisible();
           expect(tooltip.element().textContent).toContain('Online');
         }
