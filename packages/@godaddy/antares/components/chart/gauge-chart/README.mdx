@@ -36,7 +36,7 @@ npm install @godaddy/antares
 
 Place `GaugeChartCenter` before `GaugeChartRange` when using both so keyboard focus follows the visual order. Use `Text` in the `value` and `description` slots. An explicit `Text size` overrides the responsive default. The chart links to the description using its existing ID or a generated one. Use `labelType="text"` for a smaller default and `valueLabel` for accessible value text.
 
-Unslotted elements sit inside the arc in `GaugeChartCenter`, above the value when present. In `GaugeChartRange`, they sit below the range labels. Wrap several controls in a `Flex` to arrange them together.
+Unslotted elements in `GaugeChartCenter` sit inside the arc by default. With a `value` slot, they sit in a row above the arc. In `GaugeChartRange`, they sit below the range labels. Wrap several controls in a `Flex` to arrange them together.
 
 Continuous values are clamped to 0–100. Segmented values are clamped to 0–`segments`.
 

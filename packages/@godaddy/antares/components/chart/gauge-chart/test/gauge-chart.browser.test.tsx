@@ -122,7 +122,7 @@ describe('@godaddy/antares', function antares() {
     });
 
     describe('#composition', function composition() {
-      it('keeps center controls clear of the value and aligns range labels', async function centerControls() {
+      it('keeps center controls clear of the arc and value and aligns range labels', async function centerControls() {
         const onPress = vi.fn();
         const { getByTestId } = await render(<CenterControlsExample onPress={onPress} />);
 
@@ -180,7 +180,8 @@ describe('@godaddy/antares', function antares() {
 
           for (const button of buttons) {
             const element = button.element();
-            const { width, height } = element.getBoundingClientRect();
+            const { bottom, width, height } = element.getBoundingClientRect();
+            expect(bottom, `${name}: arc overlaps ${element.textContent}`).toBeLessThanOrEqual(arc.top);
             await button.click({ position: { x: width / 2, y: height / 2 } });
             expect(onPress).toHaveBeenLastCalledWith(name, element.textContent);
           }

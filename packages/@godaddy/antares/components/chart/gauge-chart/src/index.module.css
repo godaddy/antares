@@ -155,7 +155,7 @@
 .gauge {
   position: relative;
   pointer-events: none;
-  grid-area: 1 / 1 / value-end / -1;
+  grid-area: value-start / 1 / value-end / -1;
   align-self: end;
   aspect-ratio: 2;
   width: calc(100% - var(--_gauge-range-column-width));
