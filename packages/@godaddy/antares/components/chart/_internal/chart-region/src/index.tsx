@@ -69,7 +69,7 @@ export type ChartRegionPlacements = Record<string, ChartRegionPlacement>;
 export const ChartRegionsContext: Context<ChartRegionPlacements | null> =
   /* @__PURE__ */ createContext<ChartRegionPlacements | null>(null);
 
-/** Describes one kind of region. Define it once at module scope. */
+/** Describes one kind of region. */
 export interface ChartRegionDefinition {
   /** Key the chart uses for this region in `ChartRegionsContext`. */
   name: string;
