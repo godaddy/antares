@@ -655,6 +655,26 @@ For better performance:
 
 <ArgTypes of={Stories.Props} />
 
+# ChartLegend
+
+<Component of={{}} name="Overview" />
+
+## Installation [#installation]
+
+```bash
+npm install @godaddy/antares
+```
+
+## Examples [#examples]
+
+<Examples of={Stories.Examples} />
+
+## Props [#props]
+
+Place it as a direct child of `DonutChart`. Elsewhere it renders nothing. `BarChart` and `LineChart` show their legend with `legendPosition`.
+
+<ArgTypes of={Stories.Props} />
+
 # DonutChart
 
 <Component of={{}} name="Overview" />
@@ -671,9 +691,29 @@ npm install @godaddy/antares
 
 ## Props [#props]
 
+```tsx
+<DonutChart data={[{ name: 'Online', value: 70 }, { name: 'In store', value: 30 }]} aria-label="Sales by channel">
+  <DonutChartCenter>
+    <Text slot="value" size="2xl">100%</Text>
+    <Text slot="description">Total sales</Text>
+  </DonutChartCenter>
+  <ChartLegend />
+</DonutChart>
+```
+
+Compose the optional center and legend in either order. Use `Text` in the `value` and `description` slots. An explicit `Text size` overrides the responsive default. The chart links to the mounted description using its `id`, or generates one when the slot has no `id`.
+
 ### DonutChart [#donutchart]
 
 <ArgTypes of={Stories.Props} />
+
+### DonutChartCenter [#donutchartcenter]
+
+<ArgTypes of={Stories.DonutChartCenterProps} />
+
+### ChartLegend [#chartlegend]
+
+<ArgTypes of={Stories.ChartLegendProps} />
 
 # GaugeChart
 

@@ -1,0 +1,12 @@
+:HL["/antares/_next/static/chunks/3ll11w-wm13c3.css","style"]
+:HL["/antares/_next/static/chunks/1bsy465cw5op3.css","style"]
+:HL["/antares/_next/static/chunks/2vwrlvo6a63bt.css","style"]
+:HL["/antares/_next/static/chunks/0e4k_lx0ltmxs.css","style"]
+:HL["/antares/_next/static/media/5f7025a340c0f0da-s.p.27fa3ydrbgk29.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["https://img6.wsimg.com/ux-assets/@ux/fonts/4.4.0/GDSherpa-regular.woff2","font",{"crossOrigin":"anonymous","type":"font/woff2"}]
+:HL["https://img6.wsimg.com/ux-assets/@ux/fonts/4.4.0/GDSherpa-bold.woff2","font",{"crossOrigin":"anonymous","type":"font/woff2"}]
+:HL["https://img6.wsimg.com/ux-assets/@ux/fonts/4.4.0/GDSherpa-vf.woff2","font",{"crossOrigin":"anonymous","type":"font/woff2"}]
+3:[["children",{"s":"__PAGE__","h":160}]]
+2:[["children",{"s":{"n":"slug","t":"oc","k":"components/chart/chart-legend","s":[]},"h":64,"c":"$Q3"}]]
+1:[["children",{"s":"docs","h":32,"c":"$Q2"}]]
+0:{"b":"1lrfYr0AVV0RsLpIfYBN5","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
