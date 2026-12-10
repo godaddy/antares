@@ -5,6 +5,9 @@ import assume from 'assume';
 import { preloadTestIcons } from '#test/utils/test-helpers.tsx';
 import { InteractiveExample } from '../examples/interactive.tsx';
 import { DisabledExample } from '../examples/disabled.tsx';
+import { OverflowExample } from '../examples/overflow.tsx';
+import { ContentBoxHostExample } from '../examples/content-box-host.tsx';
+import { VerticalExample } from '../examples/vertical.tsx';
 
 describe('@godaddy/antares', function antares() {
   beforeAll(preloadTestIcons);
@@ -71,15 +74,64 @@ describe('@godaddy/antares', function antares() {
 
       const cart = page.getByRole('button', { name: '1. Cart' });
       const shipping = page.getByRole('button', { name: '2. Shipping' });
-      const nav = page.getByRole('navigation');
+      const list = page.getByRole('list');
 
       await user.tab();
       await expect.element(cart).toHaveFocus();
       await user.tab();
       await expect.element(shipping).toHaveFocus();
-      // Tabbing past the last enabled step skips both disabled steps and exits the nav entirely.
+      // Tabbing past the last enabled step skips both disabled steps and exits the step list.
       await user.tab();
-      assume(nav.element().contains(document.activeElement)).equals(false);
+      assume(list.element().contains(document.activeElement)).equals(false);
+    });
+
+    it('keeps full titles and scrolls horizontal steps that overflow', async function overflow() {
+      const user = userEvent.setup();
+      await render(<OverflowExample />);
+      const list = page.getByRole('list').element();
+      const title = page.getByText(/Choose a domain/).element();
+      const previous = page.getByLabelText('Scroll previous');
+
+      assume(title.scrollWidth).is.most(title.clientWidth);
+      assume(list.parentElement?.hasAttribute('data-overflow-end')).equals(true);
+      await expect.element(previous).toHaveAttribute('disabled');
+
+      await user.click(page.getByLabelText('Scroll next'));
+      await expect.element(previous).not.toHaveAttribute('disabled');
+    });
+
+    it('has no scroll controls when horizontal steps fit', async function fits() {
+      const { innerWidth, innerHeight } = window;
+      await page.viewport(1280, 720);
+      await render(<OverflowExample maxWidth="1200px" />);
+
+      assume(page.getByLabelText('Scroll next').query()).equals(null);
+      await page.viewport(innerWidth, innerHeight);
+    });
+
+    it('fits steps without scroll controls in a content-box host', async function contentBoxHost() {
+      const { innerWidth, innerHeight } = window;
+      await page.viewport(1280, 720);
+      await render(<ContentBoxHostExample />);
+      const viewport = page.getByRole('list').element().parentElement;
+      if (!viewport) throw new Error('Scroll area viewport not found');
+
+      assume(viewport.scrollWidth).is.most(viewport.clientWidth);
+      await page.viewport(innerWidth, innerHeight);
+    });
+
+    it('names its scroll controls with overflowLabels', async function customOverflowLabels() {
+      await render(<OverflowExample overflowLabels={{ previous: 'Anterior', next: 'Siguiente' }} />);
+
+      await expect.element(page.getByLabelText('Siguiente')).toBeVisible();
+      await expect.element(page.getByLabelText('Anterior')).toBeVisible();
+    });
+
+    it('does not scroll vertical steps', async function vertical() {
+      await render(<VerticalExample />);
+
+      assume(page.getByLabelText('Scroll next').query()).equals(null);
+      assume(page.getByRole('list').element().parentElement?.tagName).equals('NAV');
     });
   });
 });

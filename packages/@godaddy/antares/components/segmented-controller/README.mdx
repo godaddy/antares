@@ -25,7 +25,11 @@ npm install --save @godaddy/antares
 
 Components automatically add data attributes for styling different states:
 
-**SegmentedController Container:** `data-disabled`
+**SegmentedController Container:** `data-size`
+
+**SegmentedController radiogroup:** `data-disabled`
+
+**SegmentedController scroll area:** `data-overflow-start` and `data-overflow-end` while more segments remain in that direction
 
 **SegmentedControllerItem:** `data-selected`, `data-hovered`, `data-pressed`, `data-focus-visible`, `data-disabled`
 
@@ -44,6 +48,7 @@ Components automatically add data attributes for styling different states:
 - `aria-checked` indicates selection state
 - `aria-disabled` for disabled segments
 - `aria-label` required on the container for screen readers
+- `overflowLabels` names the scroll controls and defaults to "Scroll previous" and "Scroll next". Provide localized labels that describe the logical direction rather than "left" or "right".
 
 ## Best Practices
 

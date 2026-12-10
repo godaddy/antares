@@ -1,4 +1,4 @@
-import { useCallback, type ReactNode } from 'react';
+import { useCallback, type CSSProperties, type ReactNode } from 'react';
 import {
   ToggleButtonGroup as RACToggleButtonGroup,
   ToggleButton as RACToggleButton,
@@ -9,17 +9,26 @@ import {
   useLocale
 } from 'react-aria-components';
 import { Flex, type FlexOwnProps } from '#components/layout/flex';
-import { Button } from '#components/button';
-import { Icon } from '#components/icon';
+import { ScrollArea } from '#components/_internal/scroll-area';
 import { composeClassName } from '#utils/render-props.ts';
-import { useHorizontalScroll } from './use-horizontal-scroll.ts';
 import styles from './index.module.css';
 
+const defaultOverflowLabels = { previous: 'Scroll previous', next: 'Scroll next' };
+
 export interface SegmentedControllerProps
-  extends Omit<RACToggleButtonGroupProps, 'onSelectionChange'>,
+  extends Omit<RACToggleButtonGroupProps, 'onSelectionChange' | 'className' | 'style'>,
     Omit<FlexOwnProps, 'as'> {
   /** The size of the segmented controller. */
   size?: 'sm' | 'md' | 'lg';
+
+  /** Accessible labels for the previous and next scroll controls. Defaults to English labels. */
+  overflowLabels?: { previous: string; next: string };
+
+  /** Class names applied to the outer container. */
+  className?: string;
+
+  /** Inline styles applied to the outer container. */
+  style?: CSSProperties;
 
   /** The initial selected value. (uncontrolled) */
   defaultValue?: string;
@@ -44,61 +53,54 @@ export interface SegmentedControllerProps
  * @param props - The properties {@link SegmentedControllerProps} passed to the component.
  */
 export function SegmentedController(props: SegmentedControllerProps) {
-  const { size = 'md', className, children, defaultValue, value, onSelectionChange, isDisabled, ...rest } = props;
+  const {
+    size = 'md',
+    overflowLabels = defaultOverflowLabels,
+    className,
+    style,
+    children,
+    defaultValue,
+    value,
+    onSelectionChange,
+    isDisabled,
+    ...rest
+  } = props;
   const { direction } = useLocale();
-  const { containerRef, scrollButtonsRef, hasOverflow, canScrollPrev, canScrollNext, scrollPrev, scrollNext } =
-    useHorizontalScroll({ isRTL: direction === 'rtl' });
 
   const handleSelectionChange = useCallback(
     function handleSelectionChange(values: Set<RACKey>) {
       const selected = String(Array.from(values).at(0));
       onSelectionChange?.(selected);
     },
-    [onSelectionChange, containerRef, hasOverflow]
+    [onSelectionChange]
   );
 
   return (
-    <Flex
-      {...rest}
+    <ScrollArea
       display="inline-flex"
-      as={RACToggleButtonGroup}
-      defaultSelectedKeys={defaultValue ? [defaultValue] : undefined}
-      onSelectionChange={handleSelectionChange}
-      disallowEmptySelection
-      selectionMode="single"
-      isDisabled={isDisabled}
-      selectedKeys={value ? [value] : undefined}
       data-size={size}
-      dir={direction}
       className={composeClassName(className, styles.container)}
+      style={style}
+      labels={overflowLabels}
+      buttonProps={{ className: styles.scrollBtn, size }}
     >
-      <Flex ref={containerRef} gap="xs" padding="xs" className={styles.content}>
+      <Flex
+        gap="xs"
+        padding="xs"
+        {...rest}
+        as={RACToggleButtonGroup}
+        defaultSelectedKeys={defaultValue ? [defaultValue] : undefined}
+        onSelectionChange={handleSelectionChange}
+        disallowEmptySelection
+        selectionMode="single"
+        isDisabled={isDisabled}
+        selectedKeys={value ? [value] : undefined}
+        dir={direction}
+        className={styles.content}
+      >
         {children}
       </Flex>
-
-      {hasOverflow ? (
-        <Flex className={styles.scrollButtons} ref={scrollButtonsRef}>
-          <Button
-            size="md"
-            aria-label="Scroll previous"
-            onPress={scrollPrev}
-            className={styles.scrollBtn}
-            isDisabled={!canScrollPrev}
-          >
-            <Icon icon="chevron-left" />
-          </Button>
-          <Button
-            size="md"
-            aria-label="Scroll next"
-            onPress={scrollNext}
-            className={styles.scrollBtn}
-            isDisabled={!canScrollNext}
-          >
-            <Icon icon="chevron-right" />
-          </Button>
-        </Flex>
-      ) : null}
-    </Flex>
+    </ScrollArea>
   );
 }
 
