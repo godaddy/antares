@@ -1,7 +1,7 @@
 {
   "outputBudget": 2749312,
   "consumerBudgets": {
-    "entry:@godaddy/antares": 285568,
+    "entry:@godaddy/antares": 320896,
     "export:@godaddy/antares#Accordion": 3200,
     "export:@godaddy/antares#AccordionContext": 3200,
     "export:@godaddy/antares#Alert": 28928,
@@ -384,6 +384,21 @@
     "export:@godaddy/antares/Virtualizer#GridLayout": 3712,
     "export:@godaddy/antares/Virtualizer#ListLayout": 4224,
     "export:@godaddy/antares/Virtualizer#Size": 384,
-    "export:@godaddy/antares/Virtualizer#Virtualizer": 9216
+    "export:@godaddy/antares/Virtualizer#Virtualizer": 9216,
+    "export:@godaddy/antares#Table": 73856,
+    "export:@godaddy/antares#TableBody": 7296,
+    "export:@godaddy/antares#TableCell": 73856,
+    "export:@godaddy/antares#TableColumn": 73856,
+    "export:@godaddy/antares#TableHeader": 15488,
+    "export:@godaddy/antares#TableLayout": 80256,
+    "export:@godaddy/antares#TableRow": 32384,
+    "entry:@godaddy/antares/Table": 83584,
+    "export:@godaddy/antares/Table#Table": 73856,
+    "export:@godaddy/antares/Table#TableBody": 7296,
+    "export:@godaddy/antares/Table#TableCell": 73856,
+    "export:@godaddy/antares/Table#TableColumn": 73856,
+    "export:@godaddy/antares/Table#TableHeader": 15488,
+    "export:@godaddy/antares/Table#TableLayout": 80256,
+    "export:@godaddy/antares/Table#TableRow": 32384
   }
 }

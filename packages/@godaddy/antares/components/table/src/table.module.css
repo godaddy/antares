@@ -1,0 +1,140 @@
+.table {
+  --_table-bg: var(--color-surface-background-base, var(--ux-cao06b, white));
+  --_table-line: var(--color-surface-border-base, var(--ux-97h3vl, aliceblue));
+  --_table-unit: var(--ux-1sbfig8, 0.25rem);
+  --_table-block: var(--size-space-030, calc(var(--_table-unit) * 1.5));
+  --_table-inline: var(--size-space-050, calc(var(--_table-unit) * 2));
+  --_table-gap: var(--size-space-020, var(--_table-unit));
+  --_table-font: var(--font-body-size-md, 1rem);
+  --_table-icon: 1.5rem;
+  border-spacing: 0;
+  inline-size: 100%;
+  border-block-end: 1px solid var(--_table-line);
+  font: var(--_table-font) / 1.5 var(--font-body-family, var(--ux-pze30t, sans-serif));
+  color: var(--color-surface-text-base, var(--ux-1leynsm, black));
+}
+.table:where([data-size="sm"]) {
+  --_table-block: var(--size-space-010, calc(var(--_table-unit) * 0.5));
+  --_table-inline: var(--size-space-020, var(--_table-unit));
+  --_table-gap: var(--size-space-010, calc(var(--_table-unit) * 0.5));
+  --_table-font: var(--font-body-size-sm, calc(1rem / 1.125));
+  --_table-icon: 1.25rem;
+}
+.table:where([data-size="lg"]) {
+  --_table-block: var(--size-space-060, calc(var(--_table-unit) * 2.5));
+  --_table-inline: var(--size-space-070, calc(var(--_table-unit) * 3));
+  --_table-gap: var(--size-space-030, calc(var(--_table-unit) * 1.5));
+  --_table-font: var(--font-body-size-lg, 1.125rem);
+  --_table-icon: 1.75rem;
+}
+.table > :where(thead, tbody, tfoot) > :where(tr) > :where(th, td) {
+  padding: var(--_table-block) var(--_table-inline);
+  background: var(--_table-cell-background, var(--_table-bg));
+  box-shadow: var(--_table-cell-focus, none);
+  text-align: start;
+  vertical-align: top;
+}
+.table > :where(tbody) > :where(tr) > :where(th, td) {
+  border-block-start: 1px solid var(--_table-line);
+  font-weight: inherit;
+}
+.table :where([data-align="center"]) {
+  text-align: center;
+}
+.table :where([data-align="end"]) {
+  text-align: end;
+}
+.table :where([data-focus-visible]) {
+  outline: 2px solid Highlight;
+  outline-offset: -2px;
+}
+.table :where([data-pin-start]) {
+  position: sticky;
+  inset-inline-start: var(--_table-pin-start);
+  z-index: 1;
+}
+.table :where([data-pin-top]) {
+  --_table-row-shift: max(0px, calc(var(--_table-scroll-top, 0px) + var(--_table-pin-adjustment, 0px)));
+  position: relative;
+  inset-block-start: var(--_table-row-shift);
+  z-index: 2;
+}
+.table :where([data-pin-top][data-pin-start]) {
+  position: sticky;
+  inset-block-start: auto;
+  translate: 0 var(--_table-row-shift);
+  z-index: 3;
+}
+.table:where([data-scrolled-inline]) :where([data-pin-edge]) {
+  --_table-edge: 2px 0 6px #00000012, 2px 0 12px #0000001a, 0 0 1px #0003;
+  box-shadow: var(--_table-edge), var(--_table-cell-focus, 0 0 transparent);
+}
+.table:where(:dir(rtl)[data-scrolled-inline]) :where([data-pin-edge]) {
+  --_table-edge: -2px 0 6px #00000012, -2px 0 12px #0000001a, 0 0 1px #0003;
+}
+.table:where([data-scrolled-down]) :where([data-pin-bottom]) {
+  box-shadow:
+    0 2px 6px #00000012,
+    0 2px 12px #0000001a,
+    0 0 1px #0003,
+    var(--_table-edge, 0 0 transparent),
+    var(--_table-cell-focus, 0 0 transparent);
+}
+.table :where([data-detail]) {
+  border-block-start: 0;
+  padding-block-start: 0;
+}
+
+.table:where([data-native-sticky]) :where([data-pin-top]) {
+  position: sticky;
+  inset-block-start: var(--_table-pin-top, 0px);
+  translate: none;
+}
+
+.table:where([data-virtualized]) {
+  position: relative;
+  min-inline-size: 0;
+  overflow: auto;
+}
+
+.table:where([data-virtualized]) :where(div[role="rowgroup"], div[role="row"]) {
+  block-size: 100%;
+}
+
+.table :where([data-table-virtual-pin]) {
+  /* LayoutInfo retains the column. The grid supplies the inline position consistently across engines. */
+  position: absolute !important;
+  inset-inline-start: calc(var(--_table-virtual-pin) + var(--_table-scroll-inline, 0px)) !important;
+  inset-block-start: 0 !important;
+}
+
+.table :where([data-table-virtual-row]) {
+  position: absolute !important;
+  inset-block-start: max(
+    var(--_table-virtual-row-top),
+    calc(var(--_table-virtual-row-pin-top) + var(--_table-scroll-top, 0px))
+  ) !important;
+}
+
+/* Table cells declare alignment. Nested grids can use the same ARIA roles. */
+.table:where([data-virtualized])
+  :where(div[data-align]:is([role="columnheader"], [role="gridcell"], [role="rowheader"])) {
+  box-sizing: border-box;
+  min-block-size: 100%;
+  padding: var(--_table-block) var(--_table-inline);
+  background: var(--_table-cell-background, var(--_table-bg));
+  box-shadow: var(--_table-cell-focus, none);
+}
+
+.table:where([data-virtualized]) :where(div[data-align]:is([role="gridcell"], [role="rowheader"])) {
+  border-block-start: 1px solid var(--_table-line);
+}
+
+.table:where([data-virtualized]) :where(div[data-align][role="columnheader"]) {
+  align-content: end;
+}
+
+.table:where([data-virtualized]) :where(div[data-align][data-detail]) {
+  border-block-start: 0;
+  padding-block-start: 0;
+}
