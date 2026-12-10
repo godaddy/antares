@@ -64,6 +64,8 @@ export const PopoverContext = createContext<ContextValue<PopoverProps, HTMLEleme
 export const Popover = forwardRef<HTMLElement, PopoverProps>(function Popover(props, ref) {
   const contextualContainer = useSlottedContext(PopoverContext, props.slot)?.containerProps;
   const localContainer = props.containerProps;
+  // Read before the context merge: `MenuTrigger` also supplies an offset.
+  const ownOffset = props.offset;
 
   [props, ref] = useContextProps(
     {
@@ -107,6 +109,7 @@ export const Popover = forwardRef<HTMLElement, PopoverProps>(function Popover(pr
     <Flex
       elevation="overlay"
       data-noarrow={hideArrow}
+      data-own-offset={ownOffset}
       rounding="md"
       {...containerProps}
       as={RACPopover}
