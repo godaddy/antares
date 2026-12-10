@@ -96,7 +96,7 @@ Budgets are reviewed limits, not measurements to overwrite after every build. Th
 
 ## CI
 
-The [CI workflow](../../../.github/workflows/ci.yaml) builds bundle reports after the regular tests, then checks their budgets in a separate step. The check publishes aggregate results in the GitHub Job Summary.
+The [CI workflow](../../../.github/workflows/ci.yaml) builds bundle reports in a dedicated `bundle` job that runs in parallel with the other checks, then checks their budgets in a separate step. The check publishes aggregate results in the GitHub Job Summary.
 
 If report generation or budget checking fails, CI uploads the available `.bundle-analysis/` output as a downloadable artifact retained for two days. Download and extract the artifact, then open `index.html` to inspect the reports and their linked visualizations. If generation stopped before creating the root index, open a completed package's index under `packages/` or its available visualization reports. No artifact is uploaded if no report files were produced.
 
