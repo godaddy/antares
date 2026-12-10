@@ -80,6 +80,9 @@ export function GaugeChart(props: GaugeChartProps) {
     'aria-describedby': externalDescription,
     'aria-description': ariaDescription,
     'aria-details': ariaDetails,
+    'aria-roledescription': ariaRoleDescription,
+    'aria-braillelabel': ariaBrailleLabel,
+    'aria-brailleroledescription': ariaBrailleRoleDescription,
     ...gridRest
   } = props;
 
@@ -158,6 +161,9 @@ export function GaugeChart(props: GaugeChartProps) {
         aria-describedby={describedBy}
         aria-description={ariaDescription}
         aria-details={ariaDetails}
+        aria-roledescription={ariaRoleDescription}
+        aria-braillelabel={ariaBrailleLabel}
+        aria-brailleroledescription={ariaBrailleRoleDescription}
         aria-valuenow={clampedValue}
         aria-valuemin={0}
         aria-valuemax={maxValue}

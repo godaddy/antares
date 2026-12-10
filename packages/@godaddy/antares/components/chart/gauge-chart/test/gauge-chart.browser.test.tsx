@@ -261,11 +261,14 @@ describe('@godaddy/antares', function antares() {
     });
 
     describe('#accessible-text', function accessibleText() {
-      it('keeps caller-supplied meter semantics off the layout wrapper', async function meterSemantics() {
+      it('applies caller-supplied descriptions to the meter and owns its role and values', async function meterSemantics() {
         const { getByRole } = await render(<ReservedPlacementExample />);
         const meter = getByRole('meter', { name: 'Reserved placement' });
 
         await expect.element(getByRole('img')).not.toBeInTheDocument();
+        await expect.element(meter).toHaveAttribute('aria-roledescription', 'gauge');
+        await expect.element(meter).toHaveAttribute('aria-braillelabel', '⠗⠑⠎⠑⠗⠧⠑⠙ ⠏⠇⠁⠉⠑⠍⠑⠝⠞');
+        await expect.element(meter).toHaveAttribute('aria-brailleroledescription', '⠛⠁⠥⠛⠑');
         await expect.element(meter).toHaveAttribute('aria-valuemin', '0');
         await expect.element(meter).toHaveAttribute('aria-valuemax', '100');
         await expect.element(meter).toHaveAttribute('aria-valuenow', '50');
