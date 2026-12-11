@@ -41,14 +41,18 @@ export interface DrawerProps extends Omit<RACDialogProps, 'children'>, Pick<RACS
   placement: DrawerPlacement;
 
   /**
-   * Max size along the constrained axis, bounded by the viewport. Supports CSS sizing keywords.
-   * @default 'min(80vw, 25rem)' for left/right, 'calc(100dvh - 5rem)' for top/bottom
+   * Max size along the constrained axis, bounded by the viewport less the safe area on the edge facing
+   * the page. Supports CSS sizing keywords.
+   * @default 'min(80vw, 25rem, calc(100dvw - env(safe-area-inset-right)))' for left,
+   * 'min(80vw, 25rem, calc(100dvw - env(safe-area-inset-left)))' for right,
+   * 'calc(100dvh - 5rem - env(safe-area-inset-bottom))' for top,
+   * 'calc(100dvh - 5rem - env(safe-area-inset-top))' for bottom
    */
   maxSize?: number | string;
 
   /**
-   * Min size along the constrained axis. Wins over `maxSize`, up to the viewport size.
-   * Supports CSS sizing keywords.
+   * Min size along the constrained axis, as a length or percentage. Wins over `maxSize`, up to the
+   * same viewport bound.
    */
   minSize?: number | string;
 
@@ -64,7 +68,8 @@ export interface DrawerProps extends Omit<RACDialogProps, 'children'>, Pick<RACS
 
 /**
  * An overlay panel that slides in from a screen edge, built on React Aria's `Sheet`. It can be
- * swiped closed, and a drawer opened from inside another one stacks on top of it.
+ * swiped closed, and a drawer opened from inside another one stacks on top of it. On touch (coarse
+ * pointer) devices, a bottom drawer shows a decorative handle unless `preventDismissal` is set.
  *
  * @param props - {@link DrawerProps}
  */
@@ -115,8 +120,8 @@ export const Drawer = forwardRef<HTMLElement, DrawerProps>(function Drawer(props
         style={composeRenderProps(containerProps?.style, function composeDrawerStyle(value) {
           return {
             ...value,
-            ...(maxSize !== undefined && { '--_max-size': toDrawerSize(maxSize, placement) }),
-            ...(minSize !== undefined && { '--_min-size': toDrawerSize(minSize, placement) })
+            ...(maxSize !== undefined && { '--_max-size': toCssSize(maxSize) }),
+            ...(minSize !== undefined && { '--_min-size': toCssSize(minSize) })
           } as CSSProperties;
         })}
       >
@@ -125,7 +130,11 @@ export const Drawer = forwardRef<HTMLElement, DrawerProps>(function Drawer(props
           {...dialogProps}
           as={RACSheetContent}
           ref={ref}
-          className={composeClassName(className, styles.dialog)}
+          className={composeClassName(
+            className,
+            styles.dialog,
+            placement === 'bottom' && !preventDismissal && styles.handle
+          )}
           style={style}
         >
           {children}
@@ -134,13 +143,6 @@ export const Drawer = forwardRef<HTMLElement, DrawerProps>(function Drawer(props
     </RACSheetOverlay>
   );
 });
-
-function toDrawerSize(value: number | string, placement: DrawerPlacement) {
-  const size = toCssSize(value);
-  const viewport = placement === 'left' || placement === 'right' ? '100dvw' : '100dvh';
-  const capped = `min(${size}, ${viewport})`;
-  return typeof CSS !== 'undefined' && CSS.supports('max-width', capped) ? capped : size;
-}
 
 function SheetRecovery({
   panelRef,

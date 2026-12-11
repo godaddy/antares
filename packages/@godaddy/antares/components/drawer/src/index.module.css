@@ -11,8 +11,26 @@
 }
 
 .drawer {
-  --_drawer-radius: var(--size-radius-md, 3px);
+  --_drawer-radius: var(--size-radius-2xl, 16px);
+  --_drawer-gap: 5rem;
+  --_drawer-side-size: min(80vw, 25rem);
+  /* The panel's 1px border on each side. */
+  --_drawer-borders: 2px;
+  /* A stacked drawer recedes about a point this far past its far edge, so that edge peeks out. */
+  --_drawer-stack-origin-offset: 150px;
+  --_drawer-handle-color: color-mix(in oklch, currentColor 30%, transparent);
+  --_drawer-handle-offset: 8px;
+  --_drawer-handle-inline-size: 40px;
+  --_drawer-handle-block-size: 4px;
+  --_drawer-inset-top: env(safe-area-inset-top, 0px);
+  --_drawer-inset-right: env(safe-area-inset-right, 0px);
+  --_drawer-inset-bottom: env(safe-area-inset-bottom, 0px);
+  --_drawer-inset-left: env(safe-area-inset-left, 0px);
+  --_drawer-page-inset-block: 0px;
+  --_drawer-page-inset-inline: 0px;
 
+  box-sizing: border-box;
+  padding: var(--_drawer-inset-top) var(--_drawer-inset-right) var(--_drawer-inset-bottom) var(--_drawer-inset-left);
   outline: none;
   overflow: clip;
   transform: perspective(1000px);
@@ -20,42 +38,98 @@
 }
 
 .drawer:where([data-position="left"], [data-position="right"]) {
+  --_drawer-size-limit: calc(100dvw - var(--_drawer-page-inset-inline));
+
   block-size: 100dvh;
-  max-inline-size: var(--_max-size, min(80vw, 25rem, 100dvw));
-  min-inline-size: var(--_min-size, 0px);
+  max-inline-size: var(--_max-size, min(var(--_drawer-side-size), var(--_drawer-size-limit)));
+  min-inline-size: min(var(--_min-size, 0px), var(--_drawer-size-limit));
 }
 
 .drawer:where([data-position="top"], [data-position="bottom"]) {
+  --_drawer-size-limit: calc(100dvh - var(--_drawer-page-inset-block));
+
   inline-size: 100%;
-  max-block-size: var(--_max-size, calc(100dvh - 5rem));
-  min-block-size: var(--_min-size, 0px);
+  max-block-size: var(--_max-size, calc(var(--_drawer-size-limit) - var(--_drawer-gap)));
+  min-block-size: min(var(--_min-size, 0px), var(--_drawer-size-limit));
 }
 
 .drawer:where([data-position="bottom"]) {
+  --_drawer-page-inset-block: env(safe-area-inset-top, 0px);
+  --_drawer-inset-top: 0px;
+
   border-radius: var(--_drawer-radius) var(--_drawer-radius) 0 0;
-  transform-origin: center -150px;
+  transform-origin: center calc(-1 * var(--_drawer-stack-origin-offset));
 }
 
 .drawer:where([data-position="top"]) {
+  --_drawer-page-inset-block: env(safe-area-inset-bottom, 0px);
+  --_drawer-inset-bottom: 0px;
+
   border-radius: 0 0 var(--_drawer-radius) var(--_drawer-radius);
-  transform-origin: center calc(100% + 150px);
+  transform-origin: center calc(100% + var(--_drawer-stack-origin-offset));
 }
 
 .drawer:where([data-position="left"]) {
-  transform-origin: calc(100% + 150px) center;
+  --_drawer-page-inset-inline: env(safe-area-inset-right, 0px);
+  --_drawer-inset-right: 0px;
+
+  transform-origin: calc(100% + var(--_drawer-stack-origin-offset)) center;
 }
 
 .drawer:where([data-position="right"]) {
-  transform-origin: -150px center;
+  --_drawer-page-inset-inline: env(safe-area-inset-left, 0px);
+  --_drawer-inset-left: 0px;
+
+  transform-origin: calc(-1 * var(--_drawer-stack-origin-offset)) center;
 }
 
 .dialog {
+  box-sizing: border-box;
   flex: 1 1 auto;
   min-block-size: 0;
-  max-inline-size: calc(100dvw - 2px);
-  max-block-size: calc(100dvh - 2px);
+  max-inline-size: calc(
+    100dvw -
+    var(--_drawer-borders) -
+    var(--_drawer-inset-left) -
+    var(--_drawer-inset-right) -
+    var(--_drawer-page-inset-inline)
+  );
+  max-block-size: calc(
+    100dvh -
+    var(--_drawer-borders) -
+    var(--_drawer-inset-top) -
+    var(--_drawer-inset-bottom) -
+    var(--_drawer-page-inset-block)
+  );
   outline: none;
   overflow: hidden;
+}
+
+/* The sheet closes by native scrolling, which a mouse can't drag, so only touch devices get the handle. */
+@media (pointer: coarse) {
+  .handle {
+    position: relative;
+    padding-block-start: calc(var(--_drawer-handle-offset) + var(--_drawer-handle-block-size));
+  }
+
+  .handle::before {
+    content: "";
+    position: absolute;
+    inset-block-start: var(--_drawer-handle-offset);
+    inset-inline: 0;
+    inline-size: var(--_drawer-handle-inline-size);
+    block-size: var(--_drawer-handle-block-size);
+    margin-inline: auto;
+    border-radius: 9999px;
+    background: var(--_drawer-handle-color);
+  }
+}
+
+@media (pointer: coarse) and (forced-colors: active) {
+  .handle::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }
 
 @keyframes drawer-backdrop {

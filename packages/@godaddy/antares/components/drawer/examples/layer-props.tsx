@@ -1,11 +1,15 @@
-import { useState } from 'react';
+import { useState, type CSSProperties, type Ref } from 'react';
 import { Button, Content, Drawer, Heading } from '@godaddy/antares';
+
+interface LayerPropsExampleProps {
+  dialogRef?: Ref<HTMLElement>;
+}
 
 /**
  * Reaches the backdrop and the sliding panel, the two layers `className` does not target.
  * @ignore
  */
-export function LayerPropsExample() {
+export function LayerPropsExample({ dialogRef }: LayerPropsExampleProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -14,12 +18,18 @@ export function LayerPropsExample() {
         Open drawer
       </Button>
       <Drawer
+        ref={dialogRef}
         placement="right"
         isOpen={open}
         onOpenChange={setOpen}
         className="custom-dialog"
-        overlayProps={{ className: 'custom-overlay' }}
-        containerProps={{ className: 'custom-container' }}
+        style={{ outlineOffset: '5px' }}
+        overlayProps={{
+          className: 'custom-overlay',
+          style: { '--drawer-overlay-bg': 'rgb(1, 2, 3)' } as CSSProperties
+        }}
+        containerProps={{ className: 'custom-container', lang: 'fr', style: { outlineOffset: '7px' } }}
+        maxSize={300}
       >
         <Heading slot="title">Layer props</Heading>
         <Content>Each layer carries its own class.</Content>

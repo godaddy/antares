@@ -6,12 +6,7 @@ import { Button, Content, Drawer, DrawerTrigger, Text } from '@godaddy/antares';
 import { NestedExample } from '../examples/nested.tsx';
 import { PreventDismissalExample } from '../examples/prevent-dismissal.tsx';
 import { RejectedDismissalExample } from '../examples/rejected-dismissal.tsx';
-
-async function waitForEntered(name: string) {
-  await vi.waitFor(function entered() {
-    assume(page.getByRole('dialog', { name }).query()?.contains(document.activeElement)).is.true();
-  });
-}
+import { waitForEntered } from '#test/utils/test-helpers.tsx';
 
 /** The swipe gesture is a native scroll of the sheet's scroll container. */
 function getScroller(name: string): HTMLElement {
@@ -27,6 +22,13 @@ function swipeAway(name: string) {
 function wait(ms: number) {
   return new Promise(function settle(r) {
     setTimeout(r, ms);
+  });
+}
+
+/** Resolves once the browser has rendered at least one frame, which applies scroll-driven animations. */
+function nextFrames() {
+  return new Promise(function render(r) {
+    requestAnimationFrame(() => requestAnimationFrame(r));
   });
 }
 
@@ -60,7 +62,7 @@ describe('@godaddy/antares', function antares() {
         const scroller = getScroller('Account');
         scroller.style.scrollSnapType = 'none';
         scroller.scrollTop -= getByRole('dialog', { name: 'Account' }).element().getBoundingClientRect().height / 2;
-        await wait(100);
+        await nextFrames();
         expect(getComputedStyle(parent).transform).toBe(transform);
 
         swipeAway('Account');
@@ -140,6 +142,22 @@ describe('@godaddy/antares', function antares() {
       await vi.waitFor(function closed() {
         assume(page.getByRole('dialog', { name: 'Guarded' }).query()).equals(null);
       });
+    });
+
+    it('slides a bottom drawer back up when its swipe dismissal is rejected', async function swipeRejectedBottom() {
+      await render(<RejectedDismissalExample placement="bottom" />);
+
+      await page.getByRole('button', { name: 'Open' }).click();
+      await waitForEntered('Guarded');
+
+      swipeAway('Guarded');
+      await vi.waitFor(
+        function restored() {
+          const box = page.getByRole('dialog', { name: 'Guarded' }).element().getBoundingClientRect();
+          assume(box.bottom <= window.innerHeight + 1 && box.bottom > window.innerHeight - 50).is.true();
+        },
+        { timeout: 2000 }
+      );
     });
 
     it('restores a rejected swipe instantly under reduced motion', async function swipeRejectedReduced() {

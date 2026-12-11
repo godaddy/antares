@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Button, Content, Drawer } from '@godaddy/antares';
+import { Button, Content, Drawer, type DrawerPlacement } from '@godaddy/antares';
 
 /** @ignore */
-export function RejectedDismissalExample() {
+export function RejectedDismissalExample({ placement = 'right' }: { placement?: DrawerPlacement }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -11,7 +11,7 @@ export function RejectedDismissalExample() {
         Open
       </Button>
       <Drawer
-        placement="right"
+        placement={placement}
         isOpen={open}
         onOpenChange={function keepOpen(next) {
           if (next) setOpen(true);
