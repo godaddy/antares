@@ -51,8 +51,8 @@ export interface DrawerProps extends Omit<RACDialogProps, 'children'>, Pick<RACS
   maxSize?: number | string;
 
   /**
-   * Min size along the constrained axis. Wins over `maxSize`, up to the same viewport bound.
-   * Supports CSS sizing keywords.
+   * Min size along the constrained axis, as a length or percentage. Wins over `maxSize`, up to the
+   * same viewport bound.
    */
   minSize?: number | string;
 
@@ -121,7 +121,7 @@ export const Drawer = forwardRef<HTMLElement, DrawerProps>(function Drawer(props
           return {
             ...value,
             ...(maxSize !== undefined && { '--_max-size': toCssSize(maxSize) }),
-            ...(minSize !== undefined && { '--_min-size': toMinSize(minSize) })
+            ...(minSize !== undefined && { '--_min-size': toCssSize(minSize) })
           } as CSSProperties;
         })}
       >
@@ -143,19 +143,6 @@ export const Drawer = forwardRef<HTMLElement, DrawerProps>(function Drawer(props
     </RACSheetOverlay>
   );
 });
-
-const CONTENT_KEYWORD = /^(auto|min-content|max-content|fit-content(\(.+\))?)$/;
-
-/**
- * A minimum wins over every maximum, so lengths are capped with `min()`, which rejects keywords.
- * Content keywords follow the content, which the dialog limits, and `stretch` fills up to the limit.
- */
-function toMinSize(value: number | string) {
-  const size = toCssSize(value);
-  if (CONTENT_KEYWORD.test(size)) return size;
-  if (size === 'stretch') return 'var(--_drawer-size-limit)';
-  return `min(${size}, var(--_drawer-size-limit))`;
-}
 
 function SheetRecovery({
   panelRef,

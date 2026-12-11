@@ -32,7 +32,10 @@ async function openAtRest(placement: Placement, minSize?: string) {
 describe('@godaddy/antares', function antares() {
   describe('#Drawer', function drawerTests() {
     describe.each(['left', 'right', 'top', 'bottom'] as const)('%s sizing', function oversizedTests(placement) {
-      describe.each([1000, 'min-content', 'max-content', 'fit-content'])('%s minimum', function minimumTests(minSize) {
+      describe.each([
+        ['no', undefined],
+        ['1000px', 1000]
+      ] as const)('%s minimum', function minimumTests(_, minSize) {
         it.each(['Escape', 'close button', 'swipe'])(
           'closes an oversized drawer with %s and restores focus',
           async function oversizedClose(method) {
@@ -70,29 +73,23 @@ describe('@godaddy/antares', function antares() {
         );
       });
 
-      it.each(['max-content', 'fit-content'])(
-        'preserves %s minimum sizing below the viewport',
-        async function intrinsicMinimum(minSize) {
-          const { getByRole } = await render(
-            <IntrinsicSizingExample placement={placement} minSize={minSize} maxSize={40} contentSize={200} />
-          );
-          await getByRole('button', { name: 'Open drawer' }).click();
-          await waitForEntered();
+      it('preserves a minimum below the viewport over a smaller maximum', async function belowViewportMinimum() {
+        const { getByRole } = await render(
+          <IntrinsicSizingExample placement={placement} minSize={200} maxSize={40} contentSize={200} />
+        );
+        await getByRole('button', { name: 'Open drawer' }).click();
+        await waitForEntered();
 
-          const dialog = getByRole('dialog');
-          const panel = dialog.element().parentElement!;
-          const horizontal = placement === 'left' || placement === 'right';
-          const size = horizontal ? panel.offsetWidth : panel.offsetHeight;
-          expect(size).toBeGreaterThanOrEqual(200);
-          expect(size).toBeLessThan(400);
-          expect(horizontal ? getComputedStyle(panel).minInlineSize : getComputedStyle(panel).minBlockSize).toBe(
-            minSize
-          );
+        const dialog = getByRole('dialog');
+        const panel = dialog.element().parentElement!;
+        const horizontal = placement === 'left' || placement === 'right';
+        const size = horizontal ? panel.offsetWidth : panel.offsetHeight;
+        expect(size).toBeGreaterThanOrEqual(200);
+        expect(size).toBeLessThan(400);
 
-          await userEvent.keyboard('{Escape}');
-          await expect.element(dialog).not.toBeInTheDocument();
-        }
-      );
+        await userEvent.keyboard('{Escape}');
+        await expect.element(dialog).not.toBeInTheDocument();
+      });
     });
 
     it('opens DefaultExample and renders drawer content', async function openDefault() {
@@ -151,39 +148,31 @@ describe('@godaddy/antares', function antares() {
     });
 
     it.each([
-      ['right', undefined, undefined],
-      ['right', 'min-content', 'min-content'],
-      ['bottom', 'min-content', 'min-content'],
-      ['right', 'max-content', 'max-content'],
-      ['bottom', 'max-content', 'max-content'],
-      ['right', 'fit-content', 'fit-content'],
-      ['bottom', 'fit-content', 'fit-content'],
-      ['right', 'max-content', 40]
-    ] as const)(
-      'opens PlaygroundExample with %s sizing (%s, %s)',
-      async function playground(placement, minSize, maxSize) {
-        const { getByRole } = await render(
-          <PlaygroundExample placement={placement} minSize={minSize} maxSize={maxSize} />
-        );
+      ['right', undefined],
+      ['right', 'min-content'],
+      ['bottom', 'min-content'],
+      ['right', 'max-content'],
+      ['bottom', 'max-content'],
+      ['right', 'fit-content'],
+      ['bottom', 'fit-content']
+    ] as const)('opens PlaygroundExample with %s sizing (max %s)', async function playground(placement, maxSize) {
+      const { getByRole } = await render(<PlaygroundExample placement={placement} maxSize={maxSize} />);
 
-        await getByRole('button', { name: 'Open drawer' }).click();
-        await waitForEntered();
+      await getByRole('button', { name: 'Open drawer' }).click();
+      await waitForEntered();
 
-        const dialog = getByRole('dialog');
-        await expect.element(dialog).toHaveTextContent('Drawer content!');
-        const panel = dialog.element().parentElement!;
-        const style = getComputedStyle(panel);
-        const horizontal = placement === 'right';
-        if (minSize) expect(horizontal ? style.minInlineSize : style.minBlockSize).toBe(minSize);
-        if (typeof maxSize === 'string') expect(horizontal ? style.maxInlineSize : style.maxBlockSize).toBe(maxSize);
-        if (maxSize === 40) expect(panel.offsetWidth).toBeGreaterThan(40);
-        if (maxSize === 'min-content' && horizontal) {
-          const range = document.createRange();
-          range.selectNodeContents(dialog.getByText('Drawer content!').element());
-          expect(range.getClientRects().length).toBeGreaterThan(1);
-        }
+      const dialog = getByRole('dialog');
+      await expect.element(dialog).toHaveTextContent('Drawer content!');
+      const panel = dialog.element().parentElement!;
+      const style = getComputedStyle(panel);
+      const horizontal = placement === 'right';
+      if (maxSize) expect(horizontal ? style.maxInlineSize : style.maxBlockSize).toBe(maxSize);
+      if (maxSize === 'min-content' && horizontal) {
+        const range = document.createRange();
+        range.selectNodeContents(dialog.getByText('Drawer content!').element());
+        expect(range.getClientRects().length).toBeGreaterThan(1);
       }
-    );
+    });
 
     it('closes DefaultExample when the backdrop is pressed', async function backdropClose() {
       const { getByRole } = await render(<DefaultExample />);
@@ -460,23 +449,21 @@ describe('@godaddy/antares', function antares() {
         }
       );
 
-      describe.each(['100vmax', 'stretch'])('%s minimum', function fullSizeTests(minSize) {
-        it.each(['top', 'bottom', 'left', 'right'] as const)(
-          'stops a full-size %s drawer at the safe area on the edge facing the page',
-          async function fullSize(placement) {
-            await withSafeAreaInsets(insets, async function run() {
-              const box = (await openClearOfInsets(placement, minSize)).getBoundingClientRect();
-              const gap = {
-                top: innerHeight - box.bottom,
-                bottom: box.top,
-                left: innerWidth - box.right,
-                right: box.left
-              };
-              expect(Math.round(gap[placement])).toBe(insets[facing[placement]]);
-            });
-          }
-        );
-      });
+      it.each(['top', 'bottom', 'left', 'right'] as const)(
+        'stops a full-size %s drawer at the safe area on the edge facing the page',
+        async function fullSize(placement) {
+          await withSafeAreaInsets(insets, async function run() {
+            const box = (await openClearOfInsets(placement, '100vmax')).getBoundingClientRect();
+            const gap = {
+              top: innerHeight - box.bottom,
+              bottom: box.top,
+              left: innerWidth - box.right,
+              right: box.left
+            };
+            expect(Math.round(gap[placement])).toBe(insets[facing[placement]]);
+          });
+        }
+      );
     });
   });
 });

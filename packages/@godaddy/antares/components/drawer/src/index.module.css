@@ -42,7 +42,7 @@
 
   block-size: 100dvh;
   max-inline-size: var(--_max-size, min(var(--_drawer-side-size), var(--_drawer-size-limit)));
-  min-inline-size: var(--_min-size, 0px);
+  min-inline-size: min(var(--_min-size, 0px), var(--_drawer-size-limit));
 }
 
 .drawer:where([data-position="top"], [data-position="bottom"]) {
@@ -50,7 +50,7 @@
 
   inline-size: 100%;
   max-block-size: var(--_max-size, calc(var(--_drawer-size-limit) - var(--_drawer-gap)));
-  min-block-size: var(--_min-size, 0px);
+  min-block-size: min(var(--_min-size, 0px), var(--_drawer-size-limit));
 }
 
 .drawer:where([data-position="bottom"]) {

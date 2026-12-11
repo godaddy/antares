@@ -205,13 +205,13 @@ describe('@godaddy/antares', function antares() {
       });
     });
 
-    it('fits an intrinsic minimum within the viewport alongside the handle and safe areas without a box-sizing reset', async function intrinsic() {
+    it('fits a full-size minimum within the viewport alongside the handle and safe areas without a box-sizing reset', async function fullSizeMinimum() {
       await withSafeAreaInsets({ top: 44, bottom: 34 }, async function insets() {
         const restore = removeBoxSizingReset();
         try {
           await withTouchEmulation(async function coarse() {
             await withViewport(375, 667, async function run() {
-              const { getByRole } = await render(<IntrinsicSizingExample placement="bottom" minSize="max-content" />);
+              const { getByRole } = await render(<IntrinsicSizingExample placement="bottom" minSize="100vmax" />);
               await getByRole('button', { name: 'Open drawer' }).click();
               await waitForEntered();
               await waitForRest();
