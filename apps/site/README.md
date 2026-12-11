@@ -16,6 +16,7 @@ Content is pulled from two places, merged into a single Fumadocs source:
 
 - `content/docs/` — hand-authored documentation pages
 - `packages/@godaddy/antares/components/**/README.mdx` — per-component docs, served at `/docs/components/*`
+- `packages/@godaddy/antares/components/{structure,responsive}/README.mdx` — concept docs, served at `/docs/guidance/*`. Add a folder to `GUIDANCE_FOLDERS` in `lib/source.ts` and use a `Guidance/<Name>` story title to publish another one
 
 See `source.config.ts` for the full MDX pipeline configuration.
 

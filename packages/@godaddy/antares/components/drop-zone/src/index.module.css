@@ -18,7 +18,7 @@
   &:where([data-focus-visible]) {
     border-color: var(--drop-zone-border-color-active);
     background: var(--drop-zone-bg-active);
-    outline: 2px solid Highlight;
+    outline: 2px solid var(--color-canvas-focus, Highlight);
   }
 
   &:where([data-drop-target]) {

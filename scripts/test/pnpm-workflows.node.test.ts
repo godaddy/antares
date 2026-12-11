@@ -6,7 +6,10 @@ import { describe, expect, it } from 'vitest';
 
 type WorkflowStep = {
   name?: string;
+  id?: string;
+  if?: string;
   uses?: string;
+  env?: Record<string, string>;
   with?: Record<string, unknown>;
   run?: string;
 };
@@ -14,18 +17,25 @@ type WorkflowStep = {
 type WorkflowJob = {
   steps?: WorkflowStep[];
   permissions?: Record<string, string>;
+  needs?: string | string[];
+  if?: string;
 };
 
 type Workflow = {
   jobs: Record<string, WorkflowJob>;
   on?: Record<string, { paths?: string[] }>;
   permissions?: Record<string, string>;
+  concurrency?: { group?: string; 'cancel-in-progress'?: boolean | string };
 };
 
 const workflowsDir = fileURLToPath(new URL('../../.github/workflows/', import.meta.url));
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const installJobs = [
-  ['ci.yaml', 'ci'],
+  ['ci.yaml', 'quality'],
+  ['ci.yaml', 'test'],
+  ['ci.yaml', 'visual'],
+  ['ci.yaml', 'bundle'],
+  ['ci.yaml', 'site-build'],
   ['release.yaml', 'release'],
   ['docs-site-main.yaml', 'deploy'],
   ['docs-site-preview.yaml', 'build-preview'],
@@ -38,8 +48,16 @@ function readWorkflow(file: string): Workflow {
   return parse(readFileSync(join(workflowsDir, file), 'utf8')) as Workflow;
 }
 
+function localActionSteps(path: string): WorkflowStep[] {
+  const action = parse(readFileSync(join(root, path, 'action.yml'), 'utf8')) as { runs: { steps?: WorkflowStep[] } };
+  return action.runs.steps ?? [];
+}
+
+/** Workflow job steps with local composite actions expanded in place. */
 function stepsFor(file: string, job: string): WorkflowStep[] {
-  return readWorkflow(file).jobs[job].steps ?? [];
+  return (readWorkflow(file).jobs[job].steps ?? []).flatMap((step) =>
+    step.uses?.startsWith('./') ? localActionSteps(step.uses) : [step]
+  );
 }
 
 function findStep(steps: WorkflowStep[], predicate: (step: WorkflowStep) => boolean): WorkflowStep {
@@ -78,25 +96,25 @@ describe('pnpm GitHub workflows', function pnpmWorkflowsSuite() {
 
   it('installs Chromium before each CI browser test job', function installsBrowserDependencies() {
     for (const [file, job, testCommand] of [
-      ['ci.yaml', 'ci', 'pnpm run test:visual'],
+      ['ci.yaml', 'visual', 'pnpm run test:visual'],
       ['update-screenshots.yaml', 'render', 'pnpm run test:visual:update']
     ]) {
       const steps = stepsFor(file, job);
       const browserIndex = steps.findIndex(
         (step) => step.run?.trim() === 'pnpm exec playwright install --with-deps chromium'
       );
-      const testIndex = steps.findIndex((step) => step.run?.trim() === testCommand);
+      const testIndex = steps.findIndex((step) => step.run?.includes(testCommand));
       expect(browserIndex, `${file}:${job} browser install`).toBeGreaterThan(-1);
       expect(testIndex, `${file}:${job} test`).toBeGreaterThan(browserIndex);
     }
   });
 
   it('installs Chromium before the full CI test command', function installsChromiumBeforeCiTest() {
-    const steps = stepsFor('ci.yaml', 'ci');
+    const steps = stepsFor('ci.yaml', 'test');
     const browserIndex = steps.findIndex(
       (step) => step.run?.trim() === 'pnpm exec playwright install --with-deps chromium'
     );
-    const testIndex = steps.findIndex((step) => step.run?.trim() === 'pnpm run test');
+    const testIndex = steps.findIndex((step) => step.run?.includes('pnpm run test'));
 
     expect(browserIndex).toBeGreaterThan(-1);
     expect(testIndex).toBeGreaterThan(browserIndex);
@@ -147,12 +165,54 @@ describe('pnpm GitHub workflows', function pnpmWorkflowsSuite() {
   });
 
   it('builds generated docs dependencies before dependency checks', function buildsGeneratedDocsDependenciesBeforeKnip() {
-    const steps = stepsFor('ci.yaml', 'ci');
+    const steps = stepsFor('ci.yaml', 'quality');
     const generatedBuildIndex = steps.findIndex((step) => step.run === 'pnpm nx run @godaddy/generate-cdn-url:build');
     const dependencyCheckIndex = steps.findIndex((step) => step.run === 'pnpm run deps:check');
 
     expect(generatedBuildIndex).toBeGreaterThan(-1);
     expect(dependencyCheckIndex).toBeGreaterThan(generatedBuildIndex);
+  });
+
+  it('preserves a required aggregate check for all independent CI jobs', function requiresAllCiJobs() {
+    const workflow = readWorkflow('ci.yaml');
+    expect(workflow.jobs.ci.needs).toEqual(['quality', 'test', 'visual', 'bundle', 'site-build']);
+    expect(workflow.jobs.ci.if).toBe('always()');
+    expect(workflow.jobs.ci.steps?.[0].run).toContain('job.result !== "success"');
+    expect(workflow.on?.push).toBeDefined();
+    expect(workflow.on?.pull_request).toBeDefined();
+    expect(workflow.concurrency?.['cancel-in-progress']).toBe("${{ github.ref != 'refs/heads/main' }}");
+  });
+
+  it('uses the unified CI scope script for lint, test, and visual jobs', function usesUnifiedScope() {
+    const workflow = readWorkflow('ci.yaml');
+    const lint = findStep(stepsFor('ci.yaml', 'quality'), (step) => step.name === 'Lint');
+    const tests = findStep(stepsFor('ci.yaml', 'test'), (step) => step.name === 'Test');
+    const selectVisual = findStep(stepsFor('ci.yaml', 'visual'), (step) => step.name === 'Select visual tests');
+    const visuals = findStep(stepsFor('ci.yaml', 'visual'), (step) => step.name === 'Run Visual Tests');
+    expect(workflow.jobs.test.needs).toBeUndefined();
+    expect(workflow.jobs.visual.needs).toBeUndefined();
+    for (const job of ['quality', 'test', 'visual']) {
+      const checkout = findStep(stepsFor('ci.yaml', job), (step) => step.name === 'Checkout Repo');
+      expect(checkout.with?.['fetch-depth']).toBe(0);
+    }
+    expect(lint.run).toContain('node scripts/ci-scope.mjs lint');
+    expect(lint.env?.PR_HEAD_REF).toBe('${{ github.head_ref }}');
+    expect(tests.run).toContain('node scripts/ci-scope.mjs test');
+    expect(tests.env?.PR_HEAD_REF).toBe('${{ github.head_ref }}');
+    expect(tests.run).toContain('NX_LEGACY_AFFECTED=true NX_BASE="$base" NX_HEAD="$head" pnpm nx affected -t test ');
+    expect(tests.run).toContain('pnpm run test');
+    expect(selectVisual.run).toContain('node scripts/ci-scope.mjs test');
+    expect(selectVisual.env?.PR_HEAD_REF).toBe('${{ github.head_ref }}');
+    expect(visuals.run).toContain('NX_LEGACY_AFFECTED=true pnpm nx affected -t test:visual ');
+    expect(visuals.run).toContain('pnpm run test:visual');
+  });
+
+  it('uploads only artifacts belonging to the failed check', function uploadsRelevantArtifacts() {
+    const visual = findStep(stepsFor('ci.yaml', 'visual'), (step) => step.name === 'Upload Visual Test Artifacts');
+    const bundle = findStep(stepsFor('ci.yaml', 'bundle'), (step) => step.name === 'Upload Bundle Reports');
+    expect(visual.if).toContain("steps.visual.outcome == 'failure'");
+    expect(bundle.if).toContain("steps.build.outcome == 'failure'");
+    expect(bundle.if).toContain("steps.budgets.outcome == 'failure'");
   });
 
   it('runs docs and Storybook deployments when workspace metadata changes', function watchesWorkspaceMetadata() {

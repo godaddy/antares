@@ -1,24 +1,27 @@
-import { useEffect, useState } from 'react';
-import { Button, DropZone, FileTrigger, Flex, Icon, isFileDropItem, Text } from '@godaddy/antares';
+import { useEffect, useRef, useState } from 'react';
+import { Button, CloseButton, DropZone, FileTrigger, Flex, Icon, isFileDropItem, Text } from '@godaddy/antares';
 
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'application/pdf'];
 
-type Preview = { name: string; url?: string };
+type FileEntry = { id: number; file: File };
+type Preview = { id: number; name: string; url?: string };
 
 /**
- * A reference composition combining `DropZone` with `FileTrigger` to support both click-to-browse and drag-and-drop. Use this as a starting point and adapt the accepted formats, size limit, and handlers to your product's requirements.
+ * A reference composition combining `DropZone` with `FileTrigger` to support both click-to-browse and drag-and-drop. Selections append to a horizontal thumbnail list with remove buttons. Use this as a starting point and adapt the accepted formats, size limit, and handlers to your product's requirements.
  * @order 3
  */
 export function FileUploadExample() {
-  const [files, setFiles] = useState<File[]>([]);
+  const nextId = useRef(0);
+  const [entries, setEntries] = useState<FileEntry[]>([]);
   const [previews, setPreviews] = useState<Preview[]>([]);
 
   useEffect(
     function buildPreviews() {
-      const next: Preview[] = files.map(function toPreview(file) {
+      const next: Preview[] = entries.map(function toPreview(entry) {
         return {
-          name: file.name,
-          url: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined
+          id: entry.id,
+          name: entry.file.name,
+          url: entry.file.type.startsWith('image/') ? URL.createObjectURL(entry.file) : undefined
         };
       });
       setPreviews(next);
@@ -29,12 +32,25 @@ export function FileUploadExample() {
         }
       };
     },
-    [files]
+    [entries]
   );
 
   function handleFiles(list: FileList | File[] | null) {
     if (!list) return;
-    setFiles(Array.from(list));
+    const added: FileEntry[] = Array.from(list).map(function toEntry(file) {
+      return { id: nextId.current++, file };
+    });
+    setEntries(function append(prev) {
+      return [...prev, ...added];
+    });
+  }
+
+  function removeEntry(id: number) {
+    setEntries(function filter(prev) {
+      return prev.filter(function keep(entry) {
+        return entry.id !== id;
+      });
+    });
   }
 
   return (
@@ -75,10 +91,18 @@ export function FileUploadExample() {
       </Flex>
 
       {previews.length > 0 ? (
-        <Flex gap="sm" wrap="wrap" aria-label="Selected files">
+        <Flex as="ul" gap="sm" wrap="wrap" role="list" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
           {previews.map(function renderPreview(preview) {
             return (
-              <Flex key={preview.name} direction="column" alignItems="center" gap="xs">
+              <Flex
+                as="li"
+                key={preview.id}
+                direction="column"
+                alignItems="center"
+                gap="xs"
+                role="listitem"
+                style={{ position: 'relative' }}
+              >
                 {preview.url ? (
                   <img
                     src={preview.url}
@@ -97,6 +121,14 @@ export function FileUploadExample() {
                 <Text maxLines={1} style={{ maxWidth: 64 }}>
                   {preview.name}
                 </Text>
+                <CloseButton
+                  size="sm"
+                  aria-label={'Remove ' + preview.name}
+                  onPress={function remove() {
+                    removeEntry(preview.id);
+                  }}
+                  style={{ position: 'absolute', insetBlockStart: -4, insetInlineEnd: -4 }}
+                />
               </Flex>
             );
           })}

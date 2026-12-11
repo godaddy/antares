@@ -18,7 +18,6 @@ describe('@godaddy/antares', function packageTests() {
       vi.stubGlobal('process', { env: { VIRT_ON: '1' } });
     });
     afterEach(async function restoreGlobals() {
-      // React Aria's virtualizer reads `process.env` while rendering, so unmount before unstubbing.
       await cleanup();
       vi.unstubAllGlobals();
     });
