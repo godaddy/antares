@@ -655,6 +655,26 @@ For better performance:
 
 <ArgTypes of={Stories.Props} />
 
+# ChartLegend
+
+<Component of={{}} name="Overview" />
+
+## Installation [#installation]
+
+```bash
+npm install @godaddy/antares
+```
+
+## Examples [#examples]
+
+<Examples of={Stories.Examples} />
+
+## Props [#props]
+
+Place it as a direct child of `DonutChart`. Elsewhere it renders nothing. `BarChart` and `LineChart` show their legend with `legendPosition`.
+
+<ArgTypes of={Stories.Props} />
+
 # DonutChart
 
 <Component of={{}} name="Overview" />
@@ -671,18 +691,38 @@ npm install @godaddy/antares
 
 ## Props [#props]
 
+```tsx
+<DonutChart data={[{ name: 'Online', value: 70 }, { name: 'In store', value: 30 }]} aria-label="Sales by channel">
+  <DonutChartCenter>
+    <Text slot="value" size="2xl">100%</Text>
+    <Text slot="description">Total sales</Text>
+  </DonutChartCenter>
+  <ChartLegend />
+</DonutChart>
+```
+
+Compose the optional center and legend in either order. Use `Text` in the `value` and `description` slots. An explicit `Text size` overrides the responsive default. The chart links to the mounted description using its `id`, or generates one when the slot has no `id`.
+
 ### DonutChart [#donutchart]
 
 <ArgTypes of={Stories.Props} />
 
-# Gauge Chart
+### DonutChartCenter [#donutchartcenter]
+
+<ArgTypes of={Stories.DonutChartCenterProps} />
+
+### ChartLegend [#chartlegend]
+
+<ArgTypes of={Stories.ChartLegendProps} />
+
+# GaugeChart
 
 <Component of={{}} name="Overview" />
 
 ## Installation [#installation]
 
 ```bash
-npm install --save @godaddy/antares
+npm install @godaddy/antares
 ```
 
 ## Examples [#examples]
@@ -691,40 +731,42 @@ npm install --save @godaddy/antares
 
 ## Troubleshooting [#troubleshooting]
 
-### Gauge Not Sizing Correctly [#gauge-not-sizing-correctly]
-
-The component uses `container-type: inline-size` and fills its parent width. Ensure the parent has a defined width:
-
-```tsx
-// ❌ No width constraint — gauge may stretch to full viewport
-<GaugeChart label="50%" value={50} aria-label="Progress" />
-
-// ✅ Parent provides width context
-<div style={{ width: 200 }}>
-  <GaugeChart label="50%" value={50} aria-label="Progress" />
-</div>
-
-// ✅ Or use className for max-width
-<GaugeChart className="my-gauge" label="50%" value={50} aria-label="Progress" />
-```
-
-### Value Out of Range [#value-out-of-range]
-
-Values outside the valid range are clamped silently at runtime. For continuous mode the range is 0–100; for segmented mode the range is 0 to the segment count.
-
-```tsx
-// ✅ Continuous: 0–100
-<GaugeChart label="75%" value={75} aria-label="Score" />
-
-// ✅ Segmented: 0 to segments
-<GaugeChart label="3/5" value={3} segments={5} aria-label="Risk level" />
-```
+If the gauge collapses or stretches too far, give its parent a usable width. The gauge sizes itself to its container.
 
 ## Props [#props]
+
+```tsx
+<GaugeChart>
+  <GaugeChartCenter>
+    <Text slot="value" />
+    <Text slot="description" />
+    {/* ... */}
+  </GaugeChartCenter>
+  <GaugeChartRange>
+    <Text slot="min" />
+    <Text slot="max" />
+    {/* ... */}
+  </GaugeChartRange>
+</GaugeChart>
+```
+
+Place `GaugeChartCenter` before `GaugeChartRange` when using both so keyboard focus follows the visual order. Use `Text` in the `value` and `description` slots. An explicit `Text size` overrides the responsive default. The chart links to the description using its existing ID or a generated one. Use `labelType="text"` for a smaller default and `valueLabel` for accessible value text.
+
+Unslotted elements in `GaugeChartCenter` sit inside the arc by default. With a `value` slot, they sit in a row above the arc. In `GaugeChartRange`, they sit below the range labels. Wrap several controls in a `Flex` to arrange them together.
+
+Continuous values are clamped to 0–100. Segmented values are clamped to 0–`segments`.
 
 ### GaugeChart [#gaugechart]
 
 <ArgTypes of={Stories.Props} />
+
+### GaugeChartCenter [#gaugechartcenter]
+
+<ArgTypes of={Stories.GaugeChartCenterProps} />
+
+### GaugeChartRange [#gaugechartrange]
+
+<ArgTypes of={Stories.GaugeChartRangeProps} />
 
 # LineChart
 
@@ -1230,19 +1272,44 @@ npm install --save @godaddy/antares
 
 <Examples of={Stories.Examples} />
 
+## Customization [#customization]
+
+Compose `Box slot="track"` for the circular indicator and `Box slot="value"` or `Text slot="value"`
+for formatted or custom content. The root's children render function provides progress state,
+including `percentage`, `valueText`, and `isIndeterminate`. Custom ranges and `formatOptions` apply
+consistently to the indicator and formatted value. Use `valueLabel` to customize the accessible
+value text and the default visible value together.
+
+Use `status="default"`, `"success"`, `"warning"`, or `"critical"` to choose the fill color,
+matching ProgressBar. The default is `"default"`.
+
+The track and value share a grid area so the value is centered over the circle. Customize the
+layout with Grid props, `className`, and `style`. Omit any optional part without changing the
+progress semantics.
+
 ## Accessibility [#accessibility]
 
-### ARIA Support [#aria-support]
-
-- `role="progressbar"` on the container
-- `aria-valuenow` is omitted while indeterminate; otherwise it reflects the current value (clamped to 0–100)
-- `aria-valuemin` and `aria-valuemax` define the range (default `0`–`100`)
-- `aria-valuetext` and visible value text are omitted while indeterminate; otherwise `aria-valuetext` provides a formatted string (e.g. `"60%"`) via `Intl.NumberFormat`; the same string is rendered inside the circle. Override the text with the `aria-valuetext` prop, or control formatting with `formatOptions`
-- `aria-labelledby` associates the visible label when the `label` prop is provided
-- `aria-describedby` wires the `helperText` to the progressbar for screen readers
-- The decorative SVG and output text are hidden via `aria-hidden="true"`
+- Provide `Label`, `aria-label`, or `aria-labelledby` for the accessible name.
+- The root retains `role="progressbar"`, including when no visible value is composed.
+- `Text slot="description"` is associated automatically after hydration, preserving external `aria-describedby` references.
+  For an association in server-rendered HTML, explicitly set the description's `id` and the root's `aria-describedby`.
+- Indeterminate progress hides the value slot and omits `aria-valuenow` and `aria-valuetext`.
+  Known limitation: custom `Text slot="value"` content with `maxLines` can remain visible.
+  Omit `maxLines` or use the children render function to omit the value slot while `isIndeterminate` is true.
+- The circular track and repeated visible value are decorative and hidden from assistive technology.
+- Reduced motion stops the activity animation while keeping the indicator visible.
 
 ## Props [#props]
+
+```tsx
+<CircularProgress>
+  <Box slot="track" />
+  <Box slot="value" />
+  <Label />
+  <Text slot="description" />
+  {/* ... */}
+</CircularProgress>
+```
 
 ### CircularProgress [#circularprogress]
 
@@ -2949,7 +3016,8 @@ Grid props, `className`, and `style`.
 - Timeline (past / current / future) derived from a single `currentStep` prop
 - Auto-generated step numbers (opt out with `hideStepNumbers`)
 - Interactive (navigable) and inert (display-only) steps
-- Title truncation and RTL support
+- Horizontal steps keep full titles and scroll when they overflow, fading each edge with more steps to reveal
+- RTL support
 - Rendered as a `<nav>` landmark with an ordered list for assistive technology
 
 ## Installation [#installation]
@@ -2966,6 +3034,7 @@ npm install --save @godaddy/antares
 
 - Step numbers (`"N. "`) are prepended automatically — keep them where possible, as user testing shows people recognize the component better with them. Set `hideStepNumbers` to omit them.
 - `orientation` switches between `horizontal` (accent bar on top) and `vertical` (accent bar on the leading edge).
+- Horizontal steps share the width equally while they fit. Past that, each step keeps its full title and the list scrolls, with `data-overflow-start` and `data-overflow-end` on the scroll area while more steps remain in that direction.
 - `currentStep` is the single source of truth for the timeline. Omit it for a not-yet-started flow where every step is `future`; pass the step count for a fully completed flow where every step is `past`.
 - `status` is independent of timeline and only controls the status icon and (for `error`) the accent bar color.
 - Pass `className` to the container or an individual step to extend the styles.
@@ -2973,6 +3042,7 @@ npm install --save @godaddy/antares
 ## Accessibility [#accessibility]
 
 - The container renders a `<nav>` landmark; set `aria-label` to name it (defaults to `"Progress"`).
+- `overflowLabels` names the scroll controls and defaults to "Scroll previous" and "Scroll next". Provide localized labels that describe the logical direction rather than "left" or "right".
 - Steps are an ordered list (`<ol>`/`<li>`) so assistive technology conveys position and count.
 - The current step is marked with `aria-current="step"`.
 - Interactive steps are real buttons: focusable in the natural **Tab** order and activated with **Enter** or **Space**. Status icons are decorative (`aria-hidden`).
@@ -2982,14 +3052,14 @@ npm install --save @godaddy/antares
 
 - Drive the timeline from `currentStep` rather than styling individual steps.
 - Provide `onPress` only for steps a user can actually navigate to; leave it off for display-only steps.
-- Keep titles short — they truncate with an ellipsis when space is tight.
+- Keep titles short so horizontal steps fit without scrolling.
 - Always give the container an `aria-label` that describes the flow (e.g. `"Checkout progress"`).
 
 ## Troubleshooting [#troubleshooting]
 
 - **No step is highlighted:** `currentStep` is omitted, negative, or out of range. Set it to the active step's 0-based index.
 - **A step isn't clickable:** it has no `onPress`, so it's inert by design. Add `onPress` to make it interactive.
-- **Titles overflow:** that's expected — titles truncate. Shorten the title.
+- **Horizontal steps scroll:** the titles don't fit side by side. Shorten the titles, give the container more room, or use `orientation="vertical"`.
 
 ## Props [#props]
 
@@ -3394,7 +3464,11 @@ npm install --save @godaddy/antares
 
 Components automatically add data attributes for styling different states:
 
-**SegmentedController Container:** `data-disabled`
+**SegmentedController Container:** `data-size`
+
+**SegmentedController radiogroup:** `data-disabled`
+
+**SegmentedController scroll area:** `data-overflow-start` and `data-overflow-end` while more segments remain in that direction
 
 **SegmentedControllerItem:** `data-selected`, `data-hovered`, `data-pressed`, `data-focus-visible`, `data-disabled`
 
@@ -3413,6 +3487,7 @@ Components automatically add data attributes for styling different states:
 - `aria-checked` indicates selection state
 - `aria-disabled` for disabled segments
 - `aria-label` required on the container for screen readers
+- `overflowLabels` names the scroll controls and defaults to "Scroll previous" and "Scroll next". Provide localized labels that describe the logical direction rather than "left" or "right".
 
 ## Best Practices [#best-practices]
 
@@ -3756,7 +3831,7 @@ Use the interactive root data attributes for state-based customization. The trac
 - Accessible Tabs semantics powered by React Aria Components.
 - Underline and Manilla visual treatments.
 - Controlled and uncontrolled selection.
-- Automatic horizontal overflow controls that move one tab at a time.
+- Automatic horizontal overflow controls that move one tab at a time, with a fade on each edge that has more tabs to reveal.
 - Localized labels for the automatic overflow controls.
 
 ## Installation [#installation]
@@ -3782,6 +3857,7 @@ Tabs require an accessible label on `TabList`. Use the keyboard to move between 
 The component exposes state through data attributes:
 
 - `Tabs`: `data-design="underline"` or `data-design="manilla"`.
+- `TabList` scroll area: `data-overflow-start` and `data-overflow-end` while more tabs remain in that direction.
 - `Tab`: `data-selected`, `data-hovered`, `data-pressed`, `data-focus-visible`, and `data-disabled`.
 - `TabPanel`: `data-inert` when a force-mounted inactive panel is not interactive.
 
@@ -4226,6 +4302,8 @@ Components automatically add data attributes for styling different states:
 
 **ToggleButtonGroup Container:** `data-size`
 
+**ToggleButtonGroup scroll area:** `data-overflow-start` and `data-overflow-end` while more buttons remain in that direction
+
 **ToggleButton Item:** `data-selected`, `data-hovered`, `data-pressed`, `data-focus-visible`, `data-disabled`
 
 ```css
@@ -4274,6 +4352,7 @@ Individual components can be styled by passing `className` props:
 - `selectionMode="multiple"` → `role="toolbar"` on container, `role="button"` + `aria-pressed` per item
 - `aria-label` (or `aria-labelledby`) is required on the group container
 - Icon-only items require `aria-label` on each `ToggleButton`
+- `overflowLabels` names the scroll controls and defaults to "Scroll previous" and "Scroll next". Provide localized labels that describe the logical direction rather than "left" or "right".
 
 ## Troubleshooting [#troubleshooting]
 

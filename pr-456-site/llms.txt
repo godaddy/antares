@@ -9,12 +9,13 @@
 - [Card](/docs/components/card): A surface that groups related content and actions.
 - [Carousel](/docs/components/carousel): The Carousel component allows users to cycle through a series of content panels (typically images, cards, or text) in a horizontal or vertical layout. It is commonly used for featured content, product showcases, or testimonials.
 - [Bar Chart](/docs/components/chart/bar-chart): A flexible, accessible, and design-aligned data visualization solution for displaying single or multi-series bar charts.
-- [DonutChart](/docs/components/chart/donut-chart): Donut charts are for parts-to-whole comparison—how partial elements add up to a total—shown as a ring so a few categories are easy to compare at a glance.
-- [Gauge Chart](/docs/components/chart/gauge-chart): A visual indicator for representing a single quantitative value within a known range, rendered as a semicircle arc in continuous or segmented mode.
+- [ChartLegend](/docs/components/chart/chart-legend): ChartLegend lists a chart's series names and colors, read from the chart it is placed in.
+- [DonutChart](/docs/components/chart/donut-chart): DonutChart shows parts of a whole as slices of a ring.
+- [GaugeChart](/docs/components/chart/gauge-chart): GaugeChart shows one value on a known scale as a semicircle arc, in continuous or segmented mode.
 - [LineChart](/docs/components/chart/line-chart): Line Chart shows how something changes over time or along a continuous scale. It connects data points with lines so people can quickly spot trends, peaks, dips, and patterns.
 - [Checkbox](/docs/components/checkbox): Accessible checkbox component for multi-select options with support for indeterminate states, validation, keyboard navigation, and flexible group layouts.
 - [Chip](/docs/components/chip): Grouped pill-shaped items for selecting values and removing user-added filters or tokens.
-- [CircularProgress](/docs/components/circular-progress): A circular progress indicator shows determinate or indeterminate progress of an operation over time
+- [CircularProgress](/docs/components/circular-progress): Composable circular progress with optional value, label, and description
 - [Collapsible](/docs/components/collapsible): Collapsible reveals or hides a section of content beneath a heading.
 - [DatePicker](/docs/components/date-picker): Date fields that display the selected value as a label and open a responsive calendar to pick a single date (DatePicker) or a range (DateRangePicker).
 - [Drawer](/docs/components/drawer): An overlay panel that slides in from a screen edge, supporting sidebar navigation and bottom sheets.
@@ -42,12 +43,12 @@
 - [ProgressSteps](/docs/components/progress-steps): A multi-step progress indicator for wizard and onboarding flows.
 - [Radio](/docs/components/radio): Accessible radio button component for mutually exclusive selections with keyboard navigation, validation states, and flexible layouts.
 - [RangeField](/docs/components/range-field): RangeField lets users select one numeric value or a related set of values on a bounded scale.
-- [Responsive](/docs/components/responsive): How Antares components adapt, and how to build responsive layouts around them with native CSS.
+- [Responsive](/docs/guidance/responsive): How Antares components adapt, and how to build responsive layouts around them with native CSS.
 - [SegmentedController](/docs/components/segmented-controller): A segmented controller is a linear set of two or more segments, each of which functions as a button. A segmented controller allows users to select options, switch views, or sort elements.
 - [Select](/docs/components/select): Select is a dropdown for picking one or more values from a list of options. It renders a labeled trigger and a popover listbox, supports single and multiple selection, and submits naturally inside a form.
 - [SizeProvider](/docs/components/size-provider): Sizes a section, so the text, controls, and default spacing inside it follow one size.
 - [Skeleton](/docs/components/skeleton): A placeholder that previews the layout of content while it loads.
-- [Structure primitives](/docs/components/structure): Generic structural containers for composing a component's interior.
+- [Structure primitives](/docs/guidance/structure): Generic structural containers for composing a component's interior.
 - [Switch](/docs/components/switch): A binary toggle control that switches a setting between on and off states, communicated via the WAI-ARIA switch role.
 - [Tabs](/docs/components/tabs): Tabs organize peer sections of content and let users switch between them without leaving the page.
 - [Tag](/docs/components/tag): Non-interactive labels that highlight statuses and categories.
