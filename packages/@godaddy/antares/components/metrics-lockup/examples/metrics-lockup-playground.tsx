@@ -1,30 +1,53 @@
-import { MetricsLockup, type MetricsLockupProps } from '@godaddy/antares';
+import {
+  Flex,
+  Group,
+  Header,
+  MetricsLockup,
+  MetricsLockupInfo,
+  MetricsLockupTrend,
+  Text,
+  type MetricsLockupProps,
+  type MetricsLockupTrendProps
+} from '@godaddy/antares';
 
 export interface PlaygroundExampleProps {
-  title?: MetricsLockupProps['title'];
+  title?: string;
   titleInfo?: string;
-  data?: MetricsLockupProps['data'];
-  description?: MetricsLockupProps['description'];
+  value?: string | number;
+  description?: string;
   compact?: MetricsLockupProps['compact'];
-  trend?: MetricsLockupProps['trend'];
+  trend?: MetricsLockupTrendProps['direction'];
 }
 
 export function PlaygroundExample({
   title = 'Total Revenue',
   titleInfo = 'Additional information about this metric.',
-  data = '$1,234.56',
+  value = '$1,234.56',
   description = 'vs. last month',
   compact = false,
   trend
 }: PlaygroundExampleProps) {
+  const metric = (
+    <>
+      {value !== '' && <Text slot="value">{value}</Text>}
+      {description && (
+        <Flex alignItems="center" gap="sm">
+          {trend && <MetricsLockupTrend direction={trend} />}
+          <Text slot="description">{description}</Text>
+        </Flex>
+      )}
+    </>
+  );
+
   return (
-    <MetricsLockup
-      title={title}
-      titleInfo={titleInfo}
-      data={data}
-      description={description}
-      compact={compact}
-      trend={trend}
-    />
+    <MetricsLockup compact={compact}>
+      {title && (
+        <Header>
+          <Text slot="title">{title}</Text>
+          {titleInfo && <MetricsLockupInfo>{titleInfo}</MetricsLockupInfo>}
+        </Header>
+      )}
+      {compact && (value !== '' || description) ? <Group>{metric}</Group> : metric}
+    </MetricsLockup>
   );
 }

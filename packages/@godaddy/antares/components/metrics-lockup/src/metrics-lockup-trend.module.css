@@ -1,0 +1,21 @@
+.icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+
+.icon :where(*) {
+  fill: currentColor;
+}
+
+.icon:where([data-trend="positive"]) {
+  color: green;
+}
+
+.icon:where([data-trend="neutral"]) {
+  color: var(--color-feedback-passive-text, color-mix(in oklch, transparent, currentColor 60%));
+}
+
+.icon:where([data-trend="negative"]) {
+  color: var(--color-feedback-critical-text, var(--ux-1fhc073, #db1802));
+}

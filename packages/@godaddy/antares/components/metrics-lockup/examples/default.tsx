@@ -1,17 +1,18 @@
-import { MetricsLockup, type MetricsLockupProps } from '@godaddy/antares';
+import { Header, MetricsLockup, MetricsLockupInfo, Text } from '@godaddy/antares';
 
 /**
- * A metric with a title, info tooltip, value, and description.
+ * Compose the metric using the title, value, and description slots. Use a header to place an info button beside the title.
  * @order 1
  */
-export function DefaultExample(props: Partial<MetricsLockupProps> = {}) {
+export function DefaultExample() {
   return (
-    <MetricsLockup
-      title="Total Revenue"
-      titleInfo="The total revenue across all products for the selected period."
-      data="$1,234.56"
-      description="vs. last month"
-      {...props}
-    />
+    <MetricsLockup>
+      <Header>
+        <Text slot="title">Total Revenue</Text>
+        <MetricsLockupInfo>The total revenue across all products for the selected period.</MetricsLockupInfo>
+      </Header>
+      <Text slot="value">$1,234.56</Text>
+      <Text slot="description">vs. last month</Text>
+    </MetricsLockup>
   );
 }

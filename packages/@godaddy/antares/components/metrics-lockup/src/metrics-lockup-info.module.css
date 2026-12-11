@@ -1,0 +1,17 @@
+.trigger {
+  position: relative;
+  line-height: 0;
+}
+
+/* Extends the hit area to 44px without affecting layout or fighting Button's padding/margin styles. */
+.trigger::before {
+  content: "";
+  position: absolute;
+  inset: -0.75rem;
+}
+
+.trigger :where(svg) {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}

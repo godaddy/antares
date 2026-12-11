@@ -1,55 +1,11 @@
-.title {
-  font-size: var(--font-detail-size-lg, 0.875rem);
-  color: var(--color-feedback-passive-text, color-mix(in oklch, transparent, currentColor 60%));
+.supportingText {
+  --_type-slot-size: var(--font-detail-size-lg, 0.875rem);
+  --_type-slot-color: var(--color-feedback-passive-text, color-mix(in oklch, transparent, currentColor 60%));
 }
 
-.infoTrigger {
-  position: relative;
-  line-height: 0;
-}
+.value {
+  --_type-slot-size: var(--font-heading-size-lg, 1.5rem);
 
-/* Extends the hit area to 44px without affecting layout or fighting Button's padding/margin styles. */
-.infoTrigger::before {
-  content: "";
-  position: absolute;
-  inset: -0.75rem;
-}
-
-.infoTrigger svg {
-  width: 1.25rem;
-  height: 1.25rem;
-  flex-shrink: 0;
-}
-
-.data {
-  font-size: var(--font-heading-size-lg, 1.5rem);
   font-weight: bolder;
   line-height: var(--font-heading-line-height, var(--ux-p25s1t, 1.25));
-}
-
-.description {
-  font-size: var(--font-detail-size-lg, 0.875rem);
-  color: var(--color-feedback-passive-text, color-mix(in oklch, transparent, currentColor 60%));
-}
-
-.trendIcon {
-  width: 1.25rem;
-  height: 1.25rem;
-  flex-shrink: 0;
-}
-
-.trendIcon * {
-  fill: currentColor;
-}
-
-.trendIcon[data-trend="positive"] {
-  color: green;
-}
-
-.trendIcon[data-trend="neutral"] {
-  color: var(--color-feedback-passive-text, color-mix(in oklch, transparent, currentColor 60%));
-}
-
-.trendIcon[data-trend="negative"] {
-  color: var(--color-feedback-critical-text, var(--ux-1fhc073, #db1802));
 }

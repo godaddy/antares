@@ -6,11 +6,12 @@ import { resetPointer } from '#test/utils/test-helpers.tsx';
 import { DefaultExample } from '../examples/default.tsx';
 import { WithTrendExample } from '../examples/with-trend.tsx';
 import { CompactExample } from '../examples/compact.tsx';
+import { PlaygroundExample } from '../examples/metrics-lockup-playground.tsx';
 
 describe('@godaddy/antares', function antares() {
   beforeEach(resetPointer);
   describe('#MetricsLockup', function metricsLockupTests() {
-    it('renders title, data, and description', async function rendersBasic() {
+    it('renders title, value, and description', async function rendersBasic() {
       const { getByText } = await render(<DefaultExample />);
 
       await expect.element(getByText('Total Revenue')).toBeVisible();
@@ -82,64 +83,43 @@ describe('@godaddy/antares', function antares() {
     });
 
     it('renders trend icon for positive trend', async function rendersTrendPositive() {
-      const { container, getByText } = await render(<WithTrendExample />);
+      const { container, getByRole, getByText } = await render(<WithTrendExample />);
 
+      await expect.element(getByRole('heading', { level: 3, name: 'Conversion Rate' })).toBeVisible();
       await expect.element(getByText('+3.2% vs. last month')).toBeVisible();
       expect(container.innerHTML).toContain('data-trend="positive"');
     });
 
     it('renders trend icon for negative trend', async function rendersTrendNegative() {
-      const { container } = await render(<DefaultExample trend="negative" />);
+      const { container } = await render(<CompactExample />);
 
       expect(container.innerHTML).toContain('data-trend="negative"');
     });
 
     it('renders trend icon for neutral trend', async function rendersTrendNeutral() {
-      const { container } = await render(<DefaultExample trend="neutral" />);
+      const { container } = await render(<PlaygroundExample trend="neutral" />);
 
       expect(container.innerHTML).toContain('data-trend="neutral"');
     });
 
-    it('renders compact layout with data and description inline', async function rendersCompactInline() {
+    it('renders the compact value and description side by side below the title', async function rendersCompactInline() {
       const { getByText } = await render(<CompactExample />);
+      const title = getByText('Sessions').element().getBoundingClientRect();
+      const value = getByText('8,021').element().getBoundingClientRect();
+      const description = getByText('-12% vs. last week').element().getBoundingClientRect();
 
-      const [dataEl] = getByText('8,021').elements();
-      if (!dataEl?.parentElement) throw new Error('Data element not found');
-
-      expect(getComputedStyle(dataEl.parentElement).flexDirection).toEqual('row');
+      expect(value.top).toBeGreaterThanOrEqual(title.bottom);
+      expect(description.left).toBeGreaterThan(value.right);
+      expect(description.top).toBeLessThan(value.bottom);
+      expect(description.bottom).toBeGreaterThan(value.top);
     });
 
-    it('renders info trigger when title and titleInfo are both provided', async function rendersInfoTrigger() {
-      const { getByRole } = await render(<DefaultExample />);
+    it('renders a numeric zero on its own', async function rendersZeroValue() {
+      const { container, getByText, getByRole } = await render(<PlaygroundExample title="" value={0} description="" />);
 
-      await expect.element(getByRole('button', { name: 'More information' })).toBeVisible();
-    });
-
-    it('does not render info trigger when titleInfo is provided without title', async function noInfoTriggerWithoutTitle() {
-      const { getByRole } = await render(<DefaultExample title={undefined} />);
-
-      expect(getByRole('button', { name: 'More information' }).query()).toEqual(null);
-    });
-
-    it('does not render trend icon when trend is provided without description', async function noTrendIconWithoutDescription() {
-      const { container } = await render(<DefaultExample trend="positive" description={undefined} />);
-
-      expect(container.innerHTML).not.toContain('data-trend=');
-    });
-
-    it('renders numeric 0 as data value', async function rendersZeroData() {
-      const { getByText } = await render(<DefaultExample data={0} />);
-
-      await expect.element(getByText('0')).toBeVisible();
-    });
-
-    it('renders without error when all optional props are omitted', async function emptyRender() {
-      const { getByRole, container } = await render(
-        <DefaultExample title={undefined} titleInfo={undefined} data={undefined} description={undefined} />
-      );
-
-      expect(getByRole('button').query()).toEqual(null);
-      expect(container.textContent?.trim()).toEqual('');
+      await expect.element(getByText('0', { exact: true })).toBeVisible();
+      await expect.element(getByRole('button')).not.toBeInTheDocument();
+      expect(container.textContent).toBe('0');
     });
   });
 });

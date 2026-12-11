@@ -1,6 +1,6 @@
 ---
 title: MetricsLockup
-description: The MetricsLockup component displays a single metric with an optional title, info tooltip, trend indicator, and description.
+description: MetricsLockup displays a metric value with an optional title, info tooltip, trend indicator, and description.
 ---
 
 import { Meta, ArgTypes } from '@storybook/addon-docs/blocks';
@@ -9,42 +9,54 @@ import * as Stories from './metrics-lockup.stories.tsx';
 
 <Meta of={Stories} name="Overview" />
 
-MetricsLockup displays a metric value prominently, with an optional title and tooltip for context, an optional trend icon to show direction of change, and a description label below the value.
-
 ## Installation
 
 ```bash
-npm install --save @godaddy/antares
+npm install @godaddy/antares
 ```
 
 ## Examples
 
 <Examples of={Stories.Examples} />
 
+## Customization
+
+Use `Text` with the `title`, `value`, and `description` slots. Each part accepts text or rich content. Format currencies and percentages before rendering the value.
+
+Wrap the title and `MetricsLockupInfo` in a `Header` to place them side by side. Place `MetricsLockupTrend` next to the description in a `Flex` row.
+
+To display the value and description side by side, wrap them in a `Group` and set `compact` on the lockup.
+
+## Migration
+
+Move `title`, `data`, and `description` into `Text` children with the corresponding `title`, `value`, and `description` slots. Move `titleInfo` into `MetricsLockupInfo` and pass the former `trend` value to `MetricsLockupTrend` as `direction`.
+
 ## Accessibility
 
-### Keyboard
-
-| Key    | Description                                                         |
-| ------ | ------------------------------------------------------------------- |
-| Tab    | Moves focus to the info trigger button and shows the tooltip        |
-| Escape | Closes the tooltip                                                  |
-
-### ARIA
-
-- The info trigger button uses `aria-label="More information"` to describe its purpose.
-- The tooltip uses `role="tooltip"` and is associated with the info trigger via `aria-describedby`.
-- The info trigger has a minimum touch target of 44×44px, achieved via a CSS pseudo-element, to meet WCAG 2.5.5.
-
-## Best Practices
-
-- Keep tooltip content concise and informative.
-- The `data` prop accepts strings or numbers — format currency and percentages before passing them in.
-- `titleInfo` requires `title` to be set — the info icon is contextually tied to the title label. If `title` is absent, `titleInfo` has no effect.
-- `trend` is intended to accompany `description` to provide temporal context (e.g. "↑ +3% vs. last month"). A trend icon alone, with no description, leaves the direction unanchored ("up since *when*?"). If `description` is not provided, `trend` has no effect.
+- Set `as` on the title's `Text` when it should appear in the page's heading outline.
+- `MetricsLockupInfo` opens on hover or keyboard focus. Pressing the button pins or unpins the tooltip. Escape dismisses a tooltip opened by hover or focus.
+- The info button defaults to the accessible name “More information.” Pass `aria-label` to supply a more specific or localized name.
+- Include the direction and time period in the description so the trend is clear from the text alone.
 
 ## Props
+
+```tsx
+<MetricsLockup>
+  <Text slot="title" />
+  <Text slot="value" />
+  <Text slot="description" />
+  {/* ... */}
+</MetricsLockup>
+```
 
 ### MetricsLockup
 
 <ArgTypes of={Stories.Props} />
+
+### MetricsLockupInfo
+
+<ArgTypes of={Stories.MetricsLockupInfoProps} />
+
+### MetricsLockupTrend
+
+<ArgTypes of={Stories.MetricsLockupTrendProps} />

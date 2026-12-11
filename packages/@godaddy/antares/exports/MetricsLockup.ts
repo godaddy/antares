@@ -1,1 +1,8 @@
-export { MetricsLockup, type MetricsLockupProps } from '#components/metrics-lockup';
+export {
+  MetricsLockup,
+  MetricsLockupInfo,
+  MetricsLockupTrend,
+  type MetricsLockupProps,
+  type MetricsLockupInfoProps,
+  type MetricsLockupTrendProps
+} from '#components/metrics-lockup';
