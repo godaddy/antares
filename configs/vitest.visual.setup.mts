@@ -7,6 +7,10 @@ const DISABLE_MOTION = `
   scroll-behavior: auto !important;
 }
 
+/*
+  Scroll-driven animations (React Aria's Sheet sets them inline) track scroll position, and a
+  time-based duration freezes them at their end keyframe, so they are left running.
+*/
 *:not([style*="animation-timeline"]), *::before, *::after {
   animation-duration: 0s !important;
   animation-delay: 0s !important;
@@ -14,8 +18,6 @@ const DISABLE_MOTION = `
 `;
 
 beforeAll(function disableMotion() {
-  // Scroll-driven animations (React Aria's Sheet sets them inline) track scroll position, and a
-  // time-based duration freezes them at their end keyframe, so they are left running.
   if (document.getElementById('vitest-disable-motion')) return;
   const style = document.createElement('style');
   style.id = 'vitest-disable-motion';

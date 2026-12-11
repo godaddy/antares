@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { cdp } from 'vitest/browser';
-import { preloadTestIcons, resetHover, waitForSettled } from '#test/utils/test-helpers.tsx';
+import { preloadTestIcons, resetHover, setTouchEmulation, waitForSettled } from '#test/utils/test-helpers.tsx';
 import { PlacementsExample } from '../examples/placements.tsx';
 import { BottomSheetExample } from '../examples/bottom-sheet.tsx';
 import { TallBottomSheetExample } from '../examples/tall-bottom-sheet.tsx';
@@ -17,15 +16,9 @@ function getOverlay(): HTMLElement {
   return overlay as HTMLElement;
 }
 
-type Session = { send: (method: string, params?: unknown) => Promise<unknown> };
-
-/** Screenshots show the touch look, where a bottom drawer draws its handle. */
-function setTouchEmulation(enabled: boolean) {
-  return (cdp() as unknown as Session).send('Emulation.setTouchEmulationEnabled', { enabled, maxTouchPoints: 1 });
-}
-
 describe('@godaddy/antares', function antares() {
   beforeAll(preloadTestIcons);
+  // Screenshots show the touch look, where a bottom drawer draws its handle.
   beforeAll(function emulateTouch() {
     return setTouchEmulation(true);
   });
@@ -34,12 +27,12 @@ describe('@godaddy/antares', function antares() {
   });
   beforeEach(resetHover);
 
-  // Sheet moves focus into the drawer only once it has slid in.
   describe('#Drawer', function drawerTests() {
     it('renders nested drawers with both layers open', async function nestedDrawers() {
       const { getByRole } = await render(<NestedExample />);
 
       await getByRole('button', { name: 'Open settings' }).click();
+      // Sheet moves focus into the drawer only once it has slid in.
       await expect.element(getByRole('dialog', { name: 'Settings' })).toHaveFocus();
       await getByRole('button', { name: 'Account' }).click();
       await expect.element(getByRole('dialog', { name: 'Account' })).toHaveFocus();

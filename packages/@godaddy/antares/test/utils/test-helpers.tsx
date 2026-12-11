@@ -1,6 +1,8 @@
-import { vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { expect, vi } from 'vitest';
+import { cdp, page } from 'vitest/browser';
 import { set } from '#components/icon';
+
+type CdpSession = { send: (method: string, params?: unknown) => Promise<unknown> };
 
 /**
  * Upper bound for an overlay to finish sliding in. Pass it to `vi.waitFor` and `expect.poll`, whose
@@ -45,6 +47,73 @@ export async function waitForSettled() {
   await new Promise(function nextPaint(resolve) {
     requestAnimationFrame(() => requestAnimationFrame(resolve));
   });
+}
+
+/**
+ * Wait for focus to move into the dialog named `name`, or into any dialog. Sheet moves focus into a
+ * drawer and handles Escape only once its slide settles.
+ */
+export async function waitForEntered(name?: string) {
+  await vi.waitFor(
+    function entered() {
+      const dialog = name ? page.getByRole('dialog', { name }).query() : document.querySelector('[role="dialog"]');
+      if (!dialog?.contains(document.activeElement)) throw new Error('Expected focus inside the dialog');
+    },
+    { timeout: ENTER_TIMEOUT }
+  );
+}
+
+/** Wait until `element` lies entirely inside the viewport, as a drawer does once it has slid in. */
+export async function waitForOnScreen(element: Element) {
+  await expect
+    .poll(
+      function onScreen() {
+        const box = element.getBoundingClientRect();
+        return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+      },
+      { timeout: ENTER_TIMEOUT }
+    )
+    .toBe(true);
+}
+
+/** Run `run` at a `width` by `height` viewport, then restore the previous size. */
+export async function withViewport(width: number, height: number, run: () => Promise<void>) {
+  const viewport = { width: innerWidth, height: innerHeight };
+  await page.viewport(width, height);
+  try {
+    await run();
+  } finally {
+    await page.viewport(viewport.width, viewport.height);
+  }
+}
+
+/** Turn on a touch screen as the primary pointer, so `(pointer: coarse)` matches, or turn it off. */
+export function setTouchEmulation(enabled: boolean) {
+  return (cdp() as unknown as CdpSession).send('Emulation.setTouchEmulationEnabled', { enabled, maxTouchPoints: 1 });
+}
+
+/** Run `run` with a touch screen as the primary pointer. */
+export async function withTouchEmulation(run: () => Promise<void>) {
+  await setTouchEmulation(true);
+  try {
+    await run();
+  } finally {
+    await setTouchEmulation(false);
+  }
+}
+
+/** Run `run` with the safe-area insets, in px, overridden. */
+export async function withSafeAreaInsets(
+  insets: { top?: number; right?: number; bottom?: number; left?: number },
+  run: () => Promise<void>
+) {
+  const session = cdp() as unknown as CdpSession;
+  await session.send('Emulation.setSafeAreaInsetsOverride', { insets });
+  try {
+    await run();
+  } finally {
+    await session.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
+  }
 }
 
 /**

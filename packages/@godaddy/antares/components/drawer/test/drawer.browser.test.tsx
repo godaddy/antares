@@ -1,7 +1,7 @@
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { cdp, page, userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { I18nProvider } from 'react-aria-components';
 import assume from 'assume';
 import { DefaultOpenExample } from '../examples/default-open.tsx';
@@ -16,17 +16,17 @@ import { NestedPopoverExample } from '../examples/nested-popover.tsx';
 import { ScrollableExample } from '../examples/scrollable.tsx';
 import { LayerPropsExample } from '../examples/layer-props.tsx';
 import { IntrinsicSizingExample } from '../examples/intrinsic-sizing.tsx';
-import { ENTER_TIMEOUT } from '#test/utils/test-helpers.tsx';
+import { waitForEntered, waitForOnScreen, withSafeAreaInsets, withViewport } from '#test/utils/test-helpers.tsx';
 
-/** Sheet only takes focus and handles Escape once its slide settles. */
-async function waitForEntered(name?: string) {
-  await vi.waitFor(
-    function entered() {
-      const dialog = name ? page.getByRole('dialog', { name }).query() : document.querySelector('[role="dialog"]');
-      assume(dialog?.contains(document.activeElement)).is.true();
-    },
-    { timeout: ENTER_TIMEOUT }
-  );
+type Placement = 'top' | 'bottom' | 'left' | 'right';
+
+async function openAtRest(placement: Placement, minSize?: string) {
+  const { getByRole } = await render(<IntrinsicSizingExample placement={placement} minSize={minSize} />);
+  await getByRole('button', { name: 'Open drawer' }).click();
+  await waitForEntered();
+  const panel = getByRole('dialog').element().parentElement!;
+  await waitForOnScreen(panel);
+  return panel;
 }
 
 describe('@godaddy/antares', function antares() {
@@ -36,9 +36,7 @@ describe('@godaddy/antares', function antares() {
         it.each(['Escape', 'close button', 'swipe'])(
           'closes an oversized drawer with %s and restores focus',
           async function oversizedClose(method) {
-            const viewport = { width: innerWidth, height: innerHeight };
-            await page.viewport(800, 600);
-            try {
+            await withViewport(800, 600, async function run() {
               const { getByRole } = await render(<IntrinsicSizingExample placement={placement} minSize={minSize} />);
               const trigger = getByRole('button', { name: 'Open drawer' });
               await trigger.click();
@@ -53,15 +51,7 @@ describe('@godaddy/antares', function antares() {
               if (typeof minSize === 'number') {
                 expect(horizontal ? panel.offsetWidth : panel.offsetHeight).toBe(horizontal ? innerWidth : innerHeight);
               }
-              await expect
-                .poll(
-                  function entered() {
-                    const box = panel.getBoundingClientRect();
-                    return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
-                  },
-                  { timeout: ENTER_TIMEOUT }
-                )
-                .toBe(true);
+              await waitForOnScreen(panel);
 
               if (method === 'Escape') {
                 await userEvent.keyboard('{Escape}');
@@ -75,9 +65,7 @@ describe('@godaddy/antares', function antares() {
 
               await expect.element(dialog).not.toBeInTheDocument();
               await expect.element(trigger).toHaveFocus();
-            } finally {
-              await page.viewport(viewport.width, viewport.height);
-            }
+            });
           }
         );
       });
@@ -396,37 +384,16 @@ describe('@godaddy/antares', function antares() {
     });
 
     describe('default sizing', function defaultSizing() {
-      async function openIntrinsic(placement: 'left' | 'right' | 'top', width: number, height: number) {
-        await page.viewport(width, height);
-        const { getByRole } = await render(<IntrinsicSizingExample placement={placement} />);
-        await getByRole('button', { name: 'Open drawer' }).click();
-        await waitForEntered();
-        const panel = getByRole('dialog').element().parentElement!;
-        await expect
-          .poll(
-            function rested() {
-              const box = panel.getBoundingClientRect();
-              return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
-            },
-            { timeout: ENTER_TIMEOUT }
-          )
-          .toBe(true);
-        return panel.getBoundingClientRect();
-      }
-
       it.each([
         [800, 600],
         [375, 667]
       ])('stops a tall top drawer 5rem from the bottom at %sx%s', async function topGap(width, height) {
-        const viewport = { width: innerWidth, height: innerHeight };
-        try {
-          const box = await openIntrinsic('top', width, height);
+        await withViewport(width, height, async function run() {
+          const box = (await openAtRest('top')).getBoundingClientRect();
           expect(Math.round(box.top)).toBe(0);
           expect(Math.round(box.bottom)).toBe(height - 80);
           expect(Math.round(box.width)).toBe(width);
-        } finally {
-          await page.viewport(viewport.width, viewport.height);
-        }
+        });
       });
 
       it.each([
@@ -434,14 +401,11 @@ describe('@godaddy/antares', function antares() {
         ['right', 800, 400],
         ['right', 375, 300]
       ] as const)('limits a wide %s drawer at %spx to %spx', async function sideWidth(placement, width, expected) {
-        const viewport = { width: innerWidth, height: innerHeight };
-        try {
-          const box = await openIntrinsic(placement, width, 600);
+        await withViewport(width, 600, async function run() {
+          const box = (await openAtRest(placement)).getBoundingClientRect();
           expect(Math.round(box.width)).toBe(expected);
           expect(Math.round(box.height)).toBe(600);
-        } finally {
-          await page.viewport(viewport.width, viewport.height);
-        }
+        });
       });
 
       it.each(['left', 'right'] as const)(
@@ -460,36 +424,12 @@ describe('@godaddy/antares', function antares() {
     describe('safe areas', function safeAreas() {
       const insets = { top: 44, right: 30, bottom: 34, left: 20 };
       const facing = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
-      type Placement = keyof typeof facing;
 
-      async function withInsets(run: () => Promise<void>) {
-        const session = cdp() as unknown as { send: (method: string, params?: unknown) => Promise<unknown> };
-        await session.send('Emulation.setSafeAreaInsetsOverride', { insets });
-        try {
-          await run();
-        } finally {
-          await session.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
-        }
-      }
-
-      async function openAtRest(placement: Placement, minSize?: string) {
-        const { getByRole } = await render(<IntrinsicSizingExample placement={placement} minSize={minSize} />);
-        await getByRole('button', { name: 'Open drawer' }).click();
-        await waitForEntered();
-        const panel = getByRole('dialog').element().parentElement!;
-        await expect
-          .poll(
-            function rested() {
-              const box = panel.getBoundingClientRect();
-              return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
-            },
-            { timeout: ENTER_TIMEOUT }
-          )
-          .toBe(true);
-
+      async function openClearOfInsets(placement: Placement, minSize?: string) {
+        const panel = await openAtRest(placement, minSize);
         for (const control of [
-          getByRole('heading', { name: 'Intrinsic sizing' }),
-          getByRole('button', { name: 'Close' })
+          page.getByRole('heading', { name: 'Intrinsic sizing' }),
+          page.getByRole('button', { name: 'Close' })
         ]) {
           const box = control.element().getBoundingClientRect();
           expect(box.top).toBeGreaterThanOrEqual(insets.top);
@@ -503,8 +443,8 @@ describe('@godaddy/antares', function antares() {
       it.each(['top', 'bottom', 'left', 'right'] as const)(
         'pads the safe areas a %s drawer touches and keeps its controls inside them',
         async function clear(placement) {
-          await withInsets(async function run() {
-            const panel = await openAtRest(placement);
+          await withSafeAreaInsets(insets, async function run() {
+            const panel = await openClearOfInsets(placement);
 
             const style = getComputedStyle(panel);
             for (const edge of ['top', 'right', 'bottom', 'left'] as const) {
@@ -523,8 +463,8 @@ describe('@godaddy/antares', function antares() {
       it.each(['top', 'bottom', 'left', 'right'] as const)(
         'stops a full-size %s drawer at the safe area on the edge facing the page',
         async function fullSize(placement) {
-          await withInsets(async function run() {
-            const box = (await openAtRest(placement, '100vmax')).getBoundingClientRect();
+          await withSafeAreaInsets(insets, async function run() {
+            const box = (await openClearOfInsets(placement, '100vmax')).getBoundingClientRect();
             const gap = {
               top: innerHeight - box.bottom,
               bottom: box.top,

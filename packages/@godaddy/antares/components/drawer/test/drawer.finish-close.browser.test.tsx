@@ -6,7 +6,7 @@ import { NestedExample } from '../examples/nested.tsx';
 import { PlacementsExample } from '../examples/placements.tsx';
 import { PreventDismissalExample } from '../examples/prevent-dismissal.tsx';
 import { RejectedDismissalExample } from '../examples/rejected-dismissal.tsx';
-import { ENTER_TIMEOUT } from '#test/utils/test-helpers.tsx';
+import { ENTER_TIMEOUT, waitForOnScreen } from '#test/utils/test-helpers.tsx';
 
 const NativeObserver = window.IntersectionObserver;
 
@@ -70,15 +70,7 @@ describe('@godaddy/antares', function antares() {
         await expect.element(dialog).toHaveFocus();
 
         const scroller = dialog.element().closest<HTMLElement>('[data-sheet-scroll]')!;
-        await expect
-          .poll(
-            function entered() {
-              const box = dialog.element().getBoundingClientRect();
-              return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
-            },
-            { timeout: ENTER_TIMEOUT }
-          )
-          .toBe(true);
+        await waitForOnScreen(dialog.element());
         const end = placement === 'top' || placement === 'left';
         scroller.scrollTo({
           top: end ? scroller.scrollHeight : 0,

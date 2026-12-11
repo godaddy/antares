@@ -1,45 +1,13 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { cdp, page, userEvent } from 'vitest/browser';
 import assume from 'assume';
 import { PlaygroundExample } from '../examples/drawer-playground.tsx';
 import { TallBottomSheetExample } from '../examples/tall-bottom-sheet.tsx';
 import { IntrinsicSizingExample } from '../examples/intrinsic-sizing.tsx';
-import { ENTER_TIMEOUT } from '#test/utils/test-helpers.tsx';
-
-type Session = { send: (method: string, params?: unknown) => Promise<unknown> };
+import { waitForEntered, withSafeAreaInsets, withTouchEmulation, withViewport } from '#test/utils/test-helpers.tsx';
 
 const GAP = 80;
-
-async function waitForEntered() {
-  await vi.waitFor(
-    function entered() {
-      assume(document.querySelector('[role="dialog"]')?.contains(document.activeElement)).is.true();
-    },
-    { timeout: ENTER_TIMEOUT }
-  );
-}
-
-async function withViewport(width: number, height: number, run: () => Promise<void>) {
-  const viewport = { width: innerWidth, height: innerHeight };
-  await page.viewport(width, height);
-  try {
-    await run();
-  } finally {
-    await page.viewport(viewport.width, viewport.height);
-  }
-}
-
-/** Runs with a touch screen as the primary pointer, so `(pointer: coarse)` matches. */
-async function withCoarsePointer(run: () => Promise<void>) {
-  const session = cdp() as unknown as Session;
-  await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
-  try {
-    await run();
-  } finally {
-    await session.send('Emulation.setTouchEmulationEnabled', { enabled: false });
-  }
-}
 
 /** Undoes the test page's global `border-box` reset, which the library doesn't ship. */
 function removeBoxSizingReset() {
@@ -78,7 +46,7 @@ async function openTallSheet() {
 describe('@godaddy/antares', function antares() {
   describe('#Drawer bottom sheet', function bottomSheetTests() {
     it('renders a decorative handle centered at the top of a bottom drawer on touch screens', async function handle() {
-      await withCoarsePointer(async function run() {
+      await withTouchEmulation(async function run() {
         const { getByRole } = await render(<PlaygroundExample placement="bottom" showTitle />);
         await getByRole('button', { name: 'Open drawer' }).click();
         await waitForEntered();
@@ -104,10 +72,10 @@ describe('@godaddy/antares', function antares() {
     });
 
     it('keeps the handle opaque in forced colors', async function forcedColors() {
-      const session = cdp() as unknown as Session;
+      const session = cdp() as unknown as { send: (method: string, params: unknown) => Promise<void> };
       await session.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
       try {
-        await withCoarsePointer(async function run() {
+        await withTouchEmulation(async function run() {
           const { getByRole } = await render(<PlaygroundExample placement="bottom" />);
           await getByRole('button', { name: 'Open drawer' }).click();
           await waitForEntered();
@@ -133,7 +101,7 @@ describe('@godaddy/antares', function antares() {
     });
 
     it.each(['left', 'right', 'top'] as const)('renders no handle on a %s drawer', async function noHandle(placement) {
-      await withCoarsePointer(async function run() {
+      await withTouchEmulation(async function run() {
         const { getByRole } = await render(<PlaygroundExample placement={placement} />);
         await getByRole('button', { name: 'Open drawer' }).click();
         await waitForEntered();
@@ -143,7 +111,7 @@ describe('@godaddy/antares', function antares() {
     });
 
     it('renders no handle when preventDismissal is set', async function noHandlePrevented() {
-      await withCoarsePointer(async function run() {
+      await withTouchEmulation(async function run() {
         const { getByRole } = await render(<PlaygroundExample placement="bottom" preventDismissal />);
         await getByRole('button', { name: 'Open drawer' }).click();
         await waitForEntered();
@@ -219,45 +187,43 @@ describe('@godaddy/antares', function antares() {
     });
 
     it('keeps clear of the safe areas on a page without a box-sizing reset', async function safeAreas() {
-      const session = cdp() as unknown as Session;
-      await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 44, bottom: 34 } });
-      const restore = removeBoxSizingReset();
-      try {
-        await withViewport(375, 667, async function run() {
-          await openTallSheet();
+      await withSafeAreaInsets({ top: 44, bottom: 34 }, async function insets() {
+        const restore = removeBoxSizingReset();
+        try {
+          await withViewport(375, 667, async function run() {
+            await openTallSheet();
 
-          const panel = getPanel();
-          const dialog = page.getByRole('dialog').element();
-          expect(Math.round(panel.getBoundingClientRect().top)).toBe(GAP + 44);
-          expect(getComputedStyle(panel).paddingBlockEnd).toBe('34px');
-          expect(Math.round(dialog.getBoundingClientRect().bottom)).toBeLessThanOrEqual(667 - 34);
-        });
-      } finally {
-        restore();
-        await session.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
-      }
+            const panel = getPanel();
+            const dialog = page.getByRole('dialog').element();
+            expect(Math.round(panel.getBoundingClientRect().top)).toBe(GAP + 44);
+            expect(getComputedStyle(panel).paddingBlockEnd).toBe('34px');
+            expect(Math.round(dialog.getBoundingClientRect().bottom)).toBeLessThanOrEqual(667 - 34);
+          });
+        } finally {
+          restore();
+        }
+      });
     });
 
     it('fits an intrinsic minimum within the viewport alongside the handle and safe areas without a box-sizing reset', async function intrinsic() {
-      const session = cdp() as unknown as Session;
-      await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 44, bottom: 34 } });
-      const restore = removeBoxSizingReset();
-      try {
-        await withCoarsePointer(async function coarse() {
-          await withViewport(375, 667, async function run() {
-            const { getByRole } = await render(<IntrinsicSizingExample placement="bottom" minSize="max-content" />);
-            await getByRole('button', { name: 'Open drawer' }).click();
-            await waitForEntered();
-            await waitForRest();
+      await withSafeAreaInsets({ top: 44, bottom: 34 }, async function insets() {
+        const restore = removeBoxSizingReset();
+        try {
+          await withTouchEmulation(async function coarse() {
+            await withViewport(375, 667, async function run() {
+              const { getByRole } = await render(<IntrinsicSizingExample placement="bottom" minSize="max-content" />);
+              await getByRole('button', { name: 'Open drawer' }).click();
+              await waitForEntered();
+              await waitForRest();
 
-            assume(getHandle()).is.not.equal(undefined);
-            expect(getPanel().offsetHeight).toBe(667 - 44);
+              assume(getHandle()).is.not.equal(undefined);
+              expect(getPanel().offsetHeight).toBe(667 - 44);
+            });
           });
-        });
-      } finally {
-        restore();
-        await session.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
-      }
+        } finally {
+          restore();
+        }
+      });
     });
 
     it.each(['close button', 'Escape', 'tap above the sheet', 'swipe'])(

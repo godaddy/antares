@@ -6,16 +6,7 @@ import { Button, Content, Drawer, DrawerTrigger, Text } from '@godaddy/antares';
 import { NestedExample } from '../examples/nested.tsx';
 import { PreventDismissalExample } from '../examples/prevent-dismissal.tsx';
 import { RejectedDismissalExample } from '../examples/rejected-dismissal.tsx';
-import { ENTER_TIMEOUT } from '#test/utils/test-helpers.tsx';
-
-async function waitForEntered(name: string) {
-  await vi.waitFor(
-    function entered() {
-      assume(page.getByRole('dialog', { name }).query()?.contains(document.activeElement)).is.true();
-    },
-    { timeout: ENTER_TIMEOUT }
-  );
-}
+import { waitForEntered } from '#test/utils/test-helpers.tsx';
 
 /** The swipe gesture is a native scroll of the sheet's scroll container. */
 function getScroller(name: string): HTMLElement {
