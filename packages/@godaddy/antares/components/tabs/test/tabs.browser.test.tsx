@@ -12,6 +12,7 @@ import { RTLExample } from '../examples/rtl.tsx';
 import { PlaygroundExample } from '../examples/tabs-playground.tsx';
 import { RefsExample } from '../examples/refs.tsx';
 import { TypesExample } from '../examples/types.tsx';
+import { WideTabExample } from '../examples/wide-tab.tsx';
 
 function isHTMLDivElement(element: unknown): element is HTMLDivElement {
   return element instanceof HTMLDivElement;
@@ -267,6 +268,82 @@ describe('@godaddy/antares', function antares() {
           await user.click(previous);
 
           await expect.element(next).not.toBeDisabled();
+        });
+      });
+
+      describe('edge fade', function edgeFadeTests() {
+        it('lands the revealed tab clear of the edge fade without relying on snap', async function landsClearOfFade() {
+          const user = userEvent.setup();
+          await render(<OverflowExample />);
+          const viewport = getViewport('Product settings');
+          viewport.style.scrollSnapType = 'none';
+          const revealed = page.getByRole('tab', { name: 'Availability' }).element();
+
+          await user.click(page.getByRole('button', { name: 'Next tabs' }));
+
+          await expect
+            .poll(() => Math.round(revealed.getBoundingClientRect().left - viewport.getBoundingClientRect().left))
+            .toBe(20);
+        });
+
+        it('lands the previous tab clear of the edge fade', async function previousLandsClearOfFade() {
+          const user = userEvent.setup();
+          await render(<OverflowExample />);
+          const viewport = getViewport('Product settings');
+          viewport.style.scrollSnapType = 'none';
+          const next = page.getByRole('button', { name: 'Next tabs' });
+          const shipping = page.getByRole('tab', { name: 'Shipping' }).element();
+          const revealed = page.getByRole('tab', { name: 'Availability' }).element();
+          const offsetFromStart = (tab: Element) =>
+            Math.round(tab.getBoundingClientRect().left - viewport.getBoundingClientRect().left);
+          await user.click(next);
+          await expect.poll(() => offsetFromStart(revealed)).toBe(20);
+          await user.click(next);
+          await expect.poll(() => offsetFromStart(shipping)).toBe(20);
+
+          await user.click(page.getByRole('button', { name: 'Previous tabs' }));
+
+          await expect
+            .poll(() => Math.round(revealed.getBoundingClientRect().left - viewport.getBoundingClientRect().left))
+            .toBe(20);
+        });
+
+        it('lands the revealed tab clear of the edge fade in RTL', async function rtlLandsClearOfFade() {
+          const user = userEvent.setup();
+          await render(<RTLExample />);
+          const viewport = getViewport('Product settings');
+          viewport.style.scrollSnapType = 'none';
+          const revealed = page.getByRole('tab', { name: 'Availability' }).element();
+
+          await user.click(page.getByRole('button', { name: 'Next tabs' }));
+
+          await expect
+            .poll(() => Math.round(viewport.getBoundingClientRect().right - revealed.getBoundingClientRect().right))
+            .toBe(20);
+        });
+
+        it('keeps moving through a tab wider than the strip', async function wideTab() {
+          const user = userEvent.setup();
+          await render(<WideTabExample />);
+          const viewport = getViewport('Long labels');
+          viewport.style.scrollSnapType = 'none';
+          const next = page.getByRole('button', { name: 'Next tabs' });
+
+          await user.click(next);
+          const wideTab = page.getByRole('tab', { name: /long enough/ }).element();
+          await expect
+            .poll(() => Math.round(wideTab.getBoundingClientRect().left - viewport.getBoundingClientRect().left))
+            .toBe(20);
+
+          const maxScroll = viewport.scrollWidth - viewport.clientWidth;
+          for (let press = 0; press < 3 && !next.element().hasAttribute('disabled'); press++) {
+            const before = Math.round(viewport.scrollLeft);
+            await user.click(next);
+            await expect.poll(() => Math.round(viewport.scrollLeft)).toBeGreaterThan(before);
+          }
+
+          await expect.poll(() => Math.round(viewport.scrollLeft)).toBe(maxScroll);
+          await expect.element(next).toBeDisabled();
         });
       });
 
