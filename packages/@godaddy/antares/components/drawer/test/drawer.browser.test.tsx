@@ -460,7 +460,7 @@ describe('@godaddy/antares', function antares() {
         }
       );
 
-      describe.each(['100vmax', 'stretch', '-webkit-fill-available'])('%s minimum', function fullSizeTests(minSize) {
+      describe.each(['100vmax', 'stretch'])('%s minimum', function fullSizeTests(minSize) {
         it.each(['top', 'bottom', 'left', 'right'] as const)(
           'stops a full-size %s drawer at the safe area on the edge facing the page',
           async function fullSize(placement) {

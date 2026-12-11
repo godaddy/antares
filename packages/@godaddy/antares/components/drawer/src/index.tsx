@@ -120,8 +120,8 @@ export const Drawer = forwardRef<HTMLElement, DrawerProps>(function Drawer(props
         style={composeRenderProps(containerProps?.style, function composeDrawerStyle(value) {
           return {
             ...value,
-            ...(maxSize !== undefined && { '--_max-size': toDrawerSize(maxSize) }),
-            ...(minSize !== undefined && { '--_min-size': toDrawerSize(minSize) })
+            ...(maxSize !== undefined && { '--_max-size': toCssSize(maxSize) }),
+            ...(minSize !== undefined && { '--_min-size': toMinSize(minSize) })
           } as CSSProperties;
         })}
       >
@@ -144,14 +144,16 @@ export const Drawer = forwardRef<HTMLElement, DrawerProps>(function Drawer(props
   );
 });
 
-const FILL_KEYWORDS = new Set(['stretch', '-webkit-fill-available', '-moz-available']);
+const CONTENT_KEYWORD = /^(auto|min-content|max-content|fit-content(\(.+\))?)$/;
 
-function toDrawerSize(value: number | string) {
+/**
+ * A minimum wins over every maximum, so lengths are capped with `min()`, which rejects keywords.
+ * Content keywords follow the content, which the dialog limits, and `stretch` fills up to the limit.
+ */
+function toMinSize(value: number | string) {
   const size = toCssSize(value);
-  // Fill keywords would size the panel to the whole viewport, past the safe area.
-  if (FILL_KEYWORDS.has(size.trim().toLowerCase())) return 'var(--_drawer-size-limit)';
-  // Other sizing keywords are invalid inside min(); they follow the content, which the dialog limits.
-  if (typeof CSS === 'undefined' || !CSS.supports('max-width', `min(${size}, 0px)`)) return size;
+  if (CONTENT_KEYWORD.test(size)) return size;
+  if (size === 'stretch') return 'var(--_drawer-size-limit)';
   return `min(${size}, var(--_drawer-size-limit))`;
 }
 
