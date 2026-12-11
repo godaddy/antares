@@ -39,8 +39,9 @@ A drawer with `placement="bottom"` behaves as a bottom sheet.
   the `Content` region scrolls while the title stays pinned. The limit follows the viewport as it
   resizes. Pass `maxSize` to set a different limit.
 - **Closing**: the close button, `Escape`, a tap above the sheet, and a swipe down all close it,
-  and focus returns to the trigger. With `preventDismissal`, only the close button does. Always
-  compose a `CloseButton`, so the sheet can be closed without a gesture.
+  and focus returns to the trigger. With `preventDismissal`, only the close button does. Compose a
+  `CloseButton`, so the sheet can be closed without a gesture, unless making a choice in the sheet
+  closes it, as in `DatePicker`.
 - **Width**: the sheet spans the full width of the viewport. Bottom sheets are meant for small
   touch screens; on wider screens, prefer a `Modal` or a side drawer.
 
@@ -70,8 +71,8 @@ above it. Browsers report these insets only when the page opts in with
 
 - Provide a `Heading slot="title"` or an `aria-label` so the dialog has an accessible name.
 - A drawer closes by swipe, Escape, or backdrop press. Compose a `CloseButton` as well, so it can
-  be closed without a gesture, and use `preventDismissal` only when closing needs that explicit
-  action.
+  be closed without a gesture, unless making a choice in it closes it. Use `preventDismissal` only
+  when closing needs that explicit action.
 - Nest drawers to go deeper into a flow, not to show unrelated content side by side.
 
 ## Props
