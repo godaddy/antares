@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import {
   ToggleButtonGroup as RACToggleButtonGroup,
   type ToggleButtonGroupProps as RACToggleButtonGroupProps,
@@ -7,15 +7,28 @@ import {
   useLocale
 } from 'react-aria-components';
 import { Flex } from '#components/layout/flex';
+import { ScrollArea } from '#components/_internal/scroll-area';
 import { composeClassName } from '#utils/render-props.ts';
 import styles from './index.module.css';
 
-export interface ToggleButtonGroupProps extends Omit<RACToggleButtonGroupProps, 'children' | 'orientation'> {
+const defaultOverflowLabels = { previous: 'Scroll previous', next: 'Scroll next' };
+
+export interface ToggleButtonGroupProps
+  extends Omit<RACToggleButtonGroupProps, 'children' | 'orientation' | 'className' | 'style'> {
   /**
    * Size of the buttons within the group.
    * @default 'md'
    */
   size?: 'sm' | 'md';
+
+  /** Accessible labels for the previous and next scroll controls. Defaults to English labels. */
+  overflowLabels?: { previous: string; next: string };
+
+  /** Class names applied to the bordered container. */
+  className?: string;
+
+  /** Inline styles applied to the bordered container. */
+  style?: CSSProperties;
 
   /** `ToggleButton` children. */
   children?: ReactNode;
@@ -37,20 +50,22 @@ export interface ToggleButtonGroupProps extends Omit<RACToggleButtonGroupProps, 
  * </ToggleButtonGroup>
  */
 export function ToggleButtonGroup(props: ToggleButtonGroupProps) {
-  const { size = 'md', className, children, ...rest } = props;
+  const { size = 'md', overflowLabels = defaultOverflowLabels, className, style, children, ...rest } = props;
   const { direction } = useLocale();
 
   return (
-    <Flex
-      as={RACToggleButtonGroup}
-      {...rest}
+    <ScrollArea
       display="inline-flex"
-      dir={direction}
       data-size={size}
       className={composeClassName(className, styles.container)}
+      style={style}
+      labels={overflowLabels}
+      buttonProps={{ className: styles.scrollBtn, size }}
     >
-      {children}
-    </Flex>
+      <Flex as={RACToggleButtonGroup} {...rest} dir={direction} className={styles.content}>
+        {children}
+      </Flex>
+    </ScrollArea>
   );
 }
 

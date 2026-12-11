@@ -20,15 +20,10 @@
 .listShell {
   width: max-content;
   max-width: 100%;
-  min-width: 0;
   border-bottom: var(--_tabs-border-width) solid transparent;
 }
 
 .viewport {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
   scroll-snap-type: x mandatory;
 
   :where(.tabs[data-design="underline"]) & {
@@ -41,14 +36,6 @@
 
   :where(.tabs[data-design="manilla"]) & {
     box-shadow: inset 0 calc(-1 * var(--_tabs-border-width)) var(--_tabs-border);
-  }
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    scroll-behavior: auto;
   }
 }
 
@@ -164,10 +151,6 @@
 
 .controls {
   background: var(--color-action-control-background, #f5f5f5);
-
-  &:where(:dir(rtl)) :where(svg) {
-    transform: scaleX(-1);
-  }
 }
 
 .control {

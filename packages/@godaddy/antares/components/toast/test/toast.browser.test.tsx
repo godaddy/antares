@@ -468,14 +468,15 @@ describe('@godaddy/antares', function antares() {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
 
       try {
-        await render(<DefaultExample />);
+        // Vitest advances fake timers while browser actions are pending.
+        await render(<PlaygroundExample timeout={30_000} />);
         await showToast();
         const trigger = page.getByRole('button', { name: 'Show toast' });
-        const notification = page.getByRole('alertdialog', { name: 'Domain connected' });
+        const notification = page.getByRole('alertdialog', { name: 'Toast title' });
         await expect.element(notification).toBeVisible();
         const shown = notification.element();
         await Promise.all(shown.getAnimations({ subtree: true }).map((animation) => animation.finished));
-        await vi.advanceTimersByTimeAsync(2000);
+        await vi.advanceTimersByTimeAsync(10_000);
 
         if (input === 'hover') {
           await userEvent.hover(notification);
@@ -484,7 +485,7 @@ describe('@godaddy/antares', function antares() {
           expect(document.activeElement).toBe(shown);
         }
 
-        await vi.advanceTimersByTimeAsync(5000);
+        await vi.advanceTimersByTimeAsync(30_000);
         expect(shown.hasAttribute('data-exiting')).toBe(false);
         expect(shown.isConnected).toBe(true);
 
@@ -495,10 +496,10 @@ describe('@godaddy/antares', function antares() {
           expect(shown.closest('[role="region"]')?.contains(document.activeElement)).toBe(false);
         }
 
-        await vi.advanceTimersByTimeAsync(2500);
+        await vi.advanceTimersByTimeAsync(15_000);
         expect(shown.hasAttribute('data-exiting')).toBe(false);
         expect(shown.isConnected).toBe(true);
-        await vi.advanceTimersByTimeAsync(1000);
+        await vi.advanceTimersByTimeAsync(10_000);
         await vi.waitFor(function startsExit() {
           expect(shown.hasAttribute('data-exiting')).toBe(true);
         });

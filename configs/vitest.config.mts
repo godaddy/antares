@@ -113,8 +113,12 @@ export const visual: TestProjectConfiguration = {
     include: ['./**/**/*.visual.test.{ts,tsx}'],
     browser: {
       ...browser.test?.browser,
-      // Apply the motion preference before overlays mount and measure their anchors.
-      provider: playwright({ contextOptions: { locale: 'en-US', timezoneId: 'UTC', reducedMotion: 'reduce' } }),
+      provider: playwright({
+        // Partial re-raster after a hover can leave glyph edges a pixel off from a full paint.
+        launchOptions: { args: ['--disable-partial-raster'] },
+        // Apply the motion preference before overlays mount and measure their anchors.
+        contextOptions: { locale: 'en-US', timezoneId: 'UTC', reducedMotion: 'reduce' }
+      }),
       instances: [{ browser: 'chromium', name: 'Visual (Chromium)' }]
     }
   }
