@@ -144,9 +144,13 @@ export const Drawer = forwardRef<HTMLElement, DrawerProps>(function Drawer(props
   );
 });
 
+const FILL_KEYWORDS = new Set(['stretch', '-webkit-fill-available', '-moz-available']);
+
 function toDrawerSize(value: number | string) {
   const size = toCssSize(value);
-  // Sizing keywords are invalid inside min(), so they skip the limit.
+  // Fill keywords would size the panel to the whole viewport, past the safe area.
+  if (FILL_KEYWORDS.has(size.trim().toLowerCase())) return 'var(--_drawer-size-limit)';
+  // Other sizing keywords are invalid inside min(); they follow the content, which the dialog limits.
   if (typeof CSS === 'undefined' || !CSS.supports('max-width', `min(${size}, 0px)`)) return size;
   return `min(${size}, var(--_drawer-size-limit))`;
 }

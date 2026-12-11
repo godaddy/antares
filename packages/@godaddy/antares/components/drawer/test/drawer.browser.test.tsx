@@ -460,21 +460,23 @@ describe('@godaddy/antares', function antares() {
         }
       );
 
-      it.each(['top', 'bottom', 'left', 'right'] as const)(
-        'stops a full-size %s drawer at the safe area on the edge facing the page',
-        async function fullSize(placement) {
-          await withSafeAreaInsets(insets, async function run() {
-            const box = (await openClearOfInsets(placement, '100vmax')).getBoundingClientRect();
-            const gap = {
-              top: innerHeight - box.bottom,
-              bottom: box.top,
-              left: innerWidth - box.right,
-              right: box.left
-            };
-            expect(Math.round(gap[placement])).toBe(insets[facing[placement]]);
-          });
-        }
-      );
+      describe.each(['100vmax', 'stretch', '-webkit-fill-available'])('%s minimum', function fullSizeTests(minSize) {
+        it.each(['top', 'bottom', 'left', 'right'] as const)(
+          'stops a full-size %s drawer at the safe area on the edge facing the page',
+          async function fullSize(placement) {
+            await withSafeAreaInsets(insets, async function run() {
+              const box = (await openClearOfInsets(placement, minSize)).getBoundingClientRect();
+              const gap = {
+                top: innerHeight - box.bottom,
+                bottom: box.top,
+                left: innerWidth - box.right,
+                right: box.left
+              };
+              expect(Math.round(gap[placement])).toBe(insets[facing[placement]]);
+            });
+          }
+        );
+      });
     });
   });
 });
