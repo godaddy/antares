@@ -125,9 +125,8 @@ describe('@godaddy/antares', function antares() {
     it('keeps a preventDismissal drawer open when it is swiped away while entering', async function preventedEntering() {
       const { getByRole } = await render(<PreventDismissalExample />);
       // Swipe mid-slide, however slow the machine is. The drawer counts as shown only after it handles a
-      // scroll that reveals it, and this capturing listener runs first, so swipe on the next one.
+      // scroll that reveals it, so swipe from a scroller listener, which runs after the drawer's own.
       const swiped = new Promise<void>(function swipeWhileEntering(resolve) {
-        let hasShown = false;
         document.addEventListener(
           'scroll',
           function onScroll(event) {
@@ -137,13 +136,15 @@ describe('@godaddy/antares', function antares() {
             if (!panel) return;
             const box = panel.getBoundingClientRect();
             if (box.left >= innerWidth || box.right <= innerWidth || !panel.closest('[data-entering]')) return;
-            if (!hasShown) {
-              hasShown = true;
-              return;
-            }
-            listeners.abort();
-            scroller.scrollTo({ left: 0 });
-            resolve();
+            document.removeEventListener('scroll', onScroll, { capture: true });
+            scroller.addEventListener(
+              'scroll',
+              function swipe() {
+                scroller.scrollTo({ left: 0 });
+                resolve();
+              },
+              { once: true, signal: listeners.signal }
+            );
           },
           { capture: true, signal: listeners.signal }
         );
