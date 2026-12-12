@@ -1,18 +1,18 @@
-import { Flex, MetricsLockup, MetricsLockupTrend, Text } from '@godaddy/antares';
+import { Flex, Heading, Icon, MetricsLockup, Text } from '@godaddy/antares';
 
 /**
- * Place a trend indicator beside the description to show the direction of change.
+ * Place an icon with the `positive`, `negative`, or `neutral` slot beside the description to show the direction of change. Use a `Heading` in the title slot to add the title to the page's heading outline.
  * @order 2
  */
 export function WithTrendExample() {
   return (
     <MetricsLockup>
-      <Text as="h3" slot="title" style={{ margin: 0 }}>
+      <Heading slot="title" level={3}>
         Conversion Rate
-      </Text>
+      </Heading>
       <Text slot="value">42%</Text>
       <Flex alignItems="center" gap="sm">
-        <MetricsLockupTrend direction="positive" />
+        <Icon slot="positive" icon="arrow-up" />
         <Text slot="description">+3.2% vs. last month</Text>
       </Flex>
     </MetricsLockup>

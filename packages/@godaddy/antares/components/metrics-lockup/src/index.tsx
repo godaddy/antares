@@ -1,19 +1,16 @@
-import { forwardRef, type ReactNode } from 'react';
+import { forwardRef, useState, type ReactNode } from 'react';
 import { cx } from 'cva';
 import { DEFAULT_SLOT, Provider as RACProvider } from 'react-aria-components';
 import { textTreatmentClassName } from '#components/_internal/typography';
+import { ButtonContext } from '#components/button';
+import { HeadingContext } from '#components/heading';
+import { IconContext } from '#components/icon';
 import { Flex, type FlexProps } from '#components/layout/flex';
-import { GroupContext, HeaderContext, type GroupProps, type HeaderProps } from '#components/structure';
 import { TextContext } from '#components/text';
+import { TooltipTriggerContext } from '#components/tooltip';
 import styles from './index.module.css';
 
-export { MetricsLockupInfo, type MetricsLockupInfoProps } from './metrics-lockup-info.tsx';
-export { MetricsLockupTrend, type MetricsLockupTrendProps } from './metrics-lockup-trend.tsx';
-
 export interface MetricsLockupProps extends Omit<FlexProps, 'direction' | 'gap' | 'title'> {
-  /** Arranges the value and description side by side when they are in a Group. @default false */
-  compact?: boolean;
-
   /** The parts of the lockup, rendered in source order. */
   children?: ReactNode;
 }
@@ -27,10 +24,18 @@ const textSlots = {
   description: supportingText
 };
 
-const header = { padding: '0', justifyContent: 'flex-start' } satisfies HeaderProps;
+const headingSlots = { [DEFAULT_SLOT]: {}, title: supportingText };
+
+const iconSlots = {
+  [DEFAULT_SLOT]: {},
+  positive: { 'aria-hidden': true, className: cx(styles.trend, styles.positive) },
+  negative: { 'aria-hidden': true, className: cx(styles.trend, styles.negative) },
+  neutral: { 'aria-hidden': true, className: cx(styles.trend, styles.neutral) }
+};
 
 /**
- * Displays a single metric with an optional title and description.
+ * Displays a single metric with an optional title and description. Pressing the `info` slot's button
+ * pins or unpins its tooltip.
  *
  * @example
  * ```tsx
@@ -42,20 +47,26 @@ const header = { padding: '0', justifyContent: 'flex-start' } satisfies HeaderPr
  * ```
  */
 export const MetricsLockup = forwardRef<HTMLDivElement, MetricsLockupProps>(function MetricsLockup(props, ref) {
-  const { compact = false, children, ...rest } = props;
-  const group: GroupProps = {
-    direction: compact ? 'row' : 'column',
-    alignItems: compact ? 'center' : 'flex-start',
-    gap: 'sm'
-  };
+  const { children, ...rest } = props;
+  const [pinned, setPinned] = useState(false);
+  const [triggerOpen, setTriggerOpen] = useState(false);
+  const info = {
+    variant: 'minimal',
+    size: 'sm',
+    className: styles.info,
+    'aria-pressed': pinned,
+    onPress: () => setPinned((previous) => !previous)
+  } as const;
 
   return (
     <Flex {...rest} ref={ref} direction="column" gap="sm">
       <RACProvider
         values={[
           [TextContext, { slots: textSlots }],
-          [HeaderContext, header],
-          [GroupContext, group]
+          [HeadingContext, { slots: headingSlots }],
+          [IconContext, { slots: iconSlots }],
+          [ButtonContext, { slots: { [DEFAULT_SLOT]: {}, info } }],
+          [TooltipTriggerContext, { isOpen: pinned || triggerOpen, onOpenChange: setTriggerOpen }]
         ]}
       >
         {children}

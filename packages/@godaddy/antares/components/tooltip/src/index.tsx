@@ -1,4 +1,5 @@
-import { forwardRef, type RefObject, type ReactNode } from 'react';
+import { createContext, forwardRef, useContext, type RefObject, type ReactNode } from 'react';
+import { mergeProps } from 'react-aria';
 import {
   Tooltip as RACTooltip,
   type TooltipProps as RACTooltipProps,
@@ -68,13 +69,16 @@ export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(function Tooltip
   );
 });
 
+/** Lets a parent control the open state of every `TooltipTrigger` inside it. The trigger's own props win. */
+export const TooltipTriggerContext = createContext<Pick<TooltipTriggerProps, 'isOpen' | 'onOpenChange'> | null>(null);
+
 /**
  * Tooltip trigger component.
  *
  * @param props - {@link TooltipTriggerProps}
  */
 export const TooltipTrigger = function TooltipTrigger(props: TooltipTriggerProps) {
-  const { delay = 250, closeDelay = 250, ...rest } = props;
+  const { delay = 250, closeDelay = 250, ...rest } = mergeProps(useContext(TooltipTriggerContext), props);
 
   return <RACTooltipTrigger delay={delay} closeDelay={closeDelay} {...rest} />;
 };

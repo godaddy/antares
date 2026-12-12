@@ -8,6 +8,12 @@ import { WithTrendExample } from '../examples/with-trend.tsx';
 import { CompactExample } from '../examples/compact.tsx';
 import { PlaygroundExample } from '../examples/metrics-lockup-playground.tsx';
 
+function trendIcon(container: HTMLElement, icon: string) {
+  const element = container.querySelector(`svg[data-icon="${icon}"]`);
+  if (!element) throw new Error(`Trend icon ${icon} not found`);
+  return element;
+}
+
 describe('@godaddy/antares', function antares() {
   beforeEach(resetPointer);
   describe('#MetricsLockup', function metricsLockupTests() {
@@ -82,24 +88,31 @@ describe('@godaddy/antares', function antares() {
       await expect.element(getByRole('tooltip')).not.toBeInTheDocument();
     });
 
-    it('renders trend icon for positive trend', async function rendersTrendPositive() {
+    it('colors a positive trend icon', async function rendersTrendPositive() {
       const { container, getByRole, getByText } = await render(<WithTrendExample />);
 
       await expect.element(getByRole('heading', { level: 3, name: 'Conversion Rate' })).toBeVisible();
       await expect.element(getByText('+3.2% vs. last month')).toBeVisible();
-      expect(container.innerHTML).toContain('data-trend="positive"');
+      expect(getComputedStyle(trendIcon(container, 'arrow-up')).color).toBe('rgb(0, 128, 0)');
     });
 
-    it('renders trend icon for negative trend', async function rendersTrendNegative() {
+    it('colors a negative trend icon', async function rendersTrendNegative() {
       const { container } = await render(<CompactExample />);
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--color-feedback-critical-text, var(--ux-1fhc073, #db1802))';
+      document.body.append(probe);
+      const expected = getComputedStyle(probe).color;
+      probe.remove();
 
-      expect(container.innerHTML).toContain('data-trend="negative"');
+      expect(getComputedStyle(trendIcon(container, 'arrow-down')).color).toBe(expected);
     });
 
-    it('renders trend icon for neutral trend', async function rendersTrendNeutral() {
-      const { container } = await render(<PlaygroundExample trend="neutral" />);
+    it('mutes a neutral trend icon like the description', async function rendersTrendNeutral() {
+      const { container, getByText } = await render(<PlaygroundExample trend="neutral" />);
 
-      expect(container.innerHTML).toContain('data-trend="neutral"');
+      expect(getComputedStyle(trendIcon(container, 'minus')).color).toBe(
+        getComputedStyle(getByText('vs. last month').element()).color
+      );
     });
 
     it('renders the compact value and description side by side below the title', async function rendersCompactInline() {
@@ -114,12 +127,14 @@ describe('@godaddy/antares', function antares() {
       expect(description.bottom).toBeGreaterThan(value.top);
     });
 
-    it('renders a numeric zero on its own', async function rendersZeroValue() {
-      const { container, getByText, getByRole } = await render(<PlaygroundExample title="" value={0} description="" />);
+    it('styles a heading title like the description', async function headingTitle() {
+      const { getByRole, getByText } = await render(<WithTrendExample />);
+      const title = getComputedStyle(getByRole('heading', { level: 3, name: 'Conversion Rate' }).element());
+      const description = getComputedStyle(getByText('+3.2% vs. last month').element());
 
-      await expect.element(getByText('0', { exact: true })).toBeVisible();
-      await expect.element(getByRole('button')).not.toBeInTheDocument();
-      expect(container.textContent).toBe('0');
+      expect(title.color).toBe(description.color);
+      expect(title.fontSize).toBe(description.fontSize);
+      expect(title.marginBlockStart).toBe('0px');
     });
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 import { getComponentDocs, getExamples, getMeta, getStory } from '@bento/storybook-addon-helpers';
-import { MetricsLockup, MetricsLockupInfo, MetricsLockupTrend } from './src/index.tsx';
+import { MetricsLockup } from './src/index.tsx';
 import { PlaygroundExample } from './examples/metrics-lockup-playground.tsx';
 
 export default getMeta({
@@ -8,8 +8,6 @@ export default getMeta({
 });
 
 export const Props = getComponentDocs(MetricsLockup);
-export const MetricsLockupInfoProps = getComponentDocs(MetricsLockupInfo);
-export const MetricsLockupTrendProps = getComponentDocs(MetricsLockupTrend);
 
 export const Examples = getExamples('./examples');
 
@@ -41,7 +39,7 @@ export const Playground = getStory(PlaygroundExample, {
     },
     compact: {
       control: 'boolean',
-      description: 'Places the value and description side by side in the Group'
+      description: 'Places the value and description side by side in a Flex row'
     },
     trend: {
       control: 'select',

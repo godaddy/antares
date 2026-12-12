@@ -1,22 +1,20 @@
-import {
-  Flex,
-  Group,
-  Header,
-  MetricsLockup,
-  MetricsLockupInfo,
-  MetricsLockupTrend,
-  Text,
-  type MetricsLockupProps,
-  type MetricsLockupTrendProps
-} from '@godaddy/antares';
+import { Button, Flex, Icon, MetricsLockup, Text, Tooltip, TooltipTrigger } from '@godaddy/antares';
+
+type Trend = 'positive' | 'negative' | 'neutral';
+
+const TREND_ICON: Record<Trend, string> = {
+  positive: 'arrow-up',
+  negative: 'arrow-down',
+  neutral: 'minus'
+};
 
 export interface PlaygroundExampleProps {
   title?: string;
   titleInfo?: string;
   value?: string | number;
   description?: string;
-  compact?: MetricsLockupProps['compact'];
-  trend?: MetricsLockupTrendProps['direction'];
+  compact?: boolean;
+  trend?: Trend;
 }
 
 export function PlaygroundExample({
@@ -32,7 +30,7 @@ export function PlaygroundExample({
       {value !== '' && <Text slot="value">{value}</Text>}
       {description && (
         <Flex alignItems="center" gap="sm">
-          {trend && <MetricsLockupTrend direction={trend} />}
+          {trend && <Icon slot={trend} icon={TREND_ICON[trend]} />}
           <Text slot="description">{description}</Text>
         </Flex>
       )}
@@ -40,14 +38,27 @@ export function PlaygroundExample({
   );
 
   return (
-    <MetricsLockup compact={compact}>
+    <MetricsLockup>
       {title && (
-        <Header>
+        <Flex alignItems="center" gap="sm">
           <Text slot="title">{title}</Text>
-          {titleInfo && <MetricsLockupInfo>{titleInfo}</MetricsLockupInfo>}
-        </Header>
+          {titleInfo && (
+            <TooltipTrigger>
+              <Button slot="info" aria-label="More information">
+                <Icon icon="information" />
+              </Button>
+              <Tooltip>{titleInfo}</Tooltip>
+            </TooltipTrigger>
+          )}
+        </Flex>
       )}
-      {compact && (value !== '' || description) ? <Group>{metric}</Group> : metric}
+      {compact ? (
+        <Flex alignItems="center" gap="sm">
+          {metric}
+        </Flex>
+      ) : (
+        metric
+      )}
     </MetricsLockup>
   );
 }

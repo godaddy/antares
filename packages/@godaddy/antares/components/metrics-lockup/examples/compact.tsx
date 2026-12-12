@@ -1,20 +1,20 @@
-import { Flex, Group, MetricsLockup, MetricsLockupTrend, Text } from '@godaddy/antares';
+import { Flex, Icon, MetricsLockup, Text } from '@godaddy/antares';
 
 /**
- * Use a `Group` with `compact` to put the value and description side by side.
+ * Put the value and description in a `Flex` row to show them side by side.
  * @order 3
  */
 export function CompactExample() {
   return (
-    <MetricsLockup compact>
+    <MetricsLockup>
       <Text slot="title">Sessions</Text>
-      <Group>
+      <Flex alignItems="center" gap="sm">
         <Text slot="value">8,021</Text>
         <Flex alignItems="center" gap="sm">
-          <MetricsLockupTrend direction="negative" />
+          <Icon slot="negative" icon="arrow-down" />
           <Text slot="description">-12% vs. last week</Text>
         </Flex>
-      </Group>
+      </Flex>
     </MetricsLockup>
   );
 }
