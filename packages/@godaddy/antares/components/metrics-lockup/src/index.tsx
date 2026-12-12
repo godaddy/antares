@@ -24,8 +24,6 @@ const textSlots = {
   description: supportingText
 };
 
-const headingSlots = { [DEFAULT_SLOT]: {}, title: supportingText };
-
 const iconSlots = {
   [DEFAULT_SLOT]: {},
   positive: { 'aria-hidden': true, className: cx(styles.trend, styles.positive) },
@@ -40,7 +38,7 @@ const iconSlots = {
  * @example
  * ```tsx
  * <MetricsLockup>
- *   <Text slot="title">Total Revenue</Text>
+ *   <Heading slot="title">Total Revenue</Heading>
  *   <Text slot="value">$1,234.56</Text>
  *   <Text slot="description">vs. last month</Text>
  * </MetricsLockup>
@@ -63,7 +61,7 @@ export const MetricsLockup = forwardRef<HTMLDivElement, MetricsLockupProps>(func
       <RACProvider
         values={[
           [TextContext, { slots: textSlots }],
-          [HeadingContext, { slots: headingSlots }],
+          [HeadingContext, { slots: { [DEFAULT_SLOT]: {}, title: supportingText } }],
           [IconContext, { slots: iconSlots }],
           [ButtonContext, { slots: { [DEFAULT_SLOT]: {}, info } }],
           [TooltipTriggerContext, { isOpen: pinned || triggerOpen, onOpenChange: setTriggerOpen }]

@@ -21,7 +21,7 @@ npm install @godaddy/antares
 
 ## Customization
 
-Use `Text` with the `title`, `value`, and `description` slots. Each part accepts text or rich content. Format currencies and percentages before rendering the value.
+Use a `Heading` or `Text` with the `title` slot for the title, and `Text` with the `value` and `description` slots for the metric. Each part accepts text or rich content. Format currencies and percentages before rendering the value.
 
 Put the title and a `TooltipTrigger` in a `Flex` row to place them side by side. Give the trigger's `Button` the `info` slot to style it as a compact info button.
 
@@ -31,11 +31,11 @@ To display the value and description side by side, put them in a `Flex` row.
 
 ## Migration
 
-Move `title`, `data`, and `description` into `Text` children with the corresponding `title`, `value`, and `description` slots. Move `titleInfo` into a `Tooltip` whose trigger is a `Button` with the `info` slot. Replace `trend` with an `Icon` in the matching slot, such as `<Icon slot="positive" icon="arrow-up" />`. Replace `compact` with a `Flex` row around the value and description.
+Move `title` into a `Heading` with the `title` slot, and move `data` and `description` into `Text` children with the `value` and `description` slots. Move `titleInfo` into a `Tooltip` whose trigger is a `Button` with the `info` slot. Replace `trend` with an `Icon` in the matching slot, such as `<Icon slot="positive" icon="arrow-up" />`. Replace `compact` with a `Flex` row around the value and description.
 
 ## Accessibility
 
-- Use a `Heading` with the `title` slot when the title should appear in the page's heading outline.
+- A title `Heading` defaults to level 3. Set `level` to fit the page's heading outline, or use `Text` instead to keep the title out of it.
 - The info tooltip opens on hover or keyboard focus. Pressing the `info` button pins or unpins the tooltip. Escape dismisses a tooltip opened by hover or focus.
 - Give the info `Button` an `aria-label`, such as “More information.”
 - Icons in the trend slots are hidden from assistive technology. Include the direction and time period in the description so the trend is clear from the text alone.
@@ -44,7 +44,7 @@ Move `title`, `data`, and `description` into `Text` children with the correspond
 
 ```tsx
 <MetricsLockup>
-  <Text slot="title" />
+  <Heading slot="title" />
   <Text slot="value" />
   <Text slot="description" />
   {/* ... */}

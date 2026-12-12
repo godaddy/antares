@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { resetPointer } from '#test/utils/test-helpers.tsx';
 import { DefaultExample } from '../examples/default.tsx';
+import { WithInfoExample } from '../examples/with-info.tsx';
 import { WithTrendExample } from '../examples/with-trend.tsx';
 import { CompactExample } from '../examples/compact.tsx';
 import { PlaygroundExample } from '../examples/metrics-lockup-playground.tsx';
@@ -18,9 +19,9 @@ describe('@godaddy/antares', function antares() {
   beforeEach(resetPointer);
   describe('#MetricsLockup', function metricsLockupTests() {
     it('renders title, value, and description', async function rendersBasic() {
-      const { getByText } = await render(<DefaultExample />);
+      const { getByRole, getByText } = await render(<DefaultExample />);
 
-      await expect.element(getByText('Total Revenue')).toBeVisible();
+      await expect.element(getByRole('heading', { level: 3, name: 'Total Revenue' })).toBeVisible();
       await expect.element(getByText('$1,234.56')).toBeVisible();
       await expect.element(getByText('vs. last month')).toBeVisible();
     });
@@ -28,7 +29,7 @@ describe('@godaddy/antares', function antares() {
     it('mutes the title and description from the surrounding text color', async function passiveText() {
       const { getByText } = await render(
         <div style={{ color: 'rgb(255, 255, 255)', '--ux-1m9ys0v': 'rgb(118, 118, 118)' } as CSSProperties}>
-          <DefaultExample />
+          <PlaygroundExample />
         </div>
       );
       const probe = document.createElement('span');
@@ -42,7 +43,7 @@ describe('@godaddy/antares', function antares() {
     });
 
     it('shows tooltip on focus of info trigger', async function showsTooltip() {
-      const { container, getByRole } = await render(<DefaultExample />);
+      const { container, getByRole } = await render(<WithInfoExample />);
       container.tabIndex = -1;
       container.focus();
       await expect.element(container).toHaveFocus();
@@ -55,7 +56,7 @@ describe('@godaddy/antares', function antares() {
     });
 
     it('pins tooltip open on click and unpins on second click', async function pinsTooltip() {
-      const { getByRole } = await render(<DefaultExample />);
+      const { getByRole } = await render(<WithInfoExample />);
       const button = getByRole('button', { name: 'More information' });
 
       await userEvent.click(button);
@@ -73,7 +74,7 @@ describe('@godaddy/antares', function antares() {
     });
 
     it('hides tooltip on Escape', async function hidesOnEscape() {
-      const { container, getByRole } = await render(<DefaultExample />);
+      const { container, getByRole } = await render(<WithInfoExample />);
       container.tabIndex = -1;
       container.focus();
       await expect.element(container).toHaveFocus();
