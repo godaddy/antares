@@ -161,6 +161,22 @@ export function preloadTestIcons() {
         <path d="M20 12.75H4a.75.75 0 1 1 0-1.5h16a.75.75 0 1 1 0 1.5z" fill="currentColor" />
       </svg>
     ),
+    'arrow-up': (
+      <svg fill="none" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
+        <path
+          d="M18.53 9.47l-6-6a.75.75 0 0 0-1.06 0l-6 6a.75.75 0 0 0 1.06 1.06l4.72-4.72V20a.75.75 0 0 0 1.5 0V5.81l4.72 4.72a.75.75 0 0 0 1.06-1.06z"
+          fill="currentColor"
+        />
+      </svg>
+    ),
+    'arrow-down': (
+      <svg fill="none" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
+        <path
+          d="M18.53 14.53l-6 6a.75.75 0 0 1-1.06 0l-6-6a.75.75 0 0 1 1.06-1.06l4.72 4.72V4a.75.75 0 0 1 1.5 0v14.19l4.72-4.72a.75.75 0 0 1 1.06 1.06z"
+          fill="currentColor"
+        />
+      </svg>
+    ),
     plus: (
       <svg fill="none" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
         <path
