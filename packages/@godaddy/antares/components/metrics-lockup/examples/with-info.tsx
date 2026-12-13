@@ -1,7 +1,7 @@
 import { Button, Flex, Heading, Icon, MetricsLockup, Text, Tooltip, TooltipTrigger } from '@godaddy/antares';
 
 /**
- * Put the title and a tooltip trigger in a `Flex` row. A `Button` with the `info` slot opens the tooltip on hover or focus, and pressing it pins the tooltip.
+ * Put the title and a `TooltipTrigger` in a `Flex` row. Give the trigger and its `Button` the `info` slot, so the tooltip opens on hover or focus and pressing the button pins it.
  * @order 2
  */
 export function WithInfoExample() {
@@ -9,7 +9,7 @@ export function WithInfoExample() {
     <MetricsLockup>
       <Flex alignItems="center" gap="sm">
         <Heading slot="title">Total Revenue</Heading>
-        <TooltipTrigger>
+        <TooltipTrigger slot="info">
           <Button slot="info" aria-label="More information">
             <Icon icon="information" />
           </Button>

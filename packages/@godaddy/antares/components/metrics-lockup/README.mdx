@@ -23,7 +23,7 @@ npm install @godaddy/antares
 
 Use a `Heading` or `Text` with the `title` slot for the title, and `Text` with the `value` and `description` slots for the metric. Each part accepts text or rich content. Format currencies and percentages before rendering the value.
 
-Put the title and a `TooltipTrigger` in a `Flex` row to place them side by side. Give the trigger's `Button` the `info` slot to style it as a compact info button.
+Put the title and a `TooltipTrigger` in a `Flex` row to place them side by side. Give the trigger and its `Button` the `info` slot to make a compact info button that pins its tooltip when pressed. A lockup has one info tooltip; other tooltips inside it work as usual.
 
 Place an `Icon` with the `positive`, `negative`, or `neutral` slot next to the description in a `Flex` row. The slot sets the color, and the icon shows the direction, so a decrease can still read as positive.
 

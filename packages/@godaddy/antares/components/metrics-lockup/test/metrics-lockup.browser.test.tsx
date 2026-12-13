@@ -8,6 +8,7 @@ import { WithInfoExample } from '../examples/with-info.tsx';
 import { WithTrendExample } from '../examples/with-trend.tsx';
 import { CompactExample } from '../examples/compact.tsx';
 import { PlaygroundExample } from '../examples/metrics-lockup-playground.tsx';
+import { OtherTooltipExample } from '../examples/other-tooltip.tsx';
 
 function trendIcon(container: HTMLElement, icon: string) {
   const element = container.querySelector(`svg[data-icon="${icon}"]`);
@@ -71,6 +72,21 @@ describe('@godaddy/antares', function antares() {
       await userEvent.click(button);
 
       await expect.element(getByRole('tooltip')).not.toBeInTheDocument();
+    });
+
+    it('pins only the info tooltip', async function pinsOnlyInfo() {
+      const { getByRole } = await render(<OtherTooltipExample />);
+      const info = getByRole('tooltip', { name: 'The total revenue across all products for the selected period.' });
+      const other = getByRole('tooltip', { name: 'Compared with the previous calendar month.' });
+
+      await userEvent.click(getByRole('button', { name: 'More information' }));
+
+      await expect.element(info).toBeVisible();
+      await expect.element(other).not.toBeInTheDocument();
+
+      await userEvent.tab();
+      await expect.element(other).toBeVisible();
+      await expect.element(info).toBeVisible();
     });
 
     it('hides tooltip on Escape', async function hidesOnEscape() {

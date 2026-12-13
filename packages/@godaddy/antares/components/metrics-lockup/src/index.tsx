@@ -33,7 +33,7 @@ const iconSlots = {
 
 /**
  * Displays a single metric with an optional title and description. Pressing the `info` slot's button
- * pins or unpins its tooltip.
+ * pins or unpins the tooltip of the `TooltipTrigger` in the `info` slot.
  *
  * @example
  * ```tsx
@@ -64,7 +64,10 @@ export const MetricsLockup = forwardRef<HTMLDivElement, MetricsLockupProps>(func
           [HeadingContext, { slots: { [DEFAULT_SLOT]: {}, title: supportingText } }],
           [IconContext, { slots: iconSlots }],
           [ButtonContext, { slots: { [DEFAULT_SLOT]: {}, info } }],
-          [TooltipTriggerContext, { isOpen: pinned || triggerOpen, onOpenChange: setTriggerOpen }]
+          [
+            TooltipTriggerContext,
+            { slots: { [DEFAULT_SLOT]: {}, info: { isOpen: pinned || triggerOpen, onOpenChange: setTriggerOpen } } }
+          ]
         ]}
       >
         {children}

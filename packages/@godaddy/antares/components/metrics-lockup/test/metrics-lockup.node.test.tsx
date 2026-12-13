@@ -5,6 +5,7 @@ import { WithTrendExample } from '../examples/with-trend.tsx';
 import { CompactExample } from '../examples/compact.tsx';
 import { PlaygroundExample } from '../examples/metrics-lockup-playground.tsx';
 import { TypesExample } from '../examples/types.tsx';
+import { OtherTooltipExample } from '../examples/other-tooltip.tsx';
 import { renderToString } from 'react-dom/server';
 
 describe('@godaddy/antares', function antares() {
@@ -27,6 +28,10 @@ describe('@godaddy/antares', function antares() {
 
     it('renders PlaygroundExample', function playgroundExample() {
       expect(renderToString(<PlaygroundExample />)).toMatchSnapshot();
+    });
+
+    it('renders OtherTooltipExample', function otherTooltipExample() {
+      expect(renderToString(<OtherTooltipExample />)).toMatchSnapshot();
     });
 
     it('renders TypesExample', function typesExample() {

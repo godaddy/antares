@@ -43,7 +43,7 @@ export function PlaygroundExample({
         <Flex alignItems="center" gap="sm">
           <Text slot="title">{title}</Text>
           {titleInfo && (
-            <TooltipTrigger>
+            <TooltipTrigger slot="info">
               <Button slot="info" aria-label="More information">
                 <Icon icon="information" />
               </Button>

@@ -1,11 +1,14 @@
-import { createContext, forwardRef, useContext, type RefObject, type ReactNode } from 'react';
+import { createContext, forwardRef, type RefObject, type ReactNode } from 'react';
 import { mergeProps } from 'react-aria';
 import {
+  type ContextValue,
   Tooltip as RACTooltip,
   type TooltipProps as RACTooltipProps,
   TooltipTrigger as RACTooltipTrigger,
   type TooltipTriggerComponentProps as RACTooltipTriggerProps,
-  OverlayArrow as RACOverlayArrow
+  OverlayArrow as RACOverlayArrow,
+  type SlotProps,
+  useSlottedContext
 } from 'react-aria-components';
 import { useTypographyClassName } from '#components/_internal/typography';
 import { Flex } from '#components/layout/flex';
@@ -15,7 +18,7 @@ import styles from './index.module.css';
 // Allow for the 6px radius, Box's 1px transparent border, and position rounding.
 const ARROW_BOUNDARY_OFFSET = 8;
 
-export interface TooltipTriggerProps extends RACTooltipTriggerProps {
+export interface TooltipTriggerProps extends RACTooltipTriggerProps, SlotProps {
   /** The delay time in milliseconds for the tooltip to show up on hover. @default 250 */
   delay?: number;
 
@@ -69,8 +72,9 @@ export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(function Tooltip
   );
 });
 
-/** Lets a parent control the open state of every `TooltipTrigger` inside it. The trigger's own props win. */
-export const TooltipTriggerContext = createContext<Pick<TooltipTriggerProps, 'isOpen' | 'onOpenChange'> | null>(null);
+/** Lets a parent control the open state of a slotted `TooltipTrigger`. The trigger's own props win. */
+export const TooltipTriggerContext =
+  createContext<ContextValue<Pick<TooltipTriggerProps, 'isOpen' | 'onOpenChange'>, never>>(null);
 
 /**
  * Tooltip trigger component.
@@ -78,7 +82,8 @@ export const TooltipTriggerContext = createContext<Pick<TooltipTriggerProps, 'is
  * @param props - {@link TooltipTriggerProps}
  */
 export const TooltipTrigger = function TooltipTrigger(props: TooltipTriggerProps) {
-  const { delay = 250, closeDelay = 250, ...rest } = mergeProps(useContext(TooltipTriggerContext), props);
+  const { slot, ...local } = props;
+  const { delay = 250, closeDelay = 250, ...rest } = mergeProps(useSlottedContext(TooltipTriggerContext, slot), local);
 
   return <RACTooltipTrigger delay={delay} closeDelay={closeDelay} {...rest} />;
 };
