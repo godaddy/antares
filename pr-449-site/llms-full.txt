@@ -1,6 +1,6 @@
 # Antares
 
-<Meta title="Welcome" />
+<Component title="Welcome" />
 
 # Antares
 
@@ -105,10 +105,9 @@ Any bundler that supports CSS imports will work with Antares. If your bundler do
 
 <ComponentCards />
 
-
 # Accordion
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -193,10 +192,16 @@ For a single independent section, use Collapsible without an Accordion.
 
 <ArgTypes of={Stories.Props} />
 
-
 # Alert
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
+
+## Features [#features]
+
+- Seven emphasis categories with an optional composed icon
+- Consumer-owned title, body, actions, and dismissal
+- Native props on the outer surface and overridable presentation defaults for its children
+- Container-based action reflow with logical layout for RTL
 
 ## Installation [#installation]
 
@@ -208,41 +213,80 @@ npm install --save @godaddy/antares
 
 <Examples of={Stories.Examples} />
 
+## Customization [#customization]
+
+Alert positions and styles its regions. The examples compose `Icon slot="indicator"`, `Heading slot="title"`,
+`CloseButton`, `Content`, and `ButtonGroup` as direct children in that order. Omit any regions you don't need.
+
+- Put the body inside `Content`. The title and body regions are separated by one grid unit at every width.
+  A direct `Heading slot="title"` lets the body extend underneath the close button in narrow containers.
+  If there is no direct title, `Content` stays beside the close button. A title inside `Content` still receives
+  the title styling.
+- Choose the glyph on the icon, for example `<Icon slot="indicator" icon="alert" />`. It is decorative and defaults
+  to `1.625rem` for each dimension absent from the SVG (26 px with a 16 px root font size). To size a custom SVG the
+  same way as a CDN icon, register it with a `viewBox` and omit its `width` and `height` attributes. You can also set
+  either dimension on `Icon` or omit the indicator when the message stands alone.
+- Pass `onPress` on `CloseButton` and hide the alert from the parent. Use `Button slot="close"` for a visible label.
+- Extract regions into a component by returning them from a fragment. A wrapper element is not placed in the layout
+  grid, so put custom layout inside `Content`.
+- Props on a child win over Alert's defaults. Classes merge and local style properties win.
+- Use `emphasis` to set the alert’s tone. Alert applies `className`, `style`, `ref`, and native HTML attributes to
+  its surface.
+- Omitted regions collapse. On wider alerts, the title and body share a column with a gap before the vertically
+  centered actions. The close button has its own column. In narrow alerts with a message, actions appear under
+  the message. With no message, actions and the close button share one row. Choose action and dismissal labels
+  that fit the available space, or set wrapping on those controls.
+
 ## Accessibility [#accessibility]
 
 ### Keyboard [#keyboard]
 
-| Key | Description |
+| Key | Action |
 | --- | --- |
-| `Tab` | Moves focus to the dismiss button or action button |
-| `Space` / `Enter` | Activates the focused button |
+| `Tab` / `Shift + Tab` | Moves between controls in the consumer's source order |
+| `Enter` / `Space` | Activates the focused button |
+
+With this source order, Tab reaches the close button before any links in the message or buttons in the action group.
+Resizing the alert preserves that sequence.
 
 ### Screen readers [#screen-readers]
 
-The alert container uses `role="alert"`, which creates an ARIA live region. When an alert is rendered or its content changes, screen readers announce the message automatically — the user does not need to navigate to the alert to hear it.
+The surface defaults to `role="alert"`, an assertive live region. Use `role="status"` for polite updates when appropriate.
 
-### Dismiss button label [#dismiss-button-label]
+Choose the `Heading` level for the surrounding page. The `title` slot styles the title but does not set `aria-labelledby` or `aria-describedby` on `Alert`. Add explicit labeling attributes when the surface needs an accessible name. `CloseButton` defaults to `aria-label="Close"`; set `aria-label` directly on that button for localization or more context.
 
-The dismiss button defaults to `aria-label="Close"`. Override it via `ariaLabels={{ close: '...' }}` to provide more specific context for screen readers (e.g. `"Dismiss payment warning"`). This is especially useful when multiple alerts are visible at the same time.
+The parent controls visibility and focus restoration after dismissal.
 
 ## Best Practices [#best-practices]
 
-- Write alert content from the user's perspective: describe what happened and what they can do next, not the underlying technical error.
-- Use `critical` only when the user truly cannot continue without resolving the issue. Overusing it reduces its impact.
-- Always provide a `title` when the alert includes a dismiss button — it improves the reading experience for screen reader users.
-- When using `actions`, prefer `secondary` or `tertiary` Button variants. Avoid placing a primary action inside an alert.
-- Do not stack multiple alerts of the same emphasis; consolidate the message into a single alert.
+- Explain what happened and how the user can respond.
+- Reserve critical emphasis and assertive announcements for messages that warrant interruption.
+- Prefer secondary or tertiary actions inside an alert.
+- Keep interactive source order aligned with the reading order.
+- Test long content, RTL, and enlarged text in narrow containers.
 
 ## Props [#props]
+
+```tsx
+<Alert>
+  <Icon slot="indicator" icon="information" />
+  <Heading slot="title" />
+  <CloseButton />
+  <Content>
+    <Text />
+  </Content>
+  <ButtonGroup />
+  {/* ... */}
+</Alert>
+```
 
 ### Alert [#alert]
 
 <ArgTypes of={Stories.Props} />
 
-
 # Avatar
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -310,10 +354,9 @@ When an Avatar triggers an action, compose it with `Pressable` so the Avatar kee
 
 <ArgTypes of={Stories.Props} />
 
-
 # Button
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 Buttons trigger actions. To navigate, use `LinkButton`; `isExternal` adds an icon and opens a new tab.
 For selection, use `ChipGroup` for filters or `ToggleButtonGroup` for a set of options.
@@ -347,10 +390,9 @@ npm install --save @godaddy/antares
 
 <ArgTypes of={Stories.CloseButtonProps} />
 
-
 # Calendar
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -410,10 +452,9 @@ import { Calendar } from '@godaddy/antares';
 
 <ArgTypes of={Stories.RangeCalendarProps} />
 
-
 # Card
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 Card groups related content, like media, text, and actions, on a single surface. On its own, a Card
 is a static surface, or a link when you pass `href`. Put Cards in a `CardGroup` to make them
@@ -474,10 +515,9 @@ and `[data-disabled]` to style Card states.
 
 <ArgTypes of={Stories.CardSelectionIndicatorProps} />
 
-
 # Carousel
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Installation [#installation]
 
@@ -495,10 +535,9 @@ npm install --save @godaddy/antares
 
 <ArgTypes of={Stories.Props} />
 
-
 # Bar Chart
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -616,10 +655,9 @@ For better performance:
 
 <ArgTypes of={Stories.Props} />
 
+# ChartLegend
 
-# DonutChart
-
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Installation [#installation]
 
@@ -633,19 +671,58 @@ npm install @godaddy/antares
 
 ## Props [#props]
 
-### DonutChart [#donutchart]
+Place it as a direct child of `DonutChart`. Elsewhere it renders nothing. `BarChart` and `LineChart` show their legend with `legendPosition`.
 
 <ArgTypes of={Stories.Props} />
 
+# DonutChart
 
-# Gauge Chart
-
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Installation [#installation]
 
 ```bash
-npm install --save @godaddy/antares
+npm install @godaddy/antares
+```
+
+## Examples [#examples]
+
+<Examples of={Stories.Examples} />
+
+## Props [#props]
+
+```tsx
+<DonutChart data={[{ name: 'Online', value: 70 }, { name: 'In store', value: 30 }]} aria-label="Sales by channel">
+  <DonutChartCenter>
+    <Text slot="value" size="2xl">100%</Text>
+    <Text slot="description">Total sales</Text>
+  </DonutChartCenter>
+  <ChartLegend />
+</DonutChart>
+```
+
+Compose the optional center and legend in either order. Use `Text` in the `value` and `description` slots. An explicit `Text size` overrides the responsive default. The chart links to the mounted description using its `id`, or generates one when the slot has no `id`.
+
+### DonutChart [#donutchart]
+
+<ArgTypes of={Stories.Props} />
+
+### DonutChartCenter [#donutchartcenter]
+
+<ArgTypes of={Stories.DonutChartCenterProps} />
+
+### ChartLegend [#chartlegend]
+
+<ArgTypes of={Stories.ChartLegendProps} />
+
+# GaugeChart
+
+<Component of={{}} name="Overview" />
+
+## Installation [#installation]
+
+```bash
+npm install @godaddy/antares
 ```
 
 ## Examples [#examples]
@@ -654,45 +731,46 @@ npm install --save @godaddy/antares
 
 ## Troubleshooting [#troubleshooting]
 
-### Gauge Not Sizing Correctly [#gauge-not-sizing-correctly]
-
-The component uses `container-type: inline-size` and fills its parent width. Ensure the parent has a defined width:
-
-```tsx
-// ❌ No width constraint — gauge may stretch to full viewport
-<GaugeChart label="50%" value={50} aria-label="Progress" />
-
-// ✅ Parent provides width context
-<div style={{ width: 200 }}>
-  <GaugeChart label="50%" value={50} aria-label="Progress" />
-</div>
-
-// ✅ Or use className for max-width
-<GaugeChart className="my-gauge" label="50%" value={50} aria-label="Progress" />
-```
-
-### Value Out of Range [#value-out-of-range]
-
-Values outside the valid range are clamped silently at runtime. For continuous mode the range is 0–100; for segmented mode the range is 0 to the segment count.
-
-```tsx
-// ✅ Continuous: 0–100
-<GaugeChart label="75%" value={75} aria-label="Score" />
-
-// ✅ Segmented: 0 to segments
-<GaugeChart label="3/5" value={3} segments={5} aria-label="Risk level" />
-```
+If the gauge collapses or stretches too far, give its parent a usable width. The gauge sizes itself to its container.
 
 ## Props [#props]
+
+```tsx
+<GaugeChart>
+  <GaugeChartCenter>
+    <Text slot="value" />
+    <Text slot="description" />
+    {/* ... */}
+  </GaugeChartCenter>
+  <GaugeChartRange>
+    <Text slot="min" />
+    <Text slot="max" />
+    {/* ... */}
+  </GaugeChartRange>
+</GaugeChart>
+```
+
+Place `GaugeChartCenter` before `GaugeChartRange` when using both so keyboard focus follows the visual order. Use `Text` in the `value` and `description` slots. An explicit `Text size` overrides the responsive default. The chart links to the description using its existing ID or a generated one. Use `labelType="text"` for a smaller default and `valueLabel` for accessible value text.
+
+Unslotted elements in `GaugeChartCenter` sit inside the arc by default. With a `value` slot, they sit in a row above the arc. In `GaugeChartRange`, they sit below the range labels. Wrap several controls in a `Flex` to arrange them together.
+
+Continuous values are clamped to 0–100. Segmented values are clamped to 0–`segments`.
 
 ### GaugeChart [#gaugechart]
 
 <ArgTypes of={Stories.Props} />
 
+### GaugeChartCenter [#gaugechartcenter]
+
+<ArgTypes of={Stories.GaugeChartCenterProps} />
+
+### GaugeChartRange [#gaugechartrange]
+
+<ArgTypes of={Stories.GaugeChartRangeProps} />
 
 # Heatmap Chart
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -914,10 +992,9 @@ See the *Custom tooltip* example for a full comparison card.
 
 <ArgTypes of={Stories.HeatmapTooltipProps} />
 
-
 # LineChart
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Installation [#installation]
 
@@ -999,10 +1076,9 @@ Ensure `tooltip`, `showCrosshair`, or `showDataPoints` are not set to `false`, a
 
 <ArgTypes of={Stories.Props} />
 
-
 # Checkbox
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Installation [#installation]
 
@@ -1253,10 +1329,9 @@ Always provide clear error messages and use appropriate validation states:
 
 <ArgTypes of={Stories.CheckboxIndicatorProps} />
 
-
 # Chip
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -1375,8 +1450,7 @@ trailing chevron to communicate that the control opens a menu.
 </ChipGroup>
 ```
 
-For a menu trigger, the button and menu are composed as siblings inside
-`MenuTrigger`:
+For a menu trigger, compose `MenuTrigger`, `Popover`, and `Menu`:
 
 ```tsx
 <MenuTrigger>
@@ -1384,10 +1458,11 @@ For a menu trigger, the button and menu are composed as siblings inside
     <Text />
     <Icon />
   </ChipButton>
-  <Menu>
-    <MenuItem />
-    {/* ... */}
-  </Menu>
+  <Popover>
+    <Menu>
+      <MenuItem />
+    </Menu>
+  </Popover>
 </MenuTrigger>
 ```
 
@@ -1407,10 +1482,9 @@ For a menu trigger, the button and menu are composed as siblings inside
 
 <ArgTypes of={Stories.ChipButtonProps} />
 
-
 # CircularProgress
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Installation [#installation]
 
@@ -1422,28 +1496,52 @@ npm install --save @godaddy/antares
 
 <Examples of={Stories.Examples} />
 
+## Customization [#customization]
+
+Compose `Box slot="track"` for the circular indicator and `Box slot="value"` or `Text slot="value"`
+for formatted or custom content. The root's children render function provides progress state,
+including `percentage`, `valueText`, and `isIndeterminate`. Custom ranges and `formatOptions` apply
+consistently to the indicator and formatted value. Use `valueLabel` to customize the accessible
+value text and the default visible value together.
+
+Use `status="default"`, `"success"`, `"warning"`, or `"critical"` to choose the fill color,
+matching ProgressBar. The default is `"default"`.
+
+The track and value share a grid area so the value is centered over the circle. Customize the
+layout with Grid props, `className`, and `style`. Omit any optional part without changing the
+progress semantics.
+
 ## Accessibility [#accessibility]
 
-### ARIA Support [#aria-support]
-
-- `role="progressbar"` on the container
-- `aria-valuenow` is omitted while indeterminate; otherwise it reflects the current value (clamped to 0–100)
-- `aria-valuemin` and `aria-valuemax` define the range (default `0`–`100`)
-- `aria-valuetext` and visible value text are omitted while indeterminate; otherwise `aria-valuetext` provides a formatted string (e.g. `"60%"`) via `Intl.NumberFormat`; the same string is rendered inside the circle. Override the text with the `aria-valuetext` prop, or control formatting with `formatOptions`
-- `aria-labelledby` associates the visible label when the `label` prop is provided
-- `aria-describedby` wires the `helperText` to the progressbar for screen readers
-- The decorative SVG and output text are hidden via `aria-hidden="true"`
+- Provide `Label`, `aria-label`, or `aria-labelledby` for the accessible name.
+- The root retains `role="progressbar"`, including when no visible value is composed.
+- `Text slot="description"` is associated automatically after hydration, preserving external `aria-describedby` references.
+  For an association in server-rendered HTML, explicitly set the description's `id` and the root's `aria-describedby`.
+- Indeterminate progress hides the value slot and omits `aria-valuenow` and `aria-valuetext`.
+  Known limitation: custom `Text slot="value"` content with `maxLines` can remain visible.
+  Omit `maxLines` or use the children render function to omit the value slot while `isIndeterminate` is true.
+- The circular track and repeated visible value are decorative and hidden from assistive technology.
+- Reduced motion stops the activity animation while keeping the indicator visible.
 
 ## Props [#props]
+
+```tsx
+<CircularProgress>
+  <Box slot="track" />
+  <Box slot="value" />
+  <Label />
+  <Text slot="description" />
+  {/* ... */}
+</CircularProgress>
+```
 
 ### CircularProgress [#circularprogress]
 
 <ArgTypes of={Stories.Props} />
 
-
 # Collapsible
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -1558,10 +1656,9 @@ Panel content stays mounted when collapsed. Reset form state explicitly when the
 
 <ArgTypes of={Stories.CollapsiblePanelProps} />
 
-
 # DatePicker
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -1666,14 +1763,12 @@ controls to jump directly. Resizing changes the presentation on the next opening
 
 <ArgTypes of={Stories.DateRangePickerValueProps} />
 
-
 # Drawer
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
-An overlay panel that slides in from a screen edge. Built on the same RAC stack as `Modal` (a
-modal overlay with an `elevation="overlay"` panel and CSS transitions), it supports sidebar
-navigation and bottom sheets.
+An overlay panel that slides in from a screen edge, for sidebar navigation and bottom sheets. It can
+be swiped closed, and drawers can be nested.
 
 `DrawerTrigger` wraps a trigger button and a `<Drawer>`, handling open
 state automatically.
@@ -1692,21 +1787,22 @@ npm install --save @godaddy/antares
 
 ### Keyboard [#keyboard]
 
-| Key      | Action                                                |
-| -------- | ----------------------------------------------------- |
-| `Escape` | Close the drawer (unless `isKeyboardDismissDisabled`) |
-| `Tab`    | Move focus within the drawer (focus is trapped)       |
+| Key      | Action                                           |
+| -------- | ------------------------------------------------ |
+| `Escape` | Close the top drawer (unless `preventDismissal`) |
+| `Tab`    | Move focus within the drawer (focus is trapped)  |
 
 ### ARIA [#aria]
 
-- `role="dialog"` with `aria-modal="true"` on the drawer panel (via RAC Modal)
+- `role="dialog"` with `aria-modal="true"` on the drawer panel (via RAC Sheet)
 - A `Heading slot="title"` labels the dialog via `aria-labelledby`; otherwise pass `aria-label`
 
 ## Best Practices [#best-practices]
 
 - Provide a `Heading slot="title"` or an `aria-label` so the dialog has an accessible name.
-- Use `isDismissable` to allow closing via backdrop click.
-- Don't nest drawers.
+- A drawer closes by swipe, Escape, or backdrop press. Use `preventDismissal` only when closing
+  needs an explicit action, and compose a `CloseButton` so there is one.
+- Nest drawers to go deeper into a flow, not to show unrelated content side by side.
 
 ## Props [#props]
 
@@ -1729,10 +1825,9 @@ npm install --save @godaddy/antares
 
 <ArgTypes of={Stories.DrawerTriggerProps} />
 
-
 # DropZone
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Installation [#installation]
 
@@ -1785,10 +1880,9 @@ The button's accessible name is built from two sources, combined in order:
 
 <ArgTypes of={Stories.Props} />
 
-
 # FieldError
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -1810,10 +1904,9 @@ npm install --save @godaddy/antares
 
 <ArgTypes of={Stories.Props} />
 
-
 # FileTrigger
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -1848,10 +1941,9 @@ npm install --save @godaddy/antares
 
 <ArgTypes of={Stories.Props} />
 
-
 # Heading
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -1878,10 +1970,9 @@ npm install --save @godaddy/antares
 
 <ArgTypes of={Stories.Props} />
 
-
 # Icon
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 The `Icon` component provides a flexible and performant way to display SVG icons with extensive customization options. Built on top of the Bento Icon system, it features on-demand loading from a CDN, automatic caching, and enhanced props for the Antares design system.
 
@@ -1918,8 +2009,9 @@ The component extends `BentoIconProps` and passes through all standard HTML attr
 
 ## Basic Usage [#basic-usage]
 
-<Story of={Stories.Icon} inline />
-<Source language='tsx' code={SourceIcon} />
+<Component inline />
+
+<Component language="tsx" code="import { Icon, type IconProps } from '@godaddy/antares';\n\n/**\n * Example Icon component demonstrating basic usage with default star icon\n *\n * Renders a star icon with aria-label for accessibility and accepts additional\n * props to override defaults. Used in Storybook documentation and examples.\n *\n * @order 1\n * @param props - Partial IconProps (excluding ref) to override default icon properties\n * @returns JSX element rendering the Icon component with star icon\n *\n * @example\n * ```typescript\n * // Basic usage with defaults\n * <DefaultExample />\n *\n * // With custom dimensions and color\n * <DefaultExample width={24} height={24} color=\"blue\" />\n * ```\n */\nexport function DefaultExample(props: Partial<Omit<IconProps, 'ref'>>) {\n  return <Icon icon=\"star\" aria-label=\"Star icon\" {...props} />;\n}" />
 
 ## Size Variants [#size-variants]
 
@@ -2283,10 +2375,9 @@ For performance optimization:
 2. **Use sprite mode**: For repeated icons, consider sprite mode which consolidates multiple icons into a single SVG sprite sheet, reducing DOM size and improving performance when the same icon appears multiple times
 3. **Minimize icon sets**: Only load icons that are actually used
 
-
 # Image
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -2316,10 +2407,9 @@ npm install @godaddy/antares
 
 <ArgTypes of={Stories.Props} />
 
-
 # InlineDrawer
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 `InlineDrawerPanel` is the collapsible content for the accordion pattern — a thin wrapper over RAC `DisclosurePanel` that hides when collapsed. The trigger is any component you slot in with `slot="trigger"` — there's no dedicated trigger component.
 
@@ -2382,10 +2472,9 @@ npm install --save @godaddy/antares
 
 <ArgTypes of={Stories.InlineDrawerPanelProps} />
 
-
 # Input
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 `Input` is the single-line control inside a field, not a field on its own. Prefer `TextField` or `NumberField` as the parent; see those components for fuller examples.
 
@@ -2412,10 +2501,9 @@ npm install --save @godaddy/antares
 
 <ArgTypes of={Stories.Props} />
 
-
 # Label
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -2440,10 +2528,9 @@ npm install --save @godaddy/antares
 
 <ArgTypes of={Stories.Props} />
 
-
 # Box
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 `Box` is a polymorphic layout component that renders as any HTML element or custom component via the `as` prop. It provides consistent spacing, elevation, rounding, and self-alignment within flex or grid containers.
 
@@ -2509,10 +2596,9 @@ slot unless the provider includes an unslotted default. Nested providers replace
 
 <ArgTypes of={Stories.Props} />
 
-
 # Flex
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 `Flex` is a one-dimensional layout component for arranging children in rows or columns with alignment and spacing control. It extends `Box`, inheriting all `Box` capabilities (padding, elevation, rounding, self-alignment, and polymorphic `as` prop).
 
@@ -2555,10 +2641,9 @@ All gap and padding values are derived from the theme. If no theme is provided, 
 
 <ArgTypes of={Stories.Props} />
 
-
 # Grid
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 `Grid` is a two-dimensional CSS Grid layout component for complex grid-based layouts. It extends `Box`, inheriting all `Box` capabilities (padding, elevation, rounding, self-alignment, and polymorphic `as` prop).
 
@@ -2599,10 +2684,9 @@ Grid uses CSS logical properties which automatically adapt to RTL layouts. Grid 
 
 <ArgTypes of={Stories.Props} />
 
-
 # ListBox
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -2641,24 +2725,20 @@ npm install --save @godaddy/antares
 
 <ArgTypes of={Stories.ListBoxItemProps} />
 
-
 # Menu
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
-An accessible dropdown menu built on React Aria. It supports grouping with optional
-titles, multi-select checkbox items, leading icons, submenus, and two sizes. It
-reuses Antares' `Popover` for the overlay and `Checkbox` indicator for selection.
+`MenuTrigger` wraps a trigger element and a `Popover` containing `Menu`. The menu is fully keyboard-navigable, supports typeahead search, and handles open/close state automatically. The trigger applies `hideArrow` and card styling to all popovers, including nested submenus.
 
 ## Features [#features]
 
-- Grouping with an optional title via `MenuGroup`, plus `MenuSeparator` dividers
-- Multi-select groups: set `selectionMode="multiple"` on a `MenuGroup` to render
-  its items as checkboxes, while other groups stay plain action items
-- Optional leading `icon` per item; links (`href`) and disabled items
-- Submenus via `SubmenuTrigger`
-- Two sizes (`sm`, `md`); set `size` explicitly on each submenu `Menu`
-- Usable anchored to a trigger or standalone (e.g. inside a bottom-sheet `Drawer`)
+- **Trigger and popover**: `MenuTrigger` wraps any trigger and opens a `Popover` with automatic card styling and hidden arrow. Use for desktop; use `Drawer` for mobile.
+- **Menu title and groups**: Place an optional `Heading` as a sibling to `Menu` (not `slot="title"`). Use `MenuGroup` + `Header` + `Heading` for section labels; group headings are presentational.
+- **Composable rows**: Each `MenuItem` renders a string label or composed content (icons, checkboxes). Use render props (`isSelected`, `selectionMode`) and pass `textValue` for typeahead.
+- **Single or multiple selection**: Set `selectionMode="single"` or `"multiple"` on `Menu` or per-`MenuGroup`. Use controlled state or `defaultSelectedKeys` for uncontrolled menus.
+- **Separators and submenus**: `Separator` divides items. `SubmenuTrigger` nests a `Popover` + `Menu` for hierarchies.
+- **Popover or drawer**: Open from `MenuTrigger` for positioned overlays, or place `Menu` in a `Drawer` for full-screen/mobile.
 
 ## Installation [#installation]
 
@@ -2672,39 +2752,63 @@ npm install --save @godaddy/antares
 
 ## Accessibility [#accessibility]
 
-- **Space/Enter**: activate an item; **Escape**: close
-- **Arrow Up/Down**: move between items; **Home/End**: first/last
-- **Arrow Right/Left**: open/close a submenu
-- **Type to select**: jump to a matching item (string labels are used as `textValue`)
-- Multi-select items use RAC's `menuitemcheckbox` role; the checkbox indicator is
-  decorative (`aria-hidden`) and the item owns interaction
+### Keyboard [#keyboard]
+
+| Key                  | Action                                       |
+| -------------------- | -------------------------------------------- |
+| `Enter` / `Space`    | Activates the focused item                   |
+| `Arrow Up` / `Down`  | Moves focus between items                    |
+| `Home` / `End`       | Jumps to the first or last item              |
+| `Arrow Right`        | Opens the submenu (if present)               |
+| `Arrow Left`         | Closes the submenu and returns focus         |
+| `Escape`             | Closes the menu (or submenu)                 |
+| Typeahead (letters)  | Jumps to the item matching the typed letter  |
+
+### ARIA [#aria]
+
+- **Menu accessible name**: Set `aria-label` on the `<Menu>` to name the list (e.g., "Actions", "Share with"). This is separate from any `Heading` title in the popover.
+- **Roles**: Single-select items use `menuitemradio`; multiple-select use `menuitemcheckbox`. Unselectable items use `menuitem`.
+- **Selection indicators are decorative**: A checkbox, radio check, or chevron-right icon is purely visual. The item owns the `aria-checked` state.
+- **Group headings**: The group `Heading` receives `role="presentation"` automatically and acts as a label for the group, not a real heading level.
 
 ## Best Practices [#best-practices]
 
-- Give each selectable `MenuItem` a stable `id`, and provide the `Menu` an
-  `aria-label` when there is no visible label.
-- Use a leading `icon` for recognition, not as the only label - keep a text label.
-- Reserve checkbox groups for multi-select; use plain groups for one-shot actions.
-- A `Menu` is a collection: it only renders `MenuItem`, `MenuGroup`,
-  `MenuSeparator`, and `SubmenuTrigger`. For rich content (a `Calendar`, a form),
-  close the menu from `onAction` and open a separate `Popover` anchored with
-  `triggerRef` instead of putting it in a submenu.
+- **Title placement**: Place an optional `Heading` as a sibling to `Menu`, not wrapped inside (do not use `slot="title"`; see "Title and groups" example).
+- **Menu name**: Set `aria-label` on `<Menu>` to name the list ("Actions", "Share with", "Theme").
+- **Stable IDs**: Give each `MenuItem` a unique `id` for React tracking across re-renders.
+- **Typeahead**: For composed labels (icons, checkboxes), provide `textValue` to `MenuItem` for typeahead search.
+- **Selection modes**: Set `selectionMode` on `Menu` (all items) or per-`MenuGroup` (only group). Use controlled state for tracking.
+- **Submenus**: Use `SubmenuTrigger` with `chevron-right` icon. Keyboard navigation is automatic.
+- **Mobile**: Replace `MenuTrigger` + `Popover` with `Drawer` on narrow viewports; reuse the same `Menu`.
+- **Avoid complex content**: Forms, date pickers, and multi-line content belong in a separate overlay, not in menu items.
 
 ## Props [#props]
 
 ```tsx
 <MenuTrigger>
   <Button />
-  <Menu>
-    <MenuGroup>
+  <Popover>
+    <Heading />
+    <Menu>
       <MenuItem />
-      <MenuSeparator />
-    </MenuGroup>
-    <SubmenuTrigger>
-      <MenuItem />
-      <Menu />
-    </SubmenuTrigger>
-  </Menu>
+      <Separator />
+      <MenuGroup>
+        <Header>
+          <Heading />
+        </Header>
+        <MenuItem />
+      </MenuGroup>
+      <SubmenuTrigger>
+        <MenuItem />
+        <Popover>
+          <Menu>
+            <MenuItem />
+          </Menu>
+        </Popover>
+      </SubmenuTrigger>
+      {/* ... */}
+    </Menu>
+  </Popover>
 </MenuTrigger>
 ```
 
@@ -2724,18 +2828,17 @@ npm install --save @godaddy/antares
 
 <ArgTypes of={Stories.MenuItemProps} />
 
-### MenuSeparator [#menuseparator]
+### Separator [#separator]
 
-<ArgTypes of={Stories.MenuSeparatorProps} />
+<ArgTypes of={Stories.SeparatorProps} />
 
 ### SubmenuTrigger [#submenutrigger]
 
 <ArgTypes of={Stories.SubmenuTriggerProps} />
 
-
 # MetricsLockup
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 MetricsLockup displays a metric value prominently, with an optional title and tooltip for context, an optional trend icon to show direction of change, and a description label below the value.
 
@@ -2777,10 +2880,9 @@ npm install --save @godaddy/antares
 
 <ArgTypes of={Stories.Props} />
 
-
 # Modal
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 `ModalTrigger` wraps a trigger button and a `<Modal>`, handling open state automatically. Based on RAC `DialogTrigger`.
 
@@ -2841,10 +2943,9 @@ npm install --save @godaddy/antares
 
 <ArgTypes of={Stories.ModalTriggerProps} />
 
-
 # NumberField
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -2885,10 +2986,9 @@ npm install --save @godaddy/antares
 
 <ArgTypes of={Stories.Props} />
 
-
 # Pagination
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -2957,13 +3057,13 @@ provided by Antares.
 
 <ArgTypes of={Stories.PaginationDotsProps} />
 
-
 # Popover
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 `PopoverTrigger` wraps a trigger button and a `<Popover>`, handling open state and positioning automatically.
 Based on RAC `DialogTrigger`. To anchor a popover to an element it doesn't wrap, pass `triggerRef` instead.
+A parent can set `hideArrow` and `containerProps` through `PopoverContext`. Props on `Popover` still win.
 
 ## Installation [#installation]
 
@@ -3019,10 +3119,9 @@ npm install --save @godaddy/antares
 
 <ArgTypes of={Stories.PopoverTriggerProps} />
 
-
 # Pressable
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -3088,10 +3187,9 @@ Do not add `role="button"` to a native `<button>` or `<a>` unless you intentiona
 
 <ArgTypes of={Stories.Props} />
 
-
 # ProgressBar
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Installation [#installation]
 
@@ -3131,10 +3229,9 @@ Grid props, `className`, and `style`.
 
 <ArgTypes of={Stories.Props} />
 
-
 # ProgressSteps
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -3143,7 +3240,8 @@ Grid props, `className`, and `style`.
 - Timeline (past / current / future) derived from a single `currentStep` prop
 - Auto-generated step numbers (opt out with `hideStepNumbers`)
 - Interactive (navigable) and inert (display-only) steps
-- Title truncation and RTL support
+- Horizontal steps keep full titles and scroll when they overflow, fading each edge with more steps to reveal
+- RTL support
 - Rendered as a `<nav>` landmark with an ordered list for assistive technology
 
 ## Installation [#installation]
@@ -3160,6 +3258,7 @@ npm install --save @godaddy/antares
 
 - Step numbers (`"N. "`) are prepended automatically — keep them where possible, as user testing shows people recognize the component better with them. Set `hideStepNumbers` to omit them.
 - `orientation` switches between `horizontal` (accent bar on top) and `vertical` (accent bar on the leading edge).
+- Horizontal steps share the width equally while they fit. Past that, each step keeps its full title and the list scrolls, with `data-overflow-start` and `data-overflow-end` on the scroll area while more steps remain in that direction.
 - `currentStep` is the single source of truth for the timeline. Omit it for a not-yet-started flow where every step is `future`; pass the step count for a fully completed flow where every step is `past`.
 - `status` is independent of timeline and only controls the status icon and (for `error`) the accent bar color.
 - Pass `className` to the container or an individual step to extend the styles.
@@ -3167,6 +3266,7 @@ npm install --save @godaddy/antares
 ## Accessibility [#accessibility]
 
 - The container renders a `<nav>` landmark; set `aria-label` to name it (defaults to `"Progress"`).
+- `overflowLabels` names the scroll controls and defaults to "Scroll previous" and "Scroll next". Provide localized labels that describe the logical direction rather than "left" or "right".
 - Steps are an ordered list (`<ol>`/`<li>`) so assistive technology conveys position and count.
 - The current step is marked with `aria-current="step"`.
 - Interactive steps are real buttons: focusable in the natural **Tab** order and activated with **Enter** or **Space**. Status icons are decorative (`aria-hidden`).
@@ -3176,14 +3276,14 @@ npm install --save @godaddy/antares
 
 - Drive the timeline from `currentStep` rather than styling individual steps.
 - Provide `onPress` only for steps a user can actually navigate to; leave it off for display-only steps.
-- Keep titles short — they truncate with an ellipsis when space is tight.
+- Keep titles short so horizontal steps fit without scrolling.
 - Always give the container an `aria-label` that describes the flow (e.g. `"Checkout progress"`).
 
 ## Troubleshooting [#troubleshooting]
 
 - **No step is highlighted:** `currentStep` is omitted, negative, or out of range. Set it to the active step's 0-based index.
 - **A step isn't clickable:** it has no `onPress`, so it's inert by design. Add `onPress` to make it interactive.
-- **Titles overflow:** that's expected — titles truncate. Shorten the title.
+- **Horizontal steps scroll:** the titles don't fit side by side. Shorten the titles, give the container more room, or use `orientation="vertical"`.
 
 ## Props [#props]
 
@@ -3202,10 +3302,9 @@ npm install --save @godaddy/antares
 
 <ArgTypes of={Stories.ProgressStepProps} />
 
-
 # Radio
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Installation [#installation]
 
@@ -3400,10 +3499,9 @@ Always provide clear error messages:
 
 <ArgTypes of={Stories.GroupProps} />
 
-
 # RangeField
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -3516,10 +3614,9 @@ Negative values are supported. Set a negative `minValue` and ensure every scalar
 
 Provide finite bounds where `minValue` is less than `maxValue`, a finite `step` greater than zero, and finite values inside the configured range.
 
-
 # Responsive
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -3571,10 +3668,9 @@ CSS instead of rendering different trees. Validate layouts with long text, RTL, 
 enlargement, and browser zoom. Resizing the viewport alone does not test every effect of zoom. Use
 pointer and hover media features to detect input capabilities, not widths.
 
-
 # SegmentedController
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Installation [#installation]
 
@@ -3592,7 +3688,11 @@ npm install --save @godaddy/antares
 
 Components automatically add data attributes for styling different states:
 
-**SegmentedController Container:** `data-disabled`
+**SegmentedController Container:** `data-size`
+
+**SegmentedController radiogroup:** `data-disabled`
+
+**SegmentedController scroll area:** `data-overflow-start` and `data-overflow-end` while more segments remain in that direction
 
 **SegmentedControllerItem:** `data-selected`, `data-hovered`, `data-pressed`, `data-focus-visible`, `data-disabled`
 
@@ -3611,6 +3711,7 @@ Components automatically add data attributes for styling different states:
 - `aria-checked` indicates selection state
 - `aria-disabled` for disabled segments
 - `aria-label` required on the container for screen readers
+- `overflowLabels` names the scroll controls and defaults to "Scroll previous" and "Scroll next". Provide localized labels that describe the logical direction rather than "left" or "right".
 
 ## Best Practices [#best-practices]
 
@@ -3642,10 +3743,9 @@ Components automatically add data attributes for styling different states:
 
 <ArgTypes of={Stories.SegmentedControllerItemProps} />
 
-
 # Select
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -3699,10 +3799,9 @@ npm install --save @godaddy/antares
 
 <ArgTypes of={Stories.SelectItemProps} />
 
-
 # SizeProvider
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -3728,10 +3827,9 @@ npm install --save @godaddy/antares
 
 <ArgTypes of={Stories.Props} />
 
-
 # Skeleton
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -3774,10 +3872,9 @@ npm install @godaddy/antares
 
 <ArgTypes of={Stories.Props} />
 
-
 # Structure primitives
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 **Shared structural containers.** These generic, layout-only components are the building blocks for composing a component's interior (a `Modal`, a card, a panel). They are semantic containers built on `Flex`, so they accept the same layout props (`direction`, `gap`, `alignItems`, `justifyContent`, `padding`, ...).
 
@@ -3825,10 +3922,9 @@ Each container works in two modes:
 
 <ArgTypes of={Stories.CornerActionsProps} />
 
-
 # Switch
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -3950,17 +4046,16 @@ Use the interactive root data attributes for state-based customization. The trac
 
 <ArgTypes of={Stories.Props} />
 
-
 # Tabs
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
 - Accessible Tabs semantics powered by React Aria Components.
 - Underline and Manilla visual treatments.
 - Controlled and uncontrolled selection.
-- Automatic horizontal overflow controls that move one tab at a time.
+- Automatic horizontal overflow controls that move one tab at a time, with a fade on each edge that has more tabs to reveal.
 - Localized labels for the automatic overflow controls.
 
 ## Installation [#installation]
@@ -3986,6 +4081,7 @@ Tabs require an accessible label on `TabList`. Use the keyboard to move between 
 The component exposes state through data attributes:
 
 - `Tabs`: `data-design="underline"` or `data-design="manilla"`.
+- `TabList` scroll area: `data-overflow-start` and `data-overflow-end` while more tabs remain in that direction.
 - `Tab`: `data-selected`, `data-hovered`, `data-pressed`, `data-focus-visible`, and `data-disabled`.
 - `TabPanel`: `data-inert` when a force-mounted inactive panel is not interactive.
 
@@ -4033,10 +4129,9 @@ Use `TabList`'s `containerProps` to customize the outer tab list shell, such as 
 
 <ArgTypes of={Stories.TabPanelProps} />
 
-
 # Tag
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Installation [#installation]
 
@@ -4094,10 +4189,9 @@ The colored dot is decorative and invisible to screen readers. The text label mu
 
 <ArgTypes of={Stories.Props} />
 
-
 # TextArea
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 `TextArea` is the multiline control inside a field, not a field on its own. Prefer `TextField` as the parent; see that component for fuller examples.
 
@@ -4124,10 +4218,9 @@ npm install --save @godaddy/antares
 
 <ArgTypes of={Stories.Props} />
 
-
 # TextField
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -4170,10 +4263,9 @@ npm install --save @godaddy/antares
 
 <ArgTypes of={Stories.Props} />
 
-
 # TextLockup
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Features [#features]
 
@@ -4267,10 +4359,9 @@ Wrap the title in `Header` when using `CornerActions`.
 
 <ArgTypes of={Stories.Props} />
 
-
 # Text
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 `Text` is body copy and `Detail` is supporting copy: captions, metadata, and hints.
 
@@ -4305,10 +4396,9 @@ npm install --save @godaddy/antares
 
 <ArgTypes of={Stories.DetailProps} />
 
-
 # ToggleButton
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 ## Installation [#installation]
 
@@ -4327,6 +4417,8 @@ npm install --save @godaddy/antares
 Components automatically add data attributes for styling different states:
 
 **ToggleButtonGroup Container:** `data-size`
+
+**ToggleButtonGroup scroll area:** `data-overflow-start` and `data-overflow-end` while more buttons remain in that direction
 
 **ToggleButton Item:** `data-selected`, `data-hovered`, `data-pressed`, `data-focus-visible`, `data-disabled`
 
@@ -4376,6 +4468,7 @@ Individual components can be styled by passing `className` props:
 - `selectionMode="multiple"` → `role="toolbar"` on container, `role="button"` + `aria-pressed` per item
 - `aria-label` (or `aria-labelledby`) is required on the group container
 - Icon-only items require `aria-label` on each `ToggleButton`
+- `overflowLabels` names the scroll controls and defaults to "Scroll previous" and "Scroll next". Provide localized labels that describe the logical direction rather than "left" or "right".
 
 ## Troubleshooting [#troubleshooting]
 
@@ -4489,10 +4582,9 @@ Use icon-only items only when the icon's meaning is universally recognized. Alwa
 
 <ArgTypes of={Stories.ToggleButtonProps} />
 
-
 # Tooltip
 
-<Meta of={Stories} name="Overview" />
+<Component of={{}} name="Overview" />
 
 Tooltips appear after a short delay when hovering, and immediately when the element receives focus.
 Once a tooltip has been shown, subsequent tooltips appear without delay.
@@ -4555,10 +4647,104 @@ npm install --save @godaddy/antares
 
 <ArgTypes of={Stories.TooltipTriggerProps} />
 
+# Virtualizer
+
+<Component of={{}} name="Overview" />
+
+## Features [#features]
+
+- **Windowed rendering**: Mounts the visible items and a few neighbors instead of the whole collection.
+- **Wraps a collection**: Works with `ListBox`, `CardGroup`, and a composed `Select` popover. The collection stays the scrolling surface, so the `Virtualizer` adds no DOM or styling of its own.
+- **Layouts**: `ListLayout` for rows and `GridLayout` for uniform grids, with fixed or measured item sizes.
+- **React Aria integration**: Selection, keyboard navigation, typeahead, and focus keep working for items outside the viewport.
+
+## Installation [#installation]
+
+```bash
+npm install --save @godaddy/antares
+```
+
+## Examples [#examples]
+
+Wrap the collection in `Virtualizer`. For a collection with its own scroll area, give it a definite block size and `overflow: auto`. Each item needs a stable `id` and a readable `textValue`.
+
+<Examples of={Stories.Examples} />
+
+## Customization [#customization]
+
+- **List sizes**: Use `rowSize` when every item is the same height. Use `estimatedRowSize` with `shouldObserveItemSize` when content wraps or can be enlarged.
+- **Grid sizes**: Pass `new Size(width, height)` for `minItemSize` and `maxItemSize`. Set `preserveAspectRatio` to keep a fixed cell height. Pair `GridLayout` with `layout="grid"` on the child collection so keyboard movement matches the cell geometry.
+- **Item fit**: For fixed-size items, use `blockSize: '100%'` and `boxSizing: 'border-box'` to fill the space the layout assigns. For measured items, let the content determine the block size.
+- **Stability**: Keep the layout class and `layoutOptions` stable across renders, and use stable item `id`s when filtering or appending data.
+- **Select**: `SelectOptions` owns its list, so compose `Popover`, `Content`, and `ListBox` yourself to place a `Virtualizer` inside a `Select`.
+- **CardGroup**: Prefer `CardGroup` when items are selectable surfaces with media or actions. Keep CSS grid columns and gaps off the group so the virtualizer layout owns geometry.
+
+## Accessibility [#accessibility]
+
+### Keyboard [#keyboard]
+
+React Aria owns keyboard navigation and focus while items enter and leave the viewport, so do not add a competing key handler. Keys reach items that are not mounted yet.
+
+| Key | Action |
+| --- | --- |
+| `Tab` / `Shift + Tab` | Moves focus into and out of the collection as a single tab stop |
+| `Arrow Up` / `Arrow Down` | Moves focus to the previous or next item, or row in a grid |
+| `Arrow Left` / `Arrow Right` | Moves focus between columns in a grid. Directions reverse in RTL |
+| `Page Up` / `Page Down` | Moves focus by about one viewport of items |
+| `Home` / `End` | Moves focus to the first or last item, even when it is offscreen |
+| `Enter` / `Space` | Selects the focused item according to the collection's `selectionMode` |
+| Typeahead (letters) | Moves focus to the item whose `textValue` matches |
+
+### Screen readers [#screen-readers]
+
+- Give every standalone `ListBox` or `CardGroup` an `aria-label` or `aria-labelledby`, and a `Select` a visible `Label`.
+- Items expose their position in the full collection with `aria-posinset` and `aria-setsize`, even though only some are mounted.
+- Offscreen items are not in the DOM. Browser find and print only see the mounted items, so offer search, filtering, or an export when people need the whole collection.
+- Keep interactive controls out of `ListBoxItem`. For items with actions, use `CardGroup`.
+
+## Best Practices [#best-practices]
+
+- Virtualize only when the unvirtualized collection is slow. Small collections are simpler to render normally.
+- Keep selection and other item state outside the rendered rows, because offscreen rows unmount.
+- Virtualization controls rendering, not fetching. Keep pagination, loading, and retries in your application.
+- Avoid animating item positions or adding CSS gaps. Use the layout's `gap` option instead.
+- Render empty states with the collection's `renderEmptyState`, not as an item.
+
+## Troubleshooting [#troubleshooting]
+
+- **No items appear:** check that the collection has a nonzero inline size. If it has its own scroll area, give it a definite block size and enable overflow scrolling.
+- **Items overlap or clip:** make `rowSize` match the rendered height, or use `estimatedRowSize` for variable content.
+- **A composed Select opens with its selected option out of view:** reveal the focused option from the list's `onFocus` handler, as shown in the Select example.
+- **Scroll jumps after an update:** keep item ids and the layout identity stable.
+- **No items in server markup:** Virtualized items render once the browser measures the viewport.
+- **A custom composition does not virtualize:** `Virtualizer` needs a React Aria collection. CSS `Grid` or `Flex` markup is not one.
+
+## Props [#props]
+
+```tsx
+<Virtualizer layout={ListLayout} layoutOptions={{ rowSize: 48 }}>
+  <ListBox style={{ display: 'block', overflow: 'auto', blockSize: 288 }}>
+    <ListBoxItem />
+    {/* ... */}
+  </ListBox>
+</Virtualizer>
+```
+
+### Virtualizer [#virtualizer]
+
+<ArgTypes of={Stories.Props} />
+
+### ListLayout options [#listlayout-options]
+
+<ArgTypes of={Stories.ListLayoutOptionsProps} />
+
+### GridLayout options [#gridlayout-options]
+
+<ArgTypes of={Stories.GridLayoutOptionsProps} />
 
 # Build product experiences with Antares.
 
-<Meta title="Blocks" id="blocks" />
+<Component title="Blocks" id="blocks" />
 
 ## Install a block [#install-a-block]
 
@@ -4590,10 +4776,9 @@ npx shadcn@latest add godaddy/antares/blocks/sign-in-form
 
 <Block id="sign-in-form" description="A simple Antares sign-in experience." of={SignInFormStories.Preview} />
 
-
 # Gallery
 
-<Meta of={Stories} name="Overview" id="blocks-gallery" />
+<Component of={{}} name="Overview" id="blocks-gallery" />
 
 <Block
   id="gallery"
@@ -4601,10 +4786,9 @@ npx shadcn@latest add godaddy/antares/blocks/sign-in-form
   of={Stories.Preview}
 />
 
-
 # Overview dashboard
 
-<Meta of={Stories} name="Overview" id="blocks-overview-dashboard" />
+<Component of={{}} name="Overview" id="blocks-overview-dashboard" />
 
 <Block
   id="overview-dashboard"
@@ -4612,10 +4796,9 @@ npx shadcn@latest add godaddy/antares/blocks/sign-in-form
   of={Stories.Preview}
 />
 
-
 # Project inquiry form
 
-<Meta of={Stories} name="Overview" id="blocks-project-inquiry-form" />
+<Component of={{}} name="Overview" id="blocks-project-inquiry-form" />
 
 <Block
   id="project-inquiry-form"
@@ -4623,9 +4806,8 @@ npx shadcn@latest add godaddy/antares/blocks/sign-in-form
   of={Stories.Preview}
 />
 
-
 # Sign-in form
 
-<Meta of={Stories} name="Overview" id="blocks-sign-in-form" />
+<Component of={{}} name="Overview" id="blocks-sign-in-form" />
 
 <Block id="sign-in-form" description="A simple Antares sign-in experience." of={Stories.Preview} />
