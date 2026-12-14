@@ -1,8 +1,7 @@
 .tabs {
-  --_tabs-item-block-space: var(--size-space-md, calc(var(--ux-1sbfig8, 0.25rem) * 2));
+  --_tabs-item-block-space: var(--size-space-050, calc(var(--ux-1sbfig8, 0.25rem) * 2));
   --_tabs-item-inline-space: var(--size-space-070, calc(var(--ux-1sbfig8, 0.25rem) * 3));
   --_tabs-list-gap: var(--size-space-100, calc(var(--ux-1sbfig8, 0.25rem) * 5));
-  --_tabs-manilla-space: var(--size-space-070, calc(var(--ux-1sbfig8, 0.25rem) * 3));
   --_tabs-control-inline-space: var(--size-space-010, calc(var(--ux-1sbfig8, 0.25rem) * 0.5));
   --_tabs-border-width: 1px;
   --_tabs-underline-width: 4px;
@@ -98,7 +97,6 @@
     border-top-right-radius: 6px;
     border-bottom: 0;
     padding-block-end: calc(var(--_tabs-item-block-space) + var(--_tabs-border-width));
-    padding-inline: var(--_tabs-manilla-space);
     transition: color 150ms ease;
 
     @media (prefers-reduced-motion: reduce) {
