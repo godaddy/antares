@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { render } from 'vitest-browser-react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { preloadTestIcons, resetPointer } from '#test/utils/test-helpers.tsx';
+import { preloadTestIcons, resetPointer, resolveColor } from '#test/utils/test-helpers.tsx';
 import { DefaultExample } from '../examples/default.tsx';
 import { WithInfoExample } from '../examples/with-info.tsx';
 import { WithTrendExample } from '../examples/with-trend.tsx';
@@ -27,17 +27,19 @@ describe('@godaddy/antares', function antares() {
       await expect.element(getByText('vs. last month')).toBeVisible();
     });
 
+    it('keeps value digits the same width', async function tabularValue() {
+      const { getByText } = await render(<DefaultExample />);
+
+      expect(getComputedStyle(getByText('$1,234.56').element()).fontVariantNumeric).toBe('tabular-nums');
+    });
+
     it('mutes the title and description from the surrounding text color', async function passiveText() {
       const { getByText } = await render(
         <div style={{ color: 'rgb(255, 255, 255)', '--ux-1m9ys0v': 'rgb(118, 118, 118)' } as CSSProperties}>
           <PlaygroundExample />
         </div>
       );
-      const probe = document.createElement('span');
-      probe.style.color = 'color-mix(in oklch, transparent, rgb(255, 255, 255) 60%)';
-      document.body.append(probe);
-      const expected = getComputedStyle(probe).color;
-      probe.remove();
+      const expected = resolveColor('color-mix(in oklch, transparent, rgb(255, 255, 255) 60%)');
 
       expect(getComputedStyle(getByText('Total Revenue').element()).color).toBe(expected);
       expect(getComputedStyle(getByText('vs. last month').element()).color).toBe(expected);
@@ -110,18 +112,17 @@ describe('@godaddy/antares', function antares() {
 
       await expect.element(getByRole('heading', { level: 3, name: 'Conversion Rate' })).toBeVisible();
       await expect.element(getByText('+3.2% vs. last month')).toBeVisible();
-      expect(getComputedStyle(trendIcon(container, 'arrow-up')).color).toBe('rgb(0, 128, 0)');
+      expect(getComputedStyle(trendIcon(container, 'arrow-up')).color).toBe(
+        resolveColor('var(--color-feedback-success-text, var(--ux-1ep3kxj, #00a63f))')
+      );
     });
 
     it('colors a negative trend icon', async function rendersTrendNegative() {
       const { container } = await render(<CompactExample />);
-      const probe = document.createElement('span');
-      probe.style.color = 'var(--color-feedback-critical-text, var(--ux-1fhc073, #db1802))';
-      document.body.append(probe);
-      const expected = getComputedStyle(probe).color;
-      probe.remove();
 
-      expect(getComputedStyle(trendIcon(container, 'arrow-down')).color).toBe(expected);
+      expect(getComputedStyle(trendIcon(container, 'arrow-down')).color).toBe(
+        resolveColor('var(--color-feedback-critical-text, var(--ux-1fhc073, #db1802))')
+      );
     });
 
     it('mutes a neutral trend icon like the description', async function rendersTrendNeutral() {
