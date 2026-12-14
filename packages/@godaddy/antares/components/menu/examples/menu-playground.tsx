@@ -28,6 +28,8 @@ export interface PlaygroundExampleProps {
   showSubmenu?: boolean;
   /** Show separators. */
   showSeparators?: boolean;
+  /** Distance in px from the trigger to the menu. Defaults to the menu's own gap. */
+  offset?: number;
 }
 
 /** @ignore */
@@ -36,7 +38,8 @@ export function PlaygroundExample({
   multipleSelection = false,
   showGroups = true,
   showSubmenu = true,
-  showSeparators = true
+  showSeparators = true,
+  offset
 }: PlaygroundExampleProps) {
   const [selected, setSelected] = useState<Selection>(new Set(['sort-date']));
   const [multiSelected, setMultiSelected] = useState<Selection>(new Set(['name', 'date']));
@@ -63,7 +66,7 @@ export function PlaygroundExample({
   return (
     <MenuTrigger>
       <Button variant="primary">Menu Playground</Button>
-      <Popover aria-label="Menu">
+      <Popover aria-label="Menu" offset={offset}>
         <Menu
           aria-label="Example Menu"
           selectionMode={selectionMode}
