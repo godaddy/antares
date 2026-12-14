@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { render } from 'vitest-browser-react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { resetPointer } from '#test/utils/test-helpers.tsx';
+import { preloadTestIcons, resetPointer } from '#test/utils/test-helpers.tsx';
 import { DefaultExample } from '../examples/default.tsx';
 import { WithInfoExample } from '../examples/with-info.tsx';
 import { WithTrendExample } from '../examples/with-trend.tsx';
@@ -130,6 +130,15 @@ describe('@godaddy/antares', function antares() {
       expect(getComputedStyle(trendIcon(container, 'minus')).color).toBe(
         getComputedStyle(getByText('vs. last month').element()).color
       );
+    });
+
+    it('sizes a trend icon that has its own width and height', async function trendIconSize() {
+      preloadTestIcons();
+      const { container } = await render(<PlaygroundExample trend="neutral" />);
+      await expect.poll(() => trendIcon(container, 'minus').getAttribute('width')).toBe('24');
+
+      const { width, height } = trendIcon(container, 'minus').getBoundingClientRect();
+      expect([width, height]).toEqual([20, 20]);
     });
 
     it('renders the compact value and description side by side below the title', async function rendersCompactInline() {

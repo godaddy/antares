@@ -28,6 +28,8 @@
 }
 
 .trend {
+  width: 1lh;
+  height: 1lh;
   line-height: var(--_metrics-lockup-icon-size);
   flex-shrink: 0;
 }
