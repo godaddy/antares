@@ -50,6 +50,25 @@ export function resetPointer() {
 }
 
 /**
+ * Resolve a CSS color, including `var()` and `color-mix()` values, to the color
+ * the browser computes for it in this document, so it can be compared with an
+ * element's computed color.
+ *
+ * @example
+ * ```tsx
+ * expect(getComputedStyle(icon).color).toBe(resolveColor('var(--color-feedback-critical-text, #db1802)'));
+ * ```
+ */
+export function resolveColor(color: string) {
+  const probe = document.createElement('span');
+  probe.style.color = color;
+  document.body.append(probe);
+  const resolved = getComputedStyle(probe).color;
+  probe.remove();
+  return resolved;
+}
+
+/**
  * Register the icon glyphs used across the test suite.
  *
  * CDN icons are loaded asynchronously over the network and are not available in
