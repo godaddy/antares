@@ -8,6 +8,7 @@ import { IconContext } from '#components/icon';
 import { Flex, type FlexProps } from '#components/layout/flex';
 import { TextContext } from '#components/text';
 import { TooltipTriggerContext } from '#components/tooltip';
+import { composeClassName } from '#utils/render-props.ts';
 import styles from './index.module.css';
 
 export interface MetricsLockupProps extends Omit<FlexProps, 'direction' | 'gap' | 'title'> {
@@ -47,7 +48,7 @@ const iconSlots = {
  * ```
  */
 export const MetricsLockup = forwardRef<HTMLDivElement, MetricsLockupProps>(function MetricsLockup(props, ref) {
-  const { children, ...rest } = props;
+  const { children, className, ...rest } = props;
   const [pinned, setPinned] = useState(false);
   const [triggerOpen, setTriggerOpen] = useState(false);
   const info = {
@@ -59,7 +60,7 @@ export const MetricsLockup = forwardRef<HTMLDivElement, MetricsLockupProps>(func
   } as const;
 
   return (
-    <Flex {...rest} ref={ref} direction="column" gap="sm">
+    <Flex {...rest} ref={ref} direction="column" gap="sm" className={composeClassName(className, styles.lockup)}>
       <RACProvider
         values={[
           [TextContext, { slots: textSlots }],
