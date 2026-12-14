@@ -34,10 +34,6 @@
   flex-shrink: 0;
 }
 
-.trend :where(*) {
-  fill: currentColor;
-}
-
 .positive {
   color: green;
 }
