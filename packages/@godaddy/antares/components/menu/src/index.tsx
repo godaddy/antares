@@ -66,6 +66,8 @@ export function MenuTrigger(props: MenuTriggerProps) {
           PopoverContext,
           {
             hideArrow: true,
+            // The gap is a CSS margin, so skip React Aria's default 8px offset.
+            offset: 0,
             containerProps: { className: styles.overlay }
           }
         ]
