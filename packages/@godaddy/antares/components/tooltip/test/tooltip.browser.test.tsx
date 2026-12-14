@@ -3,6 +3,8 @@ import { cdp, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { describe, it, vi } from 'vitest';
 import { resetHover } from '#test/utils/test-helpers.tsx';
+import { Button, Tooltip, TooltipTrigger } from '@godaddy/antares';
+import { TooltipTriggerContext } from '#components/tooltip';
 import assume from 'assume';
 
 describe('@godaddy/antares', function antares() {
@@ -42,6 +44,26 @@ describe('@godaddy/antares', function antares() {
       } finally {
         await setReducedMotion('no-preference');
       }
+    });
+
+    it("lets a slotted trigger's own props win over the context", async function localPropsWin() {
+      const { getByRole } = await render(
+        <TooltipTriggerContext.Provider value={{ slots: { info: { isOpen: true } } }}>
+          <TooltipTrigger slot="info">
+            <Button>From context</Button>
+            <Tooltip>Opened by the context</Tooltip>
+          </TooltipTrigger>
+          <TooltipTrigger slot="info" isOpen={false}>
+            <Button>Local</Button>
+            <Tooltip>Closed by its own prop</Tooltip>
+          </TooltipTrigger>
+        </TooltipTriggerContext.Provider>
+      );
+
+      await vi.waitFor(async function open() {
+        assume(getByRole('tooltip').query()?.textContent).includes('Opened by the context');
+      });
+      assume(getByRole('tooltip').elements()).has.length(1);
     });
 
     it('hides tooltip on Escape', async function escapeHide() {
