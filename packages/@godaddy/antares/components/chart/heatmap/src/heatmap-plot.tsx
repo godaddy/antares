@@ -117,7 +117,7 @@ export function HeatmapPlot(props: HeatmapPlotProps) {
         handleCellLeave();
         return;
       }
-      handleCellEnter(active.datum, active.xVal, active.yVal, centerX, cell.top);
+      handleCellEnter(active.datum, active.xVal, active.yVal, centerX, cell.top, cell.bottom);
     },
     [parentRef, handleCellEnter, handleCellLeave, rtl, yLabels, xLabels, margin.left, margin.right, margin.bottom]
   );
@@ -285,31 +285,6 @@ export function HeatmapPlot(props: HeatmapPlotProps) {
             </Group>
           </svg>
 
-          {/* Column labels, pinned to the bottom edge. They scroll sideways with the cells. */}
-          {xLabels && (
-            <div className={styles.xAxisLayer} style={{ height: margin.bottom }}>
-              <svg width={svgWidth} height={margin.bottom} aria-hidden="true">
-                <Group left={margin.left}>
-                  <AxisBottom
-                    {...xTickProps}
-                    axisClassName={styles.axisX}
-                    innerRef={xAxisRef}
-                    scale={xScale}
-                    tickFormat={formatXTick}
-                    tickLabelProps={function getXTickProps(v) {
-                      return getTickLabelProps(String(v) === String(hoveredX), 'middle');
-                    }}
-                  />
-                </Group>
-              </svg>
-            </div>
-          )}
-
-          {/* Covers the corner where the pinned labels meet, so neither axis draws into it. */}
-          {xLabels && yLabels && (
-            <div className={styles.corner} style={{ width: yAxisWidth, height: margin.bottom }} aria-hidden="true" />
-          )}
-
           {/* Row labels, pinned to the inline start edge. They scroll up and down with the cells. */}
           {yLabels && (
             <div className={styles.yAxisLayer} style={{ width: yAxisWidth }}>
@@ -344,6 +319,31 @@ export function HeatmapPlot(props: HeatmapPlotProps) {
                 </Group>
               </svg>
             </div>
+          )}
+
+          {/* Column labels, pinned to the bottom edge. They scroll sideways with the cells. */}
+          {xLabels && (
+            <div className={styles.xAxisLayer} style={{ height: margin.bottom }}>
+              <svg width={svgWidth} height={margin.bottom} aria-hidden="true">
+                <Group left={margin.left}>
+                  <AxisBottom
+                    {...xTickProps}
+                    axisClassName={styles.axisX}
+                    innerRef={xAxisRef}
+                    scale={xScale}
+                    tickFormat={formatXTick}
+                    tickLabelProps={function getXTickProps(v) {
+                      return getTickLabelProps(String(v) === String(hoveredX), 'middle');
+                    }}
+                  />
+                </Group>
+              </svg>
+            </div>
+          )}
+
+          {/* Covers the corner where the pinned labels meet, so neither axis draws into it. */}
+          {xLabels && yLabels && (
+            <div className={styles.corner} style={{ width: yAxisWidth, height: margin.bottom }} aria-hidden="true" />
           )}
         </div>
       )}

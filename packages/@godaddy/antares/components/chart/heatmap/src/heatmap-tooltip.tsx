@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { cx } from 'cva';
 import type { TooltipData } from '@visx/xychart';
 import { Tooltip, TooltipContainer } from '#components/chart/_internal/tooltip';
 import type { ColorBucket, DataPoint, HeatmapCell, InternalSeriesConfig } from '../../types.ts';
@@ -35,6 +36,39 @@ export interface HeatmapTooltipProps<T extends object = HeatmapCell> {
    * shared tooltip container. Return `null` to show no tooltip for a cell.
    */
   children?: (props: HeatmapTooltipRenderProps<T>) => ReactNode;
+}
+
+/** Space between the cell and the tooltip's arrow tip (px). */
+const TOOLTIP_GAP = 8;
+/** Smallest distance kept between the tooltip and the viewport edge (px). */
+const VIEWPORT_MARGIN = 8;
+/** The arrow stays at least this far from the tooltip's corners (px). */
+const ARROW_INSET = 16;
+
+interface TooltipPlacement {
+  left: number;
+  top: number;
+  below: boolean;
+  arrowLeft: number;
+}
+
+/**
+ * Places the tooltip above the cell, or below it when there is no room above, and keeps it inside the
+ * viewport horizontally. The arrow offset keeps pointing at the cell after the tooltip is shifted.
+ */
+function placeTooltip(
+  size: { width: number; height: number },
+  anchor: { x: number; top: number; bottom: number }
+): TooltipPlacement {
+  const { innerWidth, innerHeight } = window;
+  const fitsAbove = anchor.top - TOOLTIP_GAP - size.height >= VIEWPORT_MARGIN;
+  const fitsBelow = anchor.bottom + TOOLTIP_GAP + size.height <= innerHeight - VIEWPORT_MARGIN;
+  const below = !fitsAbove && fitsBelow;
+  const maxLeft = Math.max(innerWidth - VIEWPORT_MARGIN - size.width, VIEWPORT_MARGIN);
+  const left = Math.min(Math.max(anchor.x - size.width / 2, VIEWPORT_MARGIN), maxLeft);
+  const arrowLeft = Math.min(Math.max(anchor.x - left, ARROW_INSET), Math.max(size.width - ARROW_INSET, ARROW_INSET));
+  const top = below ? anchor.bottom + TOOLTIP_GAP : Math.max(anchor.top - TOOLTIP_GAP - size.height, VIEWPORT_MARGIN);
+  return { left, top, below, arrowLeft };
 }
 
 /** Id of the single synthetic series the shared Tooltip renders for the hovered cell. */
@@ -93,7 +127,29 @@ export function HeatmapTooltip<T extends object = HeatmapCell>(props: HeatmapToo
     tooltipValueFormatter,
     valueAccessor
   } = useHeatmapContext<T>('HeatmapTooltip');
-  const { tooltipData, tooltipLeft, tooltipTop, tooltipOpen } = tooltipState;
+  const { tooltipData, tooltipOpen } = tooltipState;
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [placement, setPlacement] = useState<TooltipPlacement | null>(null);
+
+  // Measured before paint, so the tooltip never shows at its unplaced spot. It is rendered unplaced and
+  // hidden at first because its size is needed to decide the side and the horizontal shift.
+  useLayoutEffect(
+    function placeBesideCell() {
+      const el = containerRef.current;
+      if (!el || !tooltipData) {
+        setPlacement(null);
+        return;
+      }
+      const { width, height } = el.getBoundingClientRect();
+      setPlacement(
+        placeTooltip(
+          { width, height },
+          { x: tooltipData.tooltipX, top: tooltipData.tooltipY, bottom: tooltipData.tooltipBottom }
+        )
+      );
+    },
+    [tooltipData, tooltipOpen, renderContent]
+  );
 
   if (!enabled || !tooltipOpen || !tooltipData) return null;
 
@@ -116,7 +172,18 @@ export function HeatmapTooltip<T extends object = HeatmapCell>(props: HeatmapToo
   }
 
   return createPortal(
-    <div className={styles.tooltipContainer} style={{ top: tooltipTop, left: tooltipLeft }}>
+    <div
+      ref={containerRef}
+      className={cx(styles.tooltipContainer, placement?.below && styles.tooltipBelow)}
+      style={
+        {
+          top: placement?.top ?? 0,
+          left: placement?.left ?? 0,
+          visibility: placement ? undefined : 'hidden',
+          '--chart-tooltip-arrow-left': placement ? `${placement.arrowLeft}px` : undefined
+        } as CSSProperties
+      }
+    >
       {node}
     </div>,
     document.body
