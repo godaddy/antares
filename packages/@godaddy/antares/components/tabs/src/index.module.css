@@ -1,6 +1,6 @@
 .tabs {
-  --_tabs-item-block-space: calc(var(--ux-1sbfig8, 0.25rem) * 1.375);
-  --_tabs-item-inline-space: var(--size-space-050, calc(var(--ux-1sbfig8, 0.25rem) * 2));
+  --_tabs-item-block-space: var(--size-space-md, calc(var(--ux-1sbfig8, 0.25rem) * 2));
+  --_tabs-item-inline-space: var(--size-space-070, calc(var(--ux-1sbfig8, 0.25rem) * 3));
   --_tabs-list-gap: var(--size-space-100, calc(var(--ux-1sbfig8, 0.25rem) * 5));
   --_tabs-manilla-space: var(--size-space-070, calc(var(--ux-1sbfig8, 0.25rem) * 3));
   --_tabs-control-inline-space: var(--size-space-010, calc(var(--ux-1sbfig8, 0.25rem) * 0.5));
@@ -59,8 +59,8 @@
   color: var(--_tabs-item-fg);
   font-family: var(--ux-15ks663, sans-serif);
   font-size: 16px;
-  font-weight: bolder;
-  line-height: 1.125;
+  font-weight: var(--font-action-weight, var(--ux-j40yyd, 500));
+  line-height: var(--font-action-line-height, var(--ux-jw5s9j, 1.375));
   scroll-snap-align: start;
 
   &:where(:not([data-disabled])) {
