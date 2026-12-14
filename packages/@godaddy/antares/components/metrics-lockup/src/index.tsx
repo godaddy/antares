@@ -35,6 +35,8 @@ const iconSlots = {
  * Displays a single metric with an optional title and description. Pressing the `info` slot's button
  * pins or unpins the tooltip of the `TooltipTrigger` in the `info` slot.
  *
+ * @param props - {@link MetricsLockupProps}
+ *
  * @example
  * ```tsx
  * <MetricsLockup>
