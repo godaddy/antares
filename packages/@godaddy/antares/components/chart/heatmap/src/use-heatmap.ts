@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { scaleBand } from '@visx/scale';
 import { useTooltip } from '@visx/tooltip';
+import type { ScaleBand } from 'd3-scale';
 import type { ColorBucket, HeatmapCell } from '../../types.ts';
 
 export type { ColorBucket };
@@ -32,8 +33,12 @@ export interface HeatmapTooltipData<T extends object> {
   y: string | Date;
   value: number | null;
   bucket: ColorBucket | undefined;
+  /** Horizontal center of the cell, in viewport coordinates. */
   tooltipX: number;
+  /** Top edge of the cell, in viewport coordinates. */
   tooltipY: number;
+  /** Bottom edge of the cell, in viewport coordinates. */
+  tooltipBottom: number;
 }
 
 interface UseHeatmapOptions<T extends object> {
@@ -166,7 +171,7 @@ export function useHeatmap<T extends object>({
   const effectiveInnerWidth = svgWidth - margin.left - margin.right;
   const effectiveInnerHeight = svgHeight - margin.top - margin.bottom;
 
-  const xScale = useMemo(
+  const xScale = useMemo<ScaleBand<string>>(
     function buildXScale() {
       return scaleBand({
         domain: xValues.map(String),
@@ -178,7 +183,7 @@ export function useHeatmap<T extends object>({
     [xValues, effectiveInnerWidth, rtl]
   );
 
-  const yScale = useMemo(
+  const yScale = useMemo<ScaleBand<string>>(
     function buildYScale() {
       return scaleBand({
         domain: yValues.map(String),
@@ -190,7 +195,14 @@ export function useHeatmap<T extends object>({
   );
 
   const handleCellEnter = useCallback(
-    function enter(datum: T, xVal: string | Date, yVal: string | Date, cellX: number, cellY: number) {
+    function enter(
+      datum: T,
+      xVal: string | Date,
+      yVal: string | Date,
+      cellX: number,
+      cellY: number,
+      cellBottom: number
+    ) {
       setHoveredX(xVal);
       setHoveredY(yVal);
       const value = valueAccessor(datum);
@@ -198,7 +210,16 @@ export function useHeatmap<T extends object>({
       showTooltip({
         tooltipLeft: cellX,
         tooltipTop: cellY,
-        tooltipData: { datum, x: xVal, y: yVal, value, bucket, tooltipX: cellX, tooltipY: cellY }
+        tooltipData: {
+          datum,
+          x: xVal,
+          y: yVal,
+          value,
+          bucket,
+          tooltipX: cellX,
+          tooltipY: cellY,
+          tooltipBottom: cellBottom
+        }
       });
     },
     [valueAccessor, colorBuckets, showTooltip]

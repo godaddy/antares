@@ -110,22 +110,37 @@
   flex-shrink: 0;
 }
 
-/* Tooltip portal container */
+/*
+ * Tooltip portal container. `HeatmapTooltip` measures it and sets `top` and `left` (viewport coordinates), so
+ * it opens above the cell, flips below when there is no room, and stays inside the viewport. It is added to
+ * `document.body` after the chart, so it paints over the chart's pinned axes without a z-index.
+ */
 .tooltipContainer {
-  pointer-events: none !important;
+  pointer-events: none;
   position: fixed;
-  transform: translate(-50%, -100%);
-  margin-top: -8px;
+  width: max-content;
+}
+
+/* Points the arrow up from the tooltip's top edge when the tooltip opens below its cell. */
+.tooltipBelow {
+  --chart-tooltip-arrow-top: -8px;
+  --chart-tooltip-arrow-bottom: auto;
+  --chart-tooltip-arrow-border-top-width: 0;
+  --chart-tooltip-arrow-border-bottom-width: 8px;
 }
 
 /*
- * The plot is a one-cell grid so the cells and both pinned axis layers share the same box. `position:
+ * The plot is a one-cell grid so the cells and the pinned axis layers share the same box. `position:
  * sticky` keeps the row labels at the inline start edge and the column labels at the bottom edge of the
- * scrolling area while the cells move, with no scroll handler involved. The row labels sit above the
- * column labels strip is above the row labels, so a row that is only partly in view never shows its label
- * in the strip; the corner block above both keeps the strip's labels out of the row-label column. Each
- * layer has the chart background so the cells that scroll beneath are hidden, and it catches the pointer
- * so a hidden cell is never hovered.
+ * scrolling area while the cells move, with no scroll handler involved.
+ *
+ * No layer sets a `z-index`: positioned siblings paint in DOM order, so `HeatmapPlot` renders them in the
+ * order they stack, bottom to top: cells, row labels, column labels, corner. A row that is only partly in
+ * view therefore never shows its label in the column strip, and the corner keeps the strip's labels out of
+ * the row-label column. Without a `z-index` the layers also stay below page content that has one, and
+ * the tooltip (portaled to the end of `document.body`) paints over them. Each layer has the chart
+ * background so the cells that scroll beneath are hidden, and it catches the pointer so a hidden cell is
+ * never hovered.
  */
 .plot {
   display: grid;
@@ -144,7 +159,6 @@
   position: sticky;
   bottom: 0;
   align-self: end;
-  z-index: 3;
   overflow: hidden;
   background: var(--chart-canvas-background);
 }
@@ -154,7 +168,6 @@
   inset-inline-start: 0;
   align-self: start;
   justify-self: start;
-  z-index: 2;
   overflow: hidden;
   background: var(--chart-canvas-background);
 }
@@ -165,6 +178,5 @@
   bottom: 0;
   align-self: end;
   justify-self: start;
-  z-index: 4;
   background: var(--chart-canvas-background);
 }

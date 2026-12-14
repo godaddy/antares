@@ -334,6 +334,116 @@ describe('@godaddy/antares', function antares() {
       });
     });
 
+    describe('#stacking', function stackingTests() {
+      const tipSelector = '[class*="tooltipContainer"]';
+      // Narrow columns, so the first cell's tooltip is wider than the cell and reaches over the row labels.
+      const WIDE_DATA = ['Morning', 'Afternoon', 'Evening'].flatMap((y, i) =>
+        ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((x, j) => ({ x, y, value: (i * 90 + j * 40) % 400 }))
+      );
+
+      it('draws the tooltip over the row labels when a first-column cell is hovered', async function tooltipOverLabels() {
+        const { container } = await renderAndWait(
+          <div style={{ width: '500px', paddingTop: '120px' }}>
+            <HeatmapChart data={WIDE_DATA} colorBuckets={COLOR_BUCKETS} />
+          </div>
+        );
+        await layoutSettled(container);
+        // A second-row cell in the first column: its tooltip sits above it, over the first row's label.
+        const cell = container.querySelectorAll('rect[role="img"]')[1] as SVGElement;
+        cell.focus({ preventScroll: true });
+        await waitForSelector(document.body, tipSelector);
+        const tip = document.body.querySelector(tipSelector) as HTMLElement;
+        const labels = container.querySelector('[class*="yAxisLayer"]') as HTMLElement;
+        const overlap = tip.getBoundingClientRect();
+        const labelBox = labels.getBoundingClientRect();
+        // The boxes must overlap for this to test anything.
+        assume(Math.max(overlap.left, labelBox.left) < Math.min(overlap.right, labelBox.right)).is.true();
+        assume(Math.max(overlap.top, labelBox.top) < Math.min(overlap.bottom, labelBox.bottom)).is.true();
+        // The tooltip ignores the pointer, so compare paint order: with equal (auto) z-index, the later
+        // positioned element in the document paints on top.
+        assume(tip.compareDocumentPosition(labels) & Node.DOCUMENT_POSITION_PRECEDING).is.truthy();
+        assume(getComputedStyle(labels).zIndex).equals('auto');
+      });
+
+      it('does not give the pinned axes a z-index that lifts them over page content', async function noAxisZIndex() {
+        const { container } = await renderAndWait(
+          <div style={{ width: '500px', position: 'relative' }}>
+            <HeatmapChart data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS} />
+            <div
+              data-testid="sticky-header"
+              style={{ position: 'absolute', inset: 0, zIndex: 1, pointerEvents: 'none' }}
+            />
+          </div>
+        );
+        await layoutSettled(container);
+        for (const layer of ['yAxisLayer', 'xAxisLayer', 'corner']) {
+          const el = container.querySelector(`[class*="${layer}"]`) as HTMLElement;
+          assume(`${layer}:${getComputedStyle(el).zIndex}`).equals(`${layer}:auto`);
+        }
+      });
+    });
+
+    describe('#tooltip placement', function placementTests() {
+      const tipSelector = '[class*="tooltipContainer"]';
+
+      it('opens above the cell when there is room', async function opensAbove() {
+        const { container } = await renderAndWait(
+          <div style={{ width: '500px', paddingTop: '200px' }}>
+            <HeatmapChart data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS} />
+          </div>
+        );
+        await layoutSettled(container);
+        const cell = container.querySelector('rect[role="img"]') as SVGElement;
+        cell.focus({ preventScroll: true });
+        await waitForSelector(document.body, tipSelector);
+        const tip = document.body.querySelector(tipSelector) as HTMLElement;
+        await vi.waitFor(function above() {
+          assume(tip.getBoundingClientRect().bottom).is.below(cell.getBoundingClientRect().top + 1);
+        });
+        assume(tip.className).does.not.include('tooltipBelow');
+      });
+
+      it('opens below a top-row cell near the top of the viewport and stays on screen', async function flipsBelow() {
+        const { container } = await renderAndWait(
+          <div style={{ width: '500px' }}>
+            <HeatmapChart data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS} />
+          </div>
+        );
+        await layoutSettled(container);
+        window.scrollTo(0, 0);
+        const cell = container.querySelector('rect[role="img"]') as SVGElement;
+        cell.focus({ preventScroll: true });
+        await waitForSelector(document.body, tipSelector);
+        const tip = document.body.querySelector(tipSelector) as HTMLElement;
+        await vi.waitFor(function below() {
+          const box = tip.getBoundingClientRect();
+          assume(box.top).is.above(cell.getBoundingClientRect().bottom - 1);
+          assume(box.top).is.above(-1);
+          assume(tip.className).includes('tooltipBelow');
+        });
+      });
+
+      it('keeps the tooltip inside the viewport horizontally', async function clampsHorizontally() {
+        const { container } = await renderAndWait(
+          <div style={{ width: '500px', paddingTop: '200px' }}>
+            <HeatmapChart data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS} />
+          </div>
+        );
+        await layoutSettled(container);
+        const cells = [...container.querySelectorAll('rect[role="img"]')] as SVGElement[];
+        for (const cell of [cells[0], cells[cells.length - 1]]) {
+          cell.focus({ preventScroll: true });
+          await vi.waitFor(function onScreen() {
+            const tip = document.body.querySelector(tipSelector) as HTMLElement;
+            assume(tip).exists();
+            const box = tip.getBoundingClientRect();
+            assume(box.left).is.above(-1);
+            assume(box.right).is.below(window.innerWidth + 1);
+          });
+        }
+      });
+    });
+
     describe('#tooltip input modes', function inputModeTests() {
       const tipSelector = '[class*="tooltipContainer"]';
       const tapData = [
