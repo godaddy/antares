@@ -9,6 +9,7 @@ import { WithTrendExample } from '../examples/with-trend.tsx';
 import { CompactExample } from '../examples/compact.tsx';
 import { PlaygroundExample } from '../examples/metrics-lockup-playground.tsx';
 import { OtherTooltipExample } from '../examples/other-tooltip.tsx';
+import { OpenInfoTooltipExample } from '../examples/open-info-tooltip.tsx';
 
 function trendIcon(container: HTMLElement, icon: string) {
   const element = container.querySelector(`svg[data-icon="${icon}"]`);
@@ -65,6 +66,7 @@ describe('@godaddy/antares', function antares() {
       await userEvent.click(button);
 
       await expect.element(getByRole('tooltip')).toBeVisible();
+      await expect.element(button).toHaveAttribute('aria-pressed', 'true');
 
       // tooltip stays visible even without focus/hover
       await userEvent.tab();
@@ -74,6 +76,15 @@ describe('@godaddy/antares', function antares() {
       await userEvent.click(button);
 
       await expect.element(getByRole('tooltip')).not.toBeInTheDocument();
+      await expect.element(button).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it("lets the info trigger's own isOpen win over the pin", async function localIsOpenWins() {
+      const { getByRole } = await render(<OpenInfoTooltipExample />);
+
+      await expect
+        .element(getByRole('tooltip'))
+        .toHaveTextContent('The total revenue across all products for the selected period.');
     });
 
     it('pins only the info tooltip', async function pinsOnlyInfo() {
