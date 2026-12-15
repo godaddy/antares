@@ -72,7 +72,10 @@ export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(function Tooltip
   );
 });
 
-/** Lets a parent control the open state of a slotted `TooltipTrigger`. The trigger's own props win. */
+/**
+ * Lets a parent control the open state of a slotted `TooltipTrigger`. The trigger's own `isOpen` wins, and both
+ * `onOpenChange` handlers run.
+ */
 export const TooltipTriggerContext =
   createContext<ContextValue<Pick<TooltipTriggerProps, 'isOpen' | 'onOpenChange'>, never>>(null);
 
