@@ -1,5 +1,4 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { preloadTestIcons, resetHover } from '#test/utils/test-helpers.tsx';
 import { DefaultExample } from '../examples/default.tsx';
@@ -10,10 +9,6 @@ import { CompactExample } from '../examples/compact.tsx';
 describe('@godaddy/antares', function antares() {
   beforeAll(preloadTestIcons);
   beforeEach(resetHover);
-  // `page.viewport` persists across tests, so reset it for every one.
-  beforeEach(async function resetViewport() {
-    await page.viewport(414, 896);
-  });
 
   describe('#MetricsLockup', function metricsLockupTests() {
     it('default example', async function defaultRender() {
