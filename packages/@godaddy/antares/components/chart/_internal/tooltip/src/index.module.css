@@ -26,16 +26,25 @@
   aspect-ratio: 1;
 }
 
+/*
+ * The arrow points down from the bottom edge by default. A tooltip that has to open below its anchor sets
+ * `--chart-tooltip-arrow-top`/`-bottom`, `-border-top-width`/`-border-bottom-width` on an ancestor to point
+ * it up from the top edge, and `--chart-tooltip-arrow-left` to keep it on the anchor when the tooltip is
+ * shifted to stay on screen. These are not defined on `.tooltip`, so an ancestor can set them.
+ */
 .tooltipArrow {
   position: absolute;
-  bottom: var(--chart-tooltip-arrow-offset);
-  left: 50%;
+  top: var(--chart-tooltip-arrow-top, auto);
+  bottom: var(--chart-tooltip-arrow-bottom, var(--chart-tooltip-arrow-offset));
+  left: var(--chart-tooltip-arrow-left, 50%);
   transform: translateX(-50%);
   width: 0;
   height: 0;
   border-left: var(--chart-tooltip-arrow-border-x) solid transparent;
   border-right: var(--chart-tooltip-arrow-border-x) solid transparent;
-  border-top: var(--chart-tooltip-arrow-border-top) solid var(--chart-tooltip-arrow-fill);
+  border-top: var(--chart-tooltip-arrow-border-top-width, var(--chart-tooltip-arrow-border-top)) solid
+    var(--chart-tooltip-arrow-fill);
+  border-bottom: var(--chart-tooltip-arrow-border-bottom-width, 0) solid var(--chart-tooltip-arrow-fill);
   filter: var(--chart-tooltip-arrow-shadow);
 }
 
