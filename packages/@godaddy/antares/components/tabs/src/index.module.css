@@ -56,7 +56,7 @@
   border: 0;
   border-bottom: var(--_tabs-underline-width) solid transparent;
   color: var(--_tabs-item-fg);
-  font-family: var(--ux-15ks663, sans-serif);
+  font-family: var(--font-action-family, var(--ux-15ks663, sans-serif));
   font-size: 16px;
   font-weight: var(--font-action-weight, var(--ux-j40yyd, 500));
   line-height: var(--font-action-line-height, var(--ux-jw5s9j, 1.375));

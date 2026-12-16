@@ -106,7 +106,7 @@
   min-width: 0;
   overflow: hidden;
   font-size: var(--_title-size);
-  font-weight: var(--font-action-weight, var(--ux-j40yyd, 500));
+  font-weight: var(--ux-aarlu5, 500);
   line-height: var(--_title-line);
   white-space: nowrap;
   text-overflow: ellipsis;

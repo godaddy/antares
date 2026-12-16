@@ -341,5 +341,15 @@ describe('@godaddy/antares', function antares() {
       await expect.element(page.getByLabelText('Siguiente')).toBeVisible();
       await expect.element(page.getByLabelText('Anterior')).toBeVisible();
     });
+    it('resolves font-action tokens on toggle buttons', async function toggleTypography() {
+      const { container } = await render(<DefaultExample />);
+      container.style.setProperty('--font-action-weight', '900');
+      container.style.setProperty('--font-action-line-height', '3');
+
+      const item = page.getByRole('radio', { name: 'Day' }).element();
+      const style = getComputedStyle(item);
+      expect(style.fontWeight).toBe('900');
+      expect(parseFloat(style.lineHeight) / parseFloat(style.fontSize)).toBe(3);
+    });
   });
 });
