@@ -7,15 +7,7 @@ export type TypographySize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 
 /** Feedback color for text. */
 export type TypographyEmphasis =
-  | 'critical'
-  | 'warning'
-  | 'success'
-  | 'info'
-  | 'highlight'
-  | 'premium'
-  | 'internal'
-  | 'neutral'
-  | 'passive';
+  'critical' | 'warning' | 'success' | 'info' | 'highlight' | 'premium' | 'internal' | 'neutral' | 'passive';
 
 export interface TypographyProps {
   /** Step on the component's ramp. Follows the size scope when omitted. */

@@ -53,7 +53,7 @@
   },
   "devDependencies": {
     "@godaddy/generate-cdn-url": "workspace:*",
-    "@rollup/plugin-replace": "^6.0.3",
+    "@rollup/plugin-replace": "^6.1.0",
     "@storybook/addon-a11y": "catalog:",
     "@storybook/addon-docs": "catalog:",
     "@storybook/addon-onboarding": "catalog:",
@@ -62,7 +62,7 @@
     "@types/mdast": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "mdast": "^3.0.0",
     "remark-frontmatter": "^5.0.0",
     "remark-gfm": "^4.0.1",

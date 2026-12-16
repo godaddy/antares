@@ -5,15 +5,11 @@ import { mergeObjects } from './objects.ts';
 
 /** A className prop that may be a static string or a RAC render-prop function. */
 export type ClassNameProp<T> =
-  | string
-  | ((renderProps: T & { defaultClassName: string | undefined }) => string)
-  | undefined;
+  string | ((renderProps: T & { defaultClassName: string | undefined }) => string) | undefined;
 
 /** A style prop that may be a static object or a RAC render-prop function. */
 type StyleProp<T> =
-  | CSSProperties
-  | ((renderProps: T & { defaultStyle: CSSProperties }) => CSSProperties | undefined)
-  | undefined;
+  CSSProperties | ((renderProps: T & { defaultStyle: CSSProperties }) => CSSProperties | undefined) | undefined;
 
 /**
  * Merges component base class names with a caller-supplied className.
