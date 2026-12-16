@@ -1,0 +1,28 @@
+/* Widths read React Aria's `--trigger-width`, which the popover measures from its `triggerRef`. */
+
+.selectMin {
+  min-inline-size: min(var(--trigger-width), calc(100dvw - var(--_popover-viewport-inset) * 2));
+}
+
+.selectExact {
+  inline-size: min(var(--trigger-width), calc(100dvw - var(--_popover-viewport-inset) * 2));
+}
+
+.optionLabel {
+  min-inline-size: 0;
+}
+
+.selectExact :where(.optionLabel) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.menuMin {
+  min-inline-size: max(186px, min(var(--trigger-width), calc(100dvw - var(--_popover-viewport-inset) * 2)));
+}
+
+.menuExact {
+  inline-size: min(var(--trigger-width), calc(100dvw - var(--_popover-viewport-inset) * 2));
+  min-inline-size: 0;
+}
