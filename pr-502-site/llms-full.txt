@@ -1470,10 +1470,12 @@ Use `<I18nProvider>` to set the locale for formatting and calendar navigation.
 ## Mobile [#mobile]
 
 Below `40rem`, calendars open in a bottom drawer with continuous month scrolling. Use the month/year
-controls to jump directly. Resizing changes the presentation on the next opening.
+controls to jump directly. Resizing changes the presentation on the next opening. The drawer has no
+close button, since choosing a date closes it; `Escape`, a tap above it, or a swipe down also closes it.
 
 - `overlay="popover"` always uses the desktop presentation.
-- `drawerProps` customizes the drawer, which defaults to `85dvh`; `popoverProps` customizes the popover.
+- `drawerProps` customizes the drawer, which uses the bottom `Drawer` height limit by default;
+  `popoverProps` customizes the popover.
 - `pageCount` sets months per popover page: one for single dates and two for ranges by default.
 - `commitBehavior` on `DateRangePickerCalendar` applies to both presentations.
 - `shouldCloseOnSelect={false}` on the picker keeps the calendar open after selection.
@@ -1559,6 +1561,34 @@ npm install --save @godaddy/antares
 
 <Examples of={Stories.Examples} />
 
+## Bottom sheet [#bottom-sheet-1]
+
+A drawer with `placement="bottom"` behaves as a bottom sheet.
+
+- **Corners**: the top corners are rounded. A top drawer rounds its bottom corners; left and right
+  drawers stay square against the full height of the viewport.
+- **Handle**: on touch (coarse pointer) devices, a handle at the top shows that the sheet can be
+  swiped down. It is decorative, hidden from assistive technology, and never focused. It is left out
+  when `preventDismissal` is set, since swiping does not close the sheet then.
+- **Height**: the sheet grows with its content until it is `5rem` below the top of the viewport and
+  any top safe area, so the page header stays visible and there is room to tap outside. Past that,
+  the `Content` region scrolls while the title stays pinned. The limit follows the viewport as it
+  resizes. Pass `maxSize` to set a different limit.
+- **Closing**: the close button, `Escape`, a tap above the sheet, and a swipe down all close it,
+  and focus returns to the trigger. With `preventDismissal`, only the close button does. Compose a
+  `CloseButton`, so the sheet can be closed without a gesture, unless making a choice in the sheet
+  closes it, as in `DatePicker`.
+- **Width**: the sheet spans the full width of the viewport. Bottom sheets are meant for small
+  touch screens; on wider screens, prefer a `Modal` or a side drawer.
+
+## Safe areas [#safe-areas]
+
+A drawer pads the safe-area insets of every screen edge it touches, so notches, rounded screen
+corners, and the home indicator don't cover its content. A drawer never grows past the safe area
+on the edge facing the page, even with `maxSize` or `minSize`, and a top drawer's `5rem` gap sits
+above it. Browsers report these insets only when the page opts in with
+`<meta name="viewport" content="..., viewport-fit=cover">`.
+
 ## Accessibility [#accessibility]
 
 ### Keyboard [#keyboard]
@@ -1576,8 +1606,9 @@ npm install --save @godaddy/antares
 ## Best Practices [#best-practices]
 
 - Provide a `Heading slot="title"` or an `aria-label` so the dialog has an accessible name.
-- A drawer closes by swipe, Escape, or backdrop press. Use `preventDismissal` only when closing
-  needs an explicit action, and compose a `CloseButton` so there is one.
+- A drawer closes by swipe, Escape, or backdrop press. Compose a `CloseButton` as well, so it can
+  be closed without a gesture, unless making a choice in it closes it. Use `preventDismissal` only
+  when closing needs that explicit action.
 - Nest drawers to go deeper into a flow, not to show unrelated content side by side.
 
 ## Props [#props]
@@ -2616,41 +2647,43 @@ npm install --save @godaddy/antares
 
 <Component of={{}} name="Overview" />
 
-MetricsLockup displays a metric value prominently, with an optional title and tooltip for context, an optional trend icon to show direction of change, and a description label below the value.
-
 ## Installation [#installation]
 
 ```bash
-npm install --save @godaddy/antares
+npm install @godaddy/antares
 ```
 
 ## Examples [#examples]
 
 <Examples of={Stories.Examples} />
 
+## Customization [#customization]
+
+Use a `Heading` or `Text` with the `title` slot for the title, and `Text` with the `value` and `description` slots for the metric. Each part accepts text or rich content. Format currencies and percentages before rendering the value.
+
+Put the title and a `TooltipTrigger` in a `Flex` row to place them side by side. Give the trigger and its `Button` the `info` slot to make a compact info button that pins its tooltip when pressed. A lockup has one info tooltip; other tooltips inside it work as usual.
+
+Place an `Icon` with the `positive`, `negative`, or `neutral` slot next to the description in a `Flex` row. The slot sets the color, and the icon shows the direction, so a decrease can still read as positive.
+
+To display the value and description side by side, put them in a `Flex` row.
+
 ## Accessibility [#accessibility]
 
-### Keyboard [#keyboard]
-
-| Key    | Description                                                         |
-| ------ | ------------------------------------------------------------------- |
-| Tab    | Moves focus to the info trigger button and shows the tooltip        |
-| Escape | Closes the tooltip                                                  |
-
-### ARIA [#aria]
-
-- The info trigger button uses `aria-label="More information"` to describe its purpose.
-- The tooltip uses `role="tooltip"` and is associated with the info trigger via `aria-describedby`.
-- The info trigger has a minimum touch target of 44×44px, achieved via a CSS pseudo-element, to meet WCAG 2.5.5.
-
-## Best Practices [#best-practices]
-
-- Keep tooltip content concise and informative.
-- The `data` prop accepts strings or numbers — format currency and percentages before passing them in.
-- `titleInfo` requires `title` to be set — the info icon is contextually tied to the title label. If `title` is absent, `titleInfo` has no effect.
-- `trend` is intended to accompany `description` to provide temporal context (e.g. "↑ +3% vs. last month"). A trend icon alone, with no description, leaves the direction unanchored ("up since *when*?"). If `description` is not provided, `trend` has no effect.
+- A title `Heading` defaults to level 3. Set `level` to fit the page's heading outline, or use `Text` instead to keep the title out of it.
+- The info tooltip opens on hover or keyboard focus. Pressing the `info` button pins or unpins the tooltip. Escape dismisses a tooltip opened by hover or focus.
+- Give the info `Button` an `aria-label`, such as "More information".
+- Icons in the trend slots are hidden from assistive technology. Include the direction and time period in the description so the trend is clear from the text alone.
 
 ## Props [#props]
+
+```tsx
+<MetricsLockup>
+  <Heading slot="title" />
+  <Text slot="value" />
+  <Text slot="description" />
+  {/* ... */}
+</MetricsLockup>
+```
 
 ### MetricsLockup [#metricslockup]
 
@@ -4420,6 +4453,8 @@ npm install --save @godaddy/antares
 <ArgTypes of={Stories.Props} />
 
 ### TooltipTrigger [#tooltiptrigger]
+
+Give a `TooltipTrigger` a `slot` to let a parent component control its open state.
 
 <ArgTypes of={Stories.TooltipTriggerProps} />
 
