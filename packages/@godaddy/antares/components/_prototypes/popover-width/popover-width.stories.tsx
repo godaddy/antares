@@ -25,7 +25,10 @@ import styles from './index.module.css';
 export default getMeta({ title: 'prototypes/Popover width' });
 
 interface WidthOption {
-  /** Column heading. */
+  /** Letter that tags the option in every case. */
+  id: 'A' | 'B' | 'C';
+
+  /** Short name. */
   title: string;
 
   /** What the option does. */
@@ -39,30 +42,34 @@ interface WidthOption {
 }
 
 const SELECT_OPTIONS: WidthOption[] = [
-  { title: 'A. Content width', detail: 'As today. As wide as the longest option, anchored to the button.' },
+  { id: 'A', title: 'Content width', detail: 'Today. As wide as the longest option.' },
   {
-    title: 'B. At least the field frame',
-    detail: 'Min width is the field frame. Long options still widen it.',
+    id: 'B',
+    title: 'At least the field',
+    detail: 'Never narrower than the field. Long options widen it.',
     className: styles.selectMin,
     usesFrame: true
   },
   {
-    title: 'C. Exactly the field frame',
-    detail: 'Always the field frame width. Long options truncate.',
+    id: 'C',
+    title: 'Exactly the field',
+    detail: 'Always the field width. Long options truncate.',
     className: styles.selectExact,
     usesFrame: true
   }
 ];
 
 const MENU_OPTIONS: WidthOption[] = [
-  { title: 'A. Content width', detail: 'As today. As wide as the longest item, never under 186px.' },
+  { id: 'A', title: 'Content width', detail: 'Today. As wide as the longest item, at least 186px.' },
   {
-    title: 'B. At least the trigger',
-    detail: 'Min width is the larger of 186px and the trigger.',
+    id: 'B',
+    title: 'At least the trigger',
+    detail: 'At least 186px and never narrower than the trigger.',
     className: styles.menuMin
   },
   {
-    title: 'C. Exactly the trigger',
+    id: 'C',
+    title: 'Exactly the trigger',
     detail: 'Always the trigger width, even under 186px.',
     className: styles.menuExact
   }
@@ -216,20 +223,38 @@ interface ComparisonProps {
   alignItems?: 'stretch' | 'start';
 }
 
-/** Every case in a row, one column per width option. Columns stack when the viewport is narrow. */
+const COLUMNS = 'repeat(auto-fit, minmax(240px, 1fr))';
+
+/**
+ * The options are described once at the top, and each case shows one column per option. A letter
+ * tags each column once they wrap and stop lining up with the description.
+ */
 function Comparison({ options, cases, alignItems = 'stretch' }: ComparisonProps) {
   return (
     <Flex direction="column" gap="xl" padding="md">
+      <Grid columns={COLUMNS} gap="lg">
+        {options.map(function renderLegend(option) {
+          return (
+            <Flex key={option.id} direction="column" gap="xs">
+              <Heading level={2}>
+                {option.id}. {option.title}
+              </Heading>
+              <Text>{option.detail}</Text>
+            </Flex>
+          );
+        })}
+      </Grid>
       {cases.map(function renderCase(item) {
         return (
           <Flex key={item.title} direction="column" gap="md">
-            <Heading level={2}>{item.title}</Heading>
-            <Grid columns="repeat(auto-fit, minmax(240px, 1fr))" gap="lg" alignItems="start">
+            <Heading level={3}>{item.title}</Heading>
+            <Grid columns={COLUMNS} gap="lg" alignItems="start">
               {options.map(function renderOption(option) {
                 return (
-                  <Flex key={option.title} direction="column" gap="sm" alignItems={alignItems}>
-                    <Heading level={3}>{option.title}</Heading>
-                    <Text>{option.detail}</Text>
+                  <Flex key={option.id} direction="column" gap="xs" alignItems={alignItems}>
+                    <Text size="sm" className={styles.tag}>
+                      {option.id}
+                    </Text>
                     <item.render option={option} />
                   </Flex>
                 );
