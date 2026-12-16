@@ -57,7 +57,7 @@
     "assume": "^2.3.0",
     "vite": "catalog:",
     "nx": "catalog:",
-    "knip": "^6.55.0",
+    "knip": "^6.56.0",
     "@nx/vite": "catalog:",
     "lint-staged": "^17.7.0",
     "@tsdown/css": "catalog:",
