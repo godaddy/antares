@@ -50,7 +50,8 @@ const config: StorybookConfig = {
       options: { docsDefaults }
     },
     '@bento/block-explorer/storybook',
-    join(__dirname, './addons/internal-stories/preset.ts')
+    join(__dirname, './addons/internal-stories/preset.ts'),
+    join(__dirname, './addons/agent-panel/preset.ts')
   ],
 
   tags: {
