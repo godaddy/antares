@@ -1,9 +1,18 @@
-import { MetricsLockup } from '@godaddy/antares';
+import { Flex, Heading, Icon, MetricsLockup, Text } from '@godaddy/antares';
 
 /**
- * Use the `trend` prop to show a directional icon next to the description. Accepts `'positive'`, `'negative'`, or `'neutral'`.
- * @order 2
+ * Place an icon with the `positive`, `negative`, or `neutral` slot beside the description to show the direction of change.
+ * @order 3
  */
 export function WithTrendExample() {
-  return <MetricsLockup title="Conversion Rate" data="42%" description="+3.2% vs. last month" trend="positive" />;
+  return (
+    <MetricsLockup>
+      <Heading slot="title">Conversion Rate</Heading>
+      <Text slot="value">42%</Text>
+      <Flex alignItems="center" gap="sm">
+        <Icon slot="positive" icon="arrow-up" />
+        <Text slot="description">+3.2% vs. last month</Text>
+      </Flex>
+    </MetricsLockup>
+  );
 }

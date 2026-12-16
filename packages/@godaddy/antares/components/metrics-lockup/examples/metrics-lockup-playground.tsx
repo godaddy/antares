@@ -1,30 +1,64 @@
-import { MetricsLockup, type MetricsLockupProps } from '@godaddy/antares';
+import { Button, Flex, Icon, MetricsLockup, Text, Tooltip, TooltipTrigger } from '@godaddy/antares';
+
+type Trend = 'positive' | 'negative' | 'neutral';
+
+const TREND_ICON: Record<Trend, string> = {
+  positive: 'arrow-up',
+  negative: 'arrow-down',
+  neutral: 'minus'
+};
 
 export interface PlaygroundExampleProps {
-  title?: MetricsLockupProps['title'];
+  title?: string;
   titleInfo?: string;
-  data?: MetricsLockupProps['data'];
-  description?: MetricsLockupProps['description'];
-  compact?: MetricsLockupProps['compact'];
-  trend?: MetricsLockupProps['trend'];
+  value?: string | number;
+  description?: string;
+  compact?: boolean;
+  trend?: Trend;
 }
 
 export function PlaygroundExample({
   title = 'Total Revenue',
   titleInfo = 'Additional information about this metric.',
-  data = '$1,234.56',
+  value = '$1,234.56',
   description = 'vs. last month',
   compact = false,
   trend
 }: PlaygroundExampleProps) {
+  const metric = (
+    <>
+      {value !== '' && <Text slot="value">{value}</Text>}
+      {description && (
+        <Flex alignItems="center" gap="sm">
+          {trend && <Icon slot={trend} icon={TREND_ICON[trend]} />}
+          <Text slot="description">{description}</Text>
+        </Flex>
+      )}
+    </>
+  );
+
   return (
-    <MetricsLockup
-      title={title}
-      titleInfo={titleInfo}
-      data={data}
-      description={description}
-      compact={compact}
-      trend={trend}
-    />
+    <MetricsLockup>
+      {title && (
+        <Flex alignItems="center" gap="sm">
+          <Text slot="title">{title}</Text>
+          {titleInfo && (
+            <TooltipTrigger slot="info">
+              <Button slot="info" aria-label="More information">
+                <Icon icon="information" />
+              </Button>
+              <Tooltip>{titleInfo}</Tooltip>
+            </TooltipTrigger>
+          )}
+        </Flex>
+      )}
+      {compact ? (
+        <Flex alignItems="center" gap="sm">
+          {metric}
+        </Flex>
+      ) : (
+        metric
+      )}
+    </MetricsLockup>
   );
 }

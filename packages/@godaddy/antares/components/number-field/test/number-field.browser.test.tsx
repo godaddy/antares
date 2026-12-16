@@ -11,6 +11,7 @@ import { InvalidExample } from '../examples/invalid';
 import { ValueScaleExample } from '../examples/value-scale';
 import { SizesExample } from '../examples/sizes';
 import { TextSteppersExample } from '../examples/text-steppers';
+import { resolveColor } from '#test/utils/test-helpers.tsx';
 import { waitForSelector } from '#test/utils/wait-for-selector.ts';
 
 describe('@godaddy/antares', function antares() {
@@ -70,13 +71,10 @@ describe('@godaddy/antares', function antares() {
           </div>
         );
         const input = locator.getByRole('textbox', { name: 'Quantity' }).element();
-        const probe = document.createElement('span');
-        probe.style.color = 'color-mix(in oklch, transparent, rgb(1, 2, 3) 40%)';
-        document.body.append(probe);
-        const expected = getComputedStyle(probe).color;
-        probe.remove();
 
-        assume(getComputedStyle(input).color).equals(expected);
+        assume(getComputedStyle(input).color).equals(
+          resolveColor('color-mix(in oklch, transparent, rgb(1, 2, 3) 40%)')
+        );
       });
     });
 
