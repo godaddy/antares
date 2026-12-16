@@ -904,6 +904,128 @@ describe('@godaddy/antares', function antares() {
       });
     });
 
+    describe('#keyboard tooltip', function keyboardTooltip() {
+      it('opens the tooltip for a bar group when it takes focus', async function opensOnFocus() {
+        const { container } = await renderBarChart();
+        const group = container.querySelector<SVGGElement>('g[role="group"][tabindex="0"]');
+        assume(group).exists();
+
+        await userEvent.tab();
+        assume(document.activeElement).equals(group);
+
+        await waitForSelector(document.body, '[aria-label="Tooltip data"]');
+        const tooltip = document.body.querySelector('[aria-label="Tooltip data"]');
+        assume(tooltip?.textContent).includes('100');
+      });
+
+      it('moves the tooltip to the next bar group on Tab', async function followsFocus() {
+        await renderBarChart();
+
+        await userEvent.tab();
+        await userEvent.tab();
+
+        await waitForSelector(document.body, '[aria-label="Tooltip data"]');
+        const tooltip = document.body.querySelector('[aria-label="Tooltip data"]');
+        assume(tooltip?.textContent).includes('200');
+      });
+
+      it('closes the tooltip on Escape', async function closesOnEscape() {
+        await renderBarChart();
+
+        await userEvent.tab();
+        await waitForSelector(document.body, '[aria-label="Tooltip data"]');
+        await userEvent.keyboard('{Escape}');
+
+        await vi.waitFor(function tooltipGone() {
+          assume(document.body.querySelector('[aria-label="Tooltip data"]')).is.a('null');
+        });
+      });
+
+      it('closes the tooltip when focus leaves the chart', async function closesOnBlur() {
+        await renderBarChart();
+
+        await userEvent.tab();
+        await waitForSelector(document.body, '[aria-label="Tooltip data"]');
+        (document.activeElement as SVGGElement | null)?.blur();
+
+        await vi.waitFor(function tooltipGone() {
+          assume(document.body.querySelector('[aria-label="Tooltip data"]')).is.a('null');
+        });
+      });
+
+      it('opens no tooltip on focus when tooltip is false', async function noTooltipOnFocus() {
+        await renderBarChart({ tooltip: false });
+
+        await userEvent.tab();
+        await new Promise((r) => setTimeout(r, 10));
+
+        assume(document.body.querySelector('[aria-label="Tooltip data"]')).is.a('null');
+      });
+    });
+
+    describe('#tooltipFrame and #tooltipArrow', function tooltipFrameTests() {
+      async function hoverFirstGroup(container: HTMLElement) {
+        const hitbox = container
+          .querySelector('g[role="group"][tabindex="0"]')
+          ?.querySelector('rect[fill="transparent"]');
+        assume(hitbox).exists();
+        if (hitbox) await userEvent.hover(hitbox);
+      }
+
+      function customTip() {
+        return <div data-testid="custom-tip">tip</div>;
+      }
+
+      it('pads and rounds the built-in tooltip from tooltipFrame', async function builtInFrame() {
+        const { container } = await renderBarChart({ tooltipFrame: { padding: ['sm', 'lg'], rounding: 'lg' } });
+        await hoverFirstGroup(container);
+
+        await waitForSelector(document.body, '[aria-label="Tooltip data"]');
+        const panel = document.body.querySelector('[aria-label="Tooltip data"]')?.parentElement as HTMLElement;
+        assume(panel.style.padding).equals('var(--_box-space-sm) var(--_box-space-lg)');
+        assume(panel.style.borderRadius).equals('var(--_box-rounding-lg)');
+      });
+
+      it('pads and rounds a custom tooltip from tooltipFrame', async function customFrame() {
+        const { container } = await renderBarChart({
+          renderTooltip: customTip,
+          tooltipFrame: { padding: '12px', rounding: '6px' }
+        });
+        await hoverFirstGroup(container);
+
+        await waitForSelector(document.body, '[data-testid="custom-tip"]');
+        const panel = document.body.querySelector('[data-testid="custom-tip"]')?.parentElement as HTMLElement;
+        assume(panel.style.padding).equals('12px');
+        assume(panel.style.borderRadius).equals('6px');
+      });
+
+      it('keeps the default frame when tooltipFrame is omitted', async function defaultFrame() {
+        const { container } = await renderBarChart({ renderTooltip: customTip });
+        await hoverFirstGroup(container);
+
+        await waitForSelector(document.body, '[data-testid="custom-tip"]');
+        const panel = document.body.querySelector('[data-testid="custom-tip"]')?.parentElement as HTMLElement;
+        assume(panel.style.padding).equals('var(--_box-space-md)');
+        assume(panel.style.borderRadius).equals('var(--_box-rounding-2xl)');
+      });
+
+      it('draws the arrow under a custom tooltip only with tooltipArrow', async function customArrow() {
+        const arrowOf = (panel: Element | null | undefined) =>
+          Array.from(panel?.children ?? []).find((el) => el.className.toString().includes('tooltipArrow'));
+
+        const plain = await renderBarChart({ renderTooltip: customTip });
+        await hoverFirstGroup(plain.container);
+        await waitForSelector(document.body, '[data-testid="custom-tip"]');
+        assume(arrowOf(document.body.querySelector('[data-testid="custom-tip"]')?.parentElement)).is.a('undefined');
+        await plain.unmount();
+
+        const pointed = await renderBarChart({ renderTooltip: customTip, tooltipArrow: true });
+        await hoverFirstGroup(pointed.container);
+        await waitForSelector(document.body, '[data-testid="custom-tip"]');
+        assume(arrowOf(document.body.querySelector('[data-testid="custom-tip"]')?.parentElement)).exists();
+      });
+    });
+
     describe('#category colors tooltip', function categoryColorsTooltip() {
       it('resolves the tooltip swatch color from the hovered category', async function perCategorySwatch() {
         // Same series, two categories pinned to different palette indices. Without

@@ -11,6 +11,19 @@ import { cx } from 'cva';
 import styles from './index.module.css';
 import { SWATCH_DASH_ARRAY } from '#components/chart/_internal/legend';
 import { textTreatmentClassName } from '#components/_internal/typography';
+import type { Rounding, Spacing } from '../../../../layout/tokens.ts';
+
+/**
+ * The tooltip popover's frame: its padding and corner rounding, on the same scales as `Box`.
+ *
+ * @public
+ */
+export interface TooltipFrame {
+  /** Padding inside the popover. @default 'md' */
+  padding?: Spacing | Spacing[];
+  /** Corner rounding of the popover. @default '2xl' */
+  rounding?: Rounding;
+}
 
 /**
  * Styled popover container shared by the built-in tooltip and any custom tooltip
@@ -18,13 +31,26 @@ import { textTreatmentClassName } from '#components/_internal/typography';
  *
  * @param props.children - Tooltip content to render inside the popover.
  * @param props.className - Additional class name merged onto the container.
+ * @param props.frame - Padding and rounding of the popover; see {@link TooltipFrame}.
+ * @param props.showArrow - Whether to draw the arrow under the popover. @default false
  */
-export function TooltipContainer(props: { children: ReactNode; className?: string }): ReactElement {
-  const { children, className } = props;
+export function TooltipContainer(props: {
+  children: ReactNode;
+  className?: string;
+  frame?: TooltipFrame;
+  showArrow?: boolean;
+}): ReactElement {
+  const { children, className, frame, showArrow = false } = props;
   return (
-    <Box padding="md" rounding="2xl" elevation="raised" className={cx(styles.tooltip, className)}>
+    <Box
+      padding={frame?.padding ?? 'md'}
+      rounding={frame?.rounding ?? '2xl'}
+      elevation="raised"
+      className={cx(styles.tooltip, className)}
+    >
       <RACTextContext.Provider value={{ className: textTreatmentClassName('inherit') }}>
         {children}
+        {showArrow && <div className={styles.tooltipArrow} />}
       </RACTextContext.Provider>
     </Box>
   );
@@ -50,6 +76,8 @@ interface TooltipBaseProps<T extends object> {
   className?: string;
   /** Whether to show the tooltip arrow @default false */
   showArrow?: boolean;
+  /** Padding and rounding of the popover; see {@link TooltipFrame}. */
+  frame?: TooltipFrame;
 }
 
 /** Props when using the default {@link DataPoint} shape — `formatValue` is optional and defaults to reading `y`. */
@@ -85,7 +113,7 @@ export function Tooltip<T extends object>(props: TooltipPropsCustom<T>): ReactEl
 export function Tooltip<T extends object = DataPoint>(
   props: TooltipProps | TooltipPropsCustom<T>
 ): ReactElement | null {
-  const { tooltipData, series, className, showArrow = false } = props;
+  const { tooltipData, series, className, showArrow = false, frame } = props;
   const formatValue = props.formatValue ?? (defaultFormatValue as (datum: T) => string);
 
   const seriesData = useMemo(
@@ -117,7 +145,7 @@ export function Tooltip<T extends object = DataPoint>(
   }
 
   return (
-    <TooltipContainer className={className}>
+    <TooltipContainer className={className} frame={frame} showArrow={showArrow}>
       <Flex role="list" aria-label="Tooltip data" direction="column" gap="sm">
         {seriesData.map(function renderSeriesItem(item) {
           const lineVariant = item.variant ?? 'solid';
@@ -171,7 +199,6 @@ export function Tooltip<T extends object = DataPoint>(
           );
         })}
       </Flex>
-      {showArrow && <div className={styles.tooltipArrow} />}
     </TooltipContainer>
   );
 }

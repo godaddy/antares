@@ -1,7 +1,7 @@
 import { AxisTitle } from '#components/chart/_internal/axis-title';
 import { TooltipDismissStrip } from '#components/chart/_internal/tooltip-dismiss-strip';
 import { Legend } from '#components/chart/_internal/legend';
-import { Tooltip as ChartTooltip, TooltipContainer } from '#components/chart/_internal/tooltip';
+import { Tooltip as ChartTooltip, TooltipContainer, type TooltipFrame } from '#components/chart/_internal/tooltip';
 import { CHART_LEGACY_SERIES_COLORS, chartColorForIndex } from '#components/chart/_internal/use-chart-color';
 import { Box } from '#components/layout/box';
 import { Flex } from '#components/layout/flex';
@@ -262,6 +262,13 @@ export interface LineChartPropsBase<
    * series list — see {@link LineChartTooltipRenderProps}.
    */
   renderTooltip?: (props: LineChartTooltipRenderProps<T, S>) => ReactNode;
+  /**
+   * Padding and corner rounding of the tooltip popover, for the built-in tooltip and a custom
+   * {@link LineChartPropsBase.renderTooltip} alike.
+   *
+   * @default { padding: 'md', rounding: '2xl' }
+   */
+  tooltipFrame?: TooltipFrame;
 
   /** Outer container width (omitted = 100%) */
   width?: number;
@@ -353,6 +360,7 @@ export function LineChart<
     showDataPoints = true,
     tooltipValueFormatter,
     renderTooltip: renderTooltipContent,
+    tooltipFrame,
     legendPosition,
 
     // Layout and aria
@@ -418,19 +426,20 @@ export function LineChart<
         if (content === null || content === undefined || typeof content === 'boolean') {
           return null;
         }
-        return <TooltipContainer>{content}</TooltipContainer>;
+        return <TooltipContainer frame={tooltipFrame}>{content}</TooltipContainer>;
       }
 
       // Narrow to DataPoint overload; Tooltip overloads can't resolve generic T
       return (
         <ChartTooltip
+          frame={tooltipFrame}
           tooltipData={params.tooltipData as TooltipData<DataPoint> | undefined}
           series={seriesWithColor as SeriesConfig<DataPoint>[]}
           formatValue={tooltipValueFormatter as ((datum: DataPoint) => string) | undefined}
         />
       );
     },
-    [seriesWithColor, tooltipValueFormatter, renderTooltipContent, showTooltip]
+    [seriesWithColor, tooltipValueFormatter, renderTooltipContent, showTooltip, tooltipFrame]
   );
 
   const xScaleConfig = useMemo(
