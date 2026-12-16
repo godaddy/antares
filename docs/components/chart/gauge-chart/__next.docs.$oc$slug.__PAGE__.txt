@@ -1,35 +1,35 @@
 3:"$Sreact.fragment"
-4:"/antares/_next/static/chunks/2x2j6g91b8o-k.js"
-5:"/antares/_next/static/chunks/3arsgl-xg-7pc.js"
-6:I[468014,["$4","$5"],"default"]
-7:I[964287,["$4","$5"],"default"]
-c:"/antares/_next/static/chunks/1mb-prc-37zsg.js"
-d:"/antares/_next/static/chunks/2somp9tzb7sow.js"
-e:"/antares/_next/static/chunks/44itbc1citjdk.js"
-f:"/antares/_next/static/chunks/17mwc8adh4sbs.js"
-10:"/antares/_next/static/chunks/0r7x9uk2ph_vr.js"
-11:"/antares/_next/static/chunks/3xcpn4bo6vx0i.js"
+4:"/antares/_next/static/chunks/3dxataxh-of78.js"
+5:"/antares/_next/static/chunks/3r8hvr-ttsm04.js"
+6:I[650805,["$4","$5"],"default"]
+7:I[185200,["$4","$5"],"default"]
+c:"/antares/_next/static/chunks/3ci8f6q721nq0.js"
+d:"/antares/_next/static/chunks/3gehsn-71mvcy.js"
+e:"/antares/_next/static/chunks/3b_oecmeh0cka.js"
+f:"/antares/_next/static/chunks/217h_p93uqifr.js"
+10:"/antares/_next/static/chunks/0rrohpinm4zjv.js"
+11:"/antares/_next/static/chunks/3wnfmn67gt63w.js"
 12:"/antares/_next/static/chunks/0ts0tu0ngp9r_.js"
-13:"/antares/_next/static/chunks/0ww3glz_ocf5m.js"
-14:I[965703,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"DocsPage"]
-15:I[965703,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"DocsTitle"]
-16:I[965703,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"DocsDescription"]
+13:"/antares/_next/static/chunks/21r1ahth_uhjw.js"
+14:I[276765,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"DocsPage"]
+15:I[276765,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"DocsTitle"]
+16:I[276765,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"DocsDescription"]
 17:I[748747,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"LLMCopyButton"]
 18:I[748747,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"ViewOptions"]
-19:I[965703,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"DocsBody"]
-1a:I[48419,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"Heading"]
-1b:I[15353,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"CodeBlock"]
-1c:I[15353,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"Pre"]
+19:I[276765,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"DocsBody"]
+1a:I[134623,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"Heading"]
+1b:I[980911,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"CodeBlock"]
+1c:I[980911,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"Pre"]
 1d:I[403113,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"StoryRenderer"]
 1e:I[925402,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"DefaultExample"]
 1f:"DynamicCodeBlock"
-20:I[672027,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"$1f"]
+20:I[738934,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"$1f"]
 21:"ContinuousExample"
 22:I[249350,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"$21"]
 44:"ViewportBoundary"
-45:I[98739,["$4","$5"],"$44"]
+45:I[627320,["$4","$5"],"$44"]
 46:"MetadataBoundary"
-47:I[98739,["$4","$5"],"$46"]
+47:I[627320,["$4","$5"],"$46"]
 48:"$Sreact.suspense"
 9:X
 9:C
@@ -37,7 +37,7 @@ a:X
 b:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","$L14",null,{"toc":[{"depth":2,"url":"#installation","title":"Installation"},{"depth":2,"url":"#examples","title":"Examples"},{"depth":3,"url":"#default","title":"Default"},{"depth":3,"url":"#continuous-values","title":"Continuous Values"},{"depth":3,"url":"#segmented","title":"Segmented"},{"depth":3,"url":"#with-range-labels","title":"With Range Labels"},{"depth":3,"url":"#variants","title":"Variants"},{"depth":3,"url":"#label-type","title":"Label Type"},{"depth":2,"url":"#troubleshooting","title":"Troubleshooting"},{"depth":2,"url":"#props","title":"Props"},{"depth":3,"url":"#gaugechart","title":"GaugeChart"},{"depth":3,"url":"#gaugechartcenter","title":"GaugeChartCenter"},{"depth":3,"url":"#gaugechartrange","title":"GaugeChartRange"}],"footer":{"enabled":true},"children":[["$","$L15",null,{"children":"GaugeChart"}],["$","$L16",null,{"className":"mb-0","children":"GaugeChart shows one value on a known scale as a semicircle arc, in continuous or segmented mode."}],["$","div",null,{"className":"flex flex-row gap-2 items-center border-b pb-6","children":[["$","$L17",null,{"markdownUrl":"/docs/components/chart/gauge-chart.mdx"}],["$","$L18",null,{"markdownUrl":"/docs/components/chart/gauge-chart.mdx","githubUrl":"https://github.com/godaddy/antares/blob/main/packages/@godaddy/antares/components/chart/gauge-chart/README.mdx"}]]}],["$","$L19",null,{"children":[null,"\n",["$","$L1a",null,{"as":"h2","id":"installation","children":"Installation"}],"\n",["$","$L1b",null,{"className":"shiki shiki-themes github-light github-dark","style":{"--shiki-light":"#24292e","--shiki-dark":"#e1e4e8","--shiki-light-bg":"#fff","--shiki-dark-bg":"#24292e"},"tabIndex":"0","icon":"<svg viewBox=\"0 0 24 24\"><path d=\"m 4,4 a 1,1 0 0 0 -0.7070312,0.2929687 1,1 0 0 0 0,1.4140625 L 8.5859375,11 3.2929688,16.292969 a 1,1 0 0 0 0,1.414062 1,1 0 0 0 1.4140624,0 l 5.9999998,-6 a 1.0001,1.0001 0 0 0 0,-1.414062 L 4.7070312,4.2929687 A 1,1 0 0 0 4,4 Z m 8,14 a 1,1 0 0 0 -1,1 1,1 0 0 0 1,1 h 8 a 1,1 0 0 0 1,-1 1,1 0 0 0 -1,-1 z\" fill=\"currentColor\" /></svg>","children":["$","$L1c",null,{"children":["$","code",null,{"children":["$","span",null,{"className":"line","children":[["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"npm"}],["$","span",null,{"style":{"--shiki-light":"#032F62","--shiki-dark":"#9ECBFF"},"children":" install"}],["$","span",null,{"style":{"--shiki-light":"#032F62","--shiki-dark":"#9ECBFF"},"children":" @godaddy/antares"}]]}]}]}]}],"\n",["$","$L1a",null,{"as":"h2","id":"examples","children":"Examples"}],"\n",["$","$L1a",null,{"as":"h3","id":"default","children":"Default"}],"\n",["$","p",null,{"children":"A continuous gauge with a value in the center."}],"\n",["$","$L1d",null,{"component":"$1e"}],"\n",["$","$L20",null,{"lang":"tsx","code":"import { GaugeChart, GaugeChartCenter, Text } from '@godaddy/antares';\n\nexport function DefaultExample() {\n  return (\n    <GaugeChart value={50} aria-label=\"Basic gauge\" style={{ maxWidth: '200px', margin: 'auto' }}>\n      <GaugeChartCenter>\n        <Text slot=\"value\">50%</Text>\n      </GaugeChartCenter>\n    </GaugeChart>\n  );\n}"}],"\n",["$","$L1a",null,{"as":"h3","id":"continuous-values","children":"Continuous Values"}],"\n",["$","p",null,{"children":"Multiple continuous gauges showing different fill percentages."}],"\n",["$","$L1d",null,{"component":"$22"}],"\n",["$","$L20",null,{"lang":"tsx","code":"import { GaugeChart, GaugeChartCenter, Grid, Text } from '@godaddy/antares';\n\nexport function ContinuousExample() {\n  const values = [0, 25, 50, 75, 100];\n\n  return (\n    <Grid columns=\"repeat(auto-fit, minmax(180px, 1fr))\" gap=\"md\" justifyContent=\"center\" alignContent=\"center\">\n      {values.map(function renderGauge(v) {\n        return (\n          <GaugeChart key={v} value={v} aria-label={`Gauge at ${v}%`}>\n            <GaugeChartCenter>\n              <Text slot=\"value\">{v}%</Text>\n              <Text slot=\"description\">Progress</Text>\n            </GaugeChartCenter>\n          </GaugeChart>\n        );\n      })}\n    </Grid>\n  );\n}"}],"\n","$L23","\n","$L24","\n","$L25","\n","$L26","\n","$L27","\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34","\n","$L35","\n","$L36","\n","$L37","\n","$L38","\n","$L39","\n","$L3a","\n","$L3b","\n","$L3c","\n","$L3d","\n","$L3e","\n","$L3f"]}]]}],["$L40","$L41"],"$L42"]}],"p":"$@43","v":null,"s":"$a"}}]]
 2:[["children",{"s":{"n":"slug","t":"oc","k":"components/chart/gauge-chart","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@8","v":"$9","s":"$a"},"c":"$Qb"}]]
 1:[["children",{"s":"docs","h":32,"c":"$Q2"}]]
-0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L45",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L47",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$48",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"GaugeChart"}],["$","meta","1",{"name":"description","content":"GaugeChart shows one value on a known scale as a semicircle arc, in continuous or segmented mode."}],["$","meta","2",{"property":"og:title","content":"GaugeChart"}],["$","meta","3",{"property":"og:description","content":"GaugeChart shows one value on a known scale as a semicircle arc, in continuous or segmented mode."}],["$","meta","4",{"property":"og:image","content":"http://localhost:3000/og/docs/components/chart/gauge-chart/image.png"}],["$","meta","5",{"name":"twitter:card","content":"summary_large_image"}],["$","meta","6",{"name":"twitter:title","content":"GaugeChart"}],["$","meta","7",{"name":"twitter:description","content":"GaugeChart shows one value on a known scale as a semicircle arc, in continuous or segmented mode."}],["$","meta","8",{"name":"twitter:image","content":"http://localhost:3000/og/docs/components/chart/gauge-chart/image.png"}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@49","v":null,"s":"$a"}},"a":"$@4a","u":"$@4b","b":"V1LCBsYZurl4u74zBmOLx"}
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L45",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L47",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$48",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"GaugeChart"}],["$","meta","1",{"name":"description","content":"GaugeChart shows one value on a known scale as a semicircle arc, in continuous or segmented mode."}],["$","meta","2",{"property":"og:title","content":"GaugeChart"}],["$","meta","3",{"property":"og:description","content":"GaugeChart shows one value on a known scale as a semicircle arc, in continuous or segmented mode."}],["$","meta","4",{"property":"og:image","content":"http://localhost:3000/og/docs/components/chart/gauge-chart/image.png"}],["$","meta","5",{"name":"twitter:card","content":"summary_large_image"}],["$","meta","6",{"name":"twitter:title","content":"GaugeChart"}],["$","meta","7",{"name":"twitter:description","content":"GaugeChart shows one value on a known scale as a semicircle arc, in continuous or segmented mode."}],["$","meta","8",{"name":"twitter:image","content":"http://localhost:3000/og/docs/components/chart/gauge-chart/image.png"}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@49","v":null,"s":"$a"}},"a":"$@4a","u":"$@4b","b":"rDR9eDYdP47YsQzUT_2Gu"}
 4c:"SegmentedExample"
 4d:I[779395,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"$4c"]
 4f:"WithRangeLabelsExample"
@@ -46,7 +46,7 @@ b:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$",
 53:"LabelTypeExample"
 54:I[123489,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"$53"]
 62:I[403299,["$4","$5","$c","$d","$e","$f","$10","$11","$12","$13"],"PropTableClient"]
-76:I[98739,["$4","$5"],"OutletBoundary"]
+76:I[627320,["$4","$5"],"OutletBoundary"]
 23:["$","$L1a",null,{"as":"h3","id":"segmented","children":"Segmented"}]
 24:["$","p",null,{"children":["Segmented gauges divide the arc into discrete sections (1–5). The ",["$","code",null,{"children":"value"}]," prop selects how many segments are filled."]}]
 25:["$","$L1d",null,{"component":"$4d"}]
@@ -156,7 +156,7 @@ export function WithRangeLabelsExample({ centerRef, rangeRef, showRangeLabels = 
 3e:["$","$L1a",null,{"as":"h3","id":"gaugechartrange","children":"GaugeChartRange"}]
 3f:["$","$L62",null,{"entries":[{"name":"gap","type":"Spacing | Spacing[]","description":[["$","p","p-0",{"className":"mb-1 last:mb-0","children":"The gap between children."}]],"required":false},{"name":"columnGap","type":"Spacing","description":[["$","p","p-0",{"className":"mb-1 last:mb-0","children":"The gap between columns."}]],"required":false},{"name":"rowGap","type":"Spacing","description":[["$","p","p-0",{"className":"mb-1 last:mb-0","children":"The gap between rows."}]],"required":false},{"name":"padding","type":"Spacing | Spacing[]","description":[["$","p","p-0",{"className":"mb-1 last:mb-0","children":"Padding on all sides. Accepts single value or array."}]],"required":false},{"name":"inlinePadding","type":"Spacing | Spacing[]","description":[["$","p","p-0",{"className":"mb-1 last:mb-0","children":"Padding on inline (horizontal) direction."}]],"required":false},{"name":"inlinePaddingStart","type":"Spacing","description":[["$","p","p-0",{"className":"mb-1 last:mb-0","children":"Padding on inline start (left in LTR)."}]],"required":false},{"name":"inlinePaddingEnd","type":"Spacing","description":[["$","p","p-0",{"className":"mb-1 last:mb-0","children":"Padding on inline end (right in LTR)."}]],"required":false},{"name":"blockPadding","type":"Spacing | Spacing[]","description":[["$","p","p-0",{"className":"mb-1 last:mb-0","children":"Padding on block (vertical) direction."}]],"required":false},{"name":"blockPaddingStart","type":"Spacing","description":[["$","p","p-0",{"className":"mb-1 last:mb-0","children":"Padding on block start (top)."}]],"required":false},{"name":"blockPaddingEnd","type":"Spacing","description":[["$","p","p-0",{"className":"mb-1 last:mb-0","children":"Padding on block end (bottom)."}]],"required":false},{"name":"order","type":"number | string","description":[["$","p","p-0",{"className":"mb-1 last:mb-0","children":"In Flex/Grid layout. Layout order within flex/grid container."}]],"required":false},{"name":"flex","type":"number | string","description":[["$","p","p-0",{"className":"mb-1 last:mb-0","children":"In Flex/Grid layout. Flex shorthand for grow, shrink, and basis."}]],"required":false},{"name":"flexGrow","type":"number | string","description":[["$","p","p-0",{"className":"mb-1 last:mb-0","children":"In Flex/Grid layout. How much the item will grow relative to siblings."}]],"required":false},{"name":"flexShrink","type":"number | string","description":[["$","p","p-0",{"className":"mb-1 last:mb-0","children":"In Flex/Grid layout. How much the item will shrink relative to siblings."}]],"required":false},{"name":"flexBasis","type":"string","description":[["$","p","p-0",{"className":"mb-1 last:mb-0","children":"In Flex/Grid layout. Initial main size before growing/shrinking."}]],"required":false},{"name":"children","type":"ReactNode","description":[["$","p","p-0",{"className":"mb-1 last:mb-0","children":["Region content. Fill the region's named ",["$","code","code-0",{"className":"font-mono","children":"Text"}]," slots for the default text styles."]}]],"required":false},{"name":"elevation","type":"Elevation","description":[["$","p","p-0",{"className":"mb-1 last:mb-0","children":"Elevation levels for visual depth."}]],"required":false},{"name":"rounding","type":"Rounding","description":[["$","p","p-0",{"className":"mb-1 last:mb-0","children":"Rounding values for border radius."}]],"required":false},{"name":"slot","type":"string | null","description":[["$","p","p-0",{"className":"mb-1 last:mb-0","children":["A slot name for the component. Slots allow the component to receive props from a parent\ncomponent. An explicit ",["$","code","code-0",{"className":"font-mono","children":"null"}]," value indicates that the local props completely override all\nprops received from a parent."]}]],"required":false}],"categories":{"Layout":["gap","columnGap","rowGap","padding","inlinePadding","inlinePaddingStart","inlinePaddingEnd","blockPadding","blockPaddingStart","blockPaddingEnd","order","flex","flexGrow","flexShrink","flexBasis"]}}]
 40:["$","script","script-0",{"src":"/antares/_next/static/chunks/0ts0tu0ngp9r_.js","async":true}]
-41:["$","script","script-1",{"src":"/antares/_next/static/chunks/0ww3glz_ocf5m.js","async":true}]
+41:["$","script","script-1",{"src":"/antares/_next/static/chunks/21r1ahth_uhjw.js","async":true}]
 42:["$","$L76",null,{"children":["$","$48",null,{"name":"Next.MetadataOutlet","children":"$@77"}]}]
 4b:true
 a:300
