@@ -165,6 +165,25 @@ export function resetPointer() {
 }
 
 /**
+ * Resolve a CSS color, including `var()` and `color-mix()` values, to the color
+ * the browser computes for it in this document, so it can be compared with an
+ * element's computed color.
+ *
+ * @example
+ * ```tsx
+ * expect(getComputedStyle(icon).color).toBe(resolveColor('var(--color-feedback-critical-text, #db1802)'));
+ * ```
+ */
+export function resolveColor(color: string) {
+  const probe = document.createElement('span');
+  probe.style.color = color;
+  document.body.append(probe);
+  const resolved = getComputedStyle(probe).color;
+  probe.remove();
+  return resolved;
+}
+
+/**
  * Register the icon glyphs used across the test suite.
  *
  * CDN icons are loaded asynchronously over the network and are not available in
@@ -274,6 +293,22 @@ export function preloadTestIcons() {
     minus: (
       <svg fill="none" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
         <path d="M20 12.75H4a.75.75 0 1 1 0-1.5h16a.75.75 0 1 1 0 1.5z" fill="currentColor" />
+      </svg>
+    ),
+    'arrow-up': (
+      <svg fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path
+          d="M18.53 9.47l-6-6a.75.75 0 0 0-1.06 0l-6 6a.75.75 0 0 0 1.06 1.06l4.72-4.72V20a.75.75 0 0 0 1.5 0V5.81l4.72 4.72a.75.75 0 0 0 1.06-1.06z"
+          fill="currentColor"
+        />
+      </svg>
+    ),
+    'arrow-down': (
+      <svg fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path
+          d="M18.53 14.53l-6 6a.75.75 0 0 1-1.06 0l-6-6a.75.75 0 0 1 1.06-1.06l4.72 4.72V4a.75.75 0 0 1 1.5 0v14.19l4.72-4.72a.75.75 0 0 1 1.06 1.06z"
+          fill="currentColor"
+        />
       </svg>
     ),
     plus: (
