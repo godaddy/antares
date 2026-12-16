@@ -1,4 +1,4 @@
-import { forwardRef, useContext, type ReactNode } from 'react';
+import { forwardRef, useContext, useRef, type ReactNode } from 'react';
 import { mergeProps } from 'react-aria';
 import {
   DEFAULT_SLOT,
@@ -20,7 +20,9 @@ import { ListBox, ListBoxItem, type ListBoxItemProps, type ListBoxProps } from '
 import { Popover, type PopoverProps } from '#components/popover';
 import { SizeProvider, sizeScaleClassName, useDeclaredSize, type ScaleSize } from '#components/size-provider';
 import { Content, GroupContext, type GroupProps } from '#components/structure';
+import { useAgentRegistration } from '#components/_internal/agent';
 import { composeClassName } from '#utils/render-props.ts';
+import { selectAgentMeta } from './agent-meta.ts';
 import fieldStyles from '../../_internal/field-styles/index.module.css';
 import styles from './index.module.css';
 
@@ -106,10 +108,13 @@ type SelectRootProps<T, M extends SelectionMode> = Omit<SelectProps<T, M>, 'vari
 function FieldSelect<T extends object, M extends SelectionMode>(props: SelectRootProps<T, M>) {
   const { children, size, className, gap = 'var(--_size-gap)', isDisabled, ...racProps } = props;
   const scale = useDeclaredSize(size);
+  const internalRef = useRef<HTMLDivElement>(null);
+  useAgentRegistration(internalRef, selectAgentMeta);
 
   return (
     <SizeProvider size={size}>
       <Flex
+        ref={internalRef}
         direction="column"
         gap={gap}
         {...racProps}
@@ -143,10 +148,13 @@ function ControlSelect<T extends object, M extends SelectionMode>(props: SelectR
   const inheritedGroup = useSlottedContext(GroupContext);
   const controlDisabled = isDisabled ?? inheritedGroup?.isDisabled;
   const scale = useDeclaredSize(size);
+  const internalRef = useRef<HTMLDivElement>(null);
+  useAgentRegistration(internalRef, selectAgentMeta);
 
   return (
     <SizeProvider size={size}>
       <RACSelect
+        ref={internalRef}
         {...(racProps as RACSelectProps<T, M>)}
         isDisabled={controlDisabled}
         className={composeClassName(className, styles.select, sizeScaleClassName(scale))}
