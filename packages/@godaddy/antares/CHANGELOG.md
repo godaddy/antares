@@ -1,5 +1,54 @@
 # @godaddy/antares
 
+## 0.13.0
+
+### Minor Changes
+
+- Make CircularProgress composable with a required `Box slot="track"` and optional `Box` or `Text slot="value"`, `Label`, and `Text slot="description"`. Progress state, formatting, and accessible associations remain coordinated by the root.
+  
+  Export `CircularProgressRenderProps` as an alias of React Aria's `ProgressBarRenderProps` for typing custom render functions.
+  
+  Breaking: replace label and helperText props with Label children and Text slot="description". Explicitly compose Box slot="track" for the circular indicator and Box or Text slot="value" for visible progress; the root no longer renders these parts automatically.
+  
+  Rename the root emphasis prop to status for consistency with ProgressBar. Supported values are default, success, warning, and critical. The existing fill colors are preserved, and status defaults to default.
+  
+  Keep rings at their intrinsic minimum width in narrow flex rows, and wrap long value text within the rendered track width, including custom track widths. ([#466](https://github.com/godaddy/antares/pull/466) by @amarques-godaddy)
+- Spacing, rounding, typography, and surface colors now read from `@godaddy/design-tokens`. Breaking: the `--sp-*`, `--rounding-*`, and `--bg-*`/`--fg-*`/`--bd-*`/`--sh-*` custom properties on `Box` are now private; set `size-space-*`, `size-radius-*`, and `color-surface-*` instead. ([#459](https://github.com/godaddy/antares/pull/459) by @egaitan-godaddy)
+- Redesign DonutChart with a composable center and legend.
+  
+  Breaking changes: replace `label` and `subLabel` with the `value` and `description` slots of `DonutChartCenter`. Replace `legend` and `legendLabel` with `ChartLegend` and its optional `label`. The root uses Grid layout props. The root no longer accepts `as`, `direction`, `wrap`, `justifyContent`, or `justifyItems`. Use `display="grid"` or `"inline-grid"` in place of the Flex display values. The chart owns `areas`, `columns`, and `rows`.
+  
+  The legend appears below by default. Set `legendPosition="end"` for an inline-end legend. Root ARIA naming and description props (`aria-labelledby`, `aria-describedby`, `aria-description`, and `aria-details`) now apply to the chart graphic. The description slot adds to any caller-provided `aria-describedby` references. Ring and tooltip colors match the legend when zero or negative values are present. ([#467](https://github.com/godaddy/antares/pull/467) by @egaitan-godaddy)
+- Align `Drawer` with the Bottom Sheet design: top and bottom drawers round their page-facing corners to 16px, and on touch (coarse pointer) devices bottom drawers show a decorative handle unless `preventDismissal` is set. A bottom drawer now stops 5rem below the top of the viewport and the top safe area, so long content scrolls inside it. Every drawer pads the safe-area insets of the screen edges it touches, and a top drawer's 5rem gap sits above the bottom safe area. `DatePicker`'s mobile drawer uses the bottom limit instead of `85dvh`.
+  
+  **BREAKING (`Drawer`):** `minSize` accepts only lengths and percentages, and stops at the same safe-area bound as `maxSize`. Sizing keywords like `max-content` no longer apply, so pass a length or percentage instead. ([#486](https://github.com/godaddy/antares/pull/486) by @egaitan-godaddy)
+- Rebuild `Drawer` on React Aria's `Sheet`, adding swipe-to-close and nested drawers. Breaking: `isDismissable`, `isKeyboardDismissDisabled`, and `animate` are replaced by `preventDismissal` (dismissal is on by default), `overlayProps` now targets the backdrop, and the panel's `data-placement` is now `data-position`. ([#426](https://github.com/godaddy/antares/pull/426) by @egaitan-godaddy)
+- Rebuild `Alert` on composition: the icon, title, body, actions, and close control are now children instead of props. Breaking: `title`, `actions`, `onClose`, and `ariaLabels.close` are replaced by `Heading slot="title"`, `ButtonGroup`, and `CloseButton`, and the icon is set with `Icon slot="indicator"`. Layout, typography, and spacing are refined. ([#464](https://github.com/godaddy/antares/pull/464) by @rmojica-godaddy)
+- `GaugeChart` now composes its center and range from `GaugeChartCenter` and `GaugeChartRange`.
+  
+  - Place `GaugeChartCenter` before `GaugeChartRange` when using both.
+  - Replace `label` and `subLabel` with the center's `value` and `description` slots. Replace `rangeLabel` with the range's `min` and `max` slots.
+  - Use `valueLabel` for accessible value text. ARIA naming and description props now apply to the inner meter.
+  - The root drops `as`, `areas`, `rows`, `role`, and the meter value attributes. ([#473](https://github.com/godaddy/antares/pull/473) by @egaitan-godaddy)
+- Redesign Menu with a composable API.
+  
+  Breaking changes: removed `size`, `icon`, `isIndeterminate`, `MenuGroup.label`, and the implicit `Popover` and `popoverProps` from menu triggers; renamed `MenuSeparator` to `Separator`. Use `Header` with `Heading` for group labels and wrap each menu in `Popover`, moving `popoverProps` there. ([#428](https://github.com/godaddy/antares/pull/428) by @rmojica-godaddy)
+- Compose `MetricsLockup` from children instead of props.
+  
+  Breaking changes: replace `title` with a `Heading` or `Text` in the `title` slot. Replace `data` and `description` with `Text` children in the `value` and `description` slots. Replace `titleInfo` with a `TooltipTrigger` and its `Button`, both in the `info` slot; pressing the button still pins the tooltip. Replace `trend` with an `Icon` in the `positive`, `negative`, or `neutral` slot. Replace `compact` with a `Flex` row around the value and description. The root no longer accepts the HTML `title` attribute.
+  
+  The positive trend color now comes from the success color token, and the value uses tabular numbers so its width stays steady when it updates. `TooltipTrigger` accepts a `slot` prop, so a parent like `MetricsLockup` can control its open state. ([#501](https://github.com/godaddy/antares/pull/501) by @egaitan-godaddy)
+- Fade the edges of overflowing Tabs, SegmentedController, ToggleButtonGroup and horizontal ProgressSteps scroll areas while more content remains in that direction. All four now share one internal scroll area, so SegmentedController's scroll controls page by 80% of the visible width, or straight to the end when the rest fits, and use the same 16px chevrons as Tabs. SegmentedController and ToggleButtonGroup scroll controls now follow the component's `size` and stretch to its height, so a group no longer grows when they appear. ToggleButtonGroup now scrolls with controls inside its border instead of clipping buttons that don't fit. Horizontal ProgressSteps keep their full titles instead of truncating and scroll once they no longer fit. SegmentedController, ToggleButtonGroup and ProgressSteps accept `overflowLabels` to localize their scroll control names. SegmentedController and ToggleButtonGroup now render their scroll controls outside the radiogroup, so arrow keys stay on the items; `className` and `style` now style the outer container and no longer accept render-prop functions. ([#485](https://github.com/godaddy/antares/pull/485) by @jlemay-godaddy)
+- Add an opt-in React Aria-backed Virtualizer with layout exports, large-collection examples, and documentation for ListBox, CardGroup, and composed Select usage. ([#465](https://github.com/godaddy/antares/pull/465) by @rmojica-godaddy)
+
+### Patch Changes
+
+- Update DropZone focus ring to use the `color-canvas-focus` design token and add append-with-remove behavior to the file upload example, replacing the separate "Replace Existing File" example. ([#481](https://github.com/godaddy/antares/pull/481) by @ddamato-godaddy)
+- Open `Menu` `0.25rem` from its trigger instead of `0.5rem`. Pass `offset` to `Popover` to set the distance directly. `Popover` now sets `data-own-offset` when it receives its own `offset`. ([#488](https://github.com/godaddy/antares/pull/488) by @rmojica-godaddy)
+- Fix the Switch thumb sitting too close to the track edge by insetting it a full grid unit, so the `md` track is 52×28px and the `sm` track 40×24px. ([#461](https://github.com/godaddy/antares/pull/461) by @jlemay-godaddy)
+- Align tab sizing with button standards: increase block padding from ~5.5px to 8px and inline padding from 8px to 12px, and update line-height from 1.125 to the `--font-action-line-height` token (1.375) so both underline and manilla designs meet a 40px minimum height. Replace the hardcoded `bolder` font-weight with `var(--font-action-weight)` in Tabs, ToggleButton, and ProgressSteps so all three resolve through the same design token as Button and Menu (500 for GoDaddy, bold for other brands). ([#502](https://github.com/godaddy/antares/pull/502) by @ddamato-godaddy)
+- Refine Tooltip with a high-contrast default panel, grid-unit padding, compact text, and a matching arrow. The first tooltip opens after 250 ms of hover instead of 500 ms. Set `delay={500}` on `TooltipTrigger` to keep the previous delay. ([#476](https://github.com/godaddy/antares/pull/476) by @rmojica-godaddy)
+
 ## 0.12.2
 
 ### Patch Changes
