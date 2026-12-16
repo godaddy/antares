@@ -66,6 +66,7 @@
     "react-aria-components": "^1.22.1"
   },
   "devDependencies": {
+    "@tanstack/react-table": "^8.21.3",
     "react": "catalog:",
     "tsdown": "catalog:",
     "vitest-browser-react": "catalog:",

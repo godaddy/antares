@@ -1,0 +1,53 @@
+.surface {
+  --_table-scrollbar-height: 1rem;
+  position: relative;
+  min-inline-size: 0;
+  isolation: isolate;
+}
+
+.port {
+  overflow: auto;
+}
+
+.surface :where([data-table-overlay-scrollbar]) {
+  box-sizing: border-box;
+  padding-block-end: var(--_table-scrollbar-height);
+  scroll-padding-block-end: var(--_table-scrollbar-height);
+}
+
+.track {
+  position: absolute;
+  z-index: 4;
+  block-size: var(--_table-scrollbar-height);
+  box-sizing: border-box;
+  border-block: 3px solid var(--color-surface-background-base, var(--ux-cao06b, Canvas));
+  background: var(--color-surface-background-base, var(--ux-cao06b, Canvas));
+  touch-action: none;
+}
+
+.track:where(:focus-visible) {
+  outline: 2px solid Highlight;
+  outline-offset: -2px;
+}
+
+.afterTrack {
+  position: absolute;
+  inset-block-end: 0;
+  outline: none;
+}
+
+.thumb {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 1rem;
+  background: var(--color-surface-text-base, var(--ux-1leynsm, CanvasText));
+  opacity: 0.55;
+}
+
+@media (forced-colors: active) {
+  .thumb {
+    forced-color-adjust: none;
+    background: CanvasText;
+    opacity: 1;
+  }
+}

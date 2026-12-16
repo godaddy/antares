@@ -1,0 +1,25 @@
+.column {
+  vertical-align: bottom;
+  font-weight: 700;
+}
+
+.column:where([data-allows-sorting]) {
+  cursor: pointer;
+}
+
+.arrow {
+  margin-inline-start: var(--_table-gap);
+  inline-size: var(--_table-icon);
+  block-size: var(--_table-icon);
+  vertical-align: middle;
+  opacity: 0.4;
+}
+
+:where([aria-sort="ascending"], [aria-sort="descending"]) .arrow {
+  opacity: 1;
+}
+
+:where([data-align="end"]) .arrow {
+  float: inline-start;
+  margin-inline: 0 var(--_table-gap);
+}
