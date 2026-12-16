@@ -1,4 +1,4 @@
-import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-MKhVqBIO.js";import{N as n,P as r,c as i,l as a,n as o,s,u as c}from"./blocks-CcIUqNHU.js";import{_ as l,a as u,c as d,d as f,f as p,g as m,h,i as g,l as _,m as v,n as y,o as b,p as x,r as S,s as C,t as w,u as T,v as E}from"./date-picker.stories-BTJUTg_m.js";function D(e){let t={a:`a`,code:`code`,h1:`h1`,h2:`h2`,h3:`h3`,li:`li`,p:`p`,pre:`pre`,ul:`ul`,...r(),...e.components};return(0,k.jsxs)(k.Fragment,{children:[(0,k.jsx)(s,{of:l,name:`Overview`}),`
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-MKhVqBIO.js";import{N as n,P as r,c as i,l as a,n as o,s,u as c}from"./blocks-CcIUqNHU.js";import{_ as l,a as u,c as d,d as f,f as p,g as m,h,i as g,l as _,m as v,n as y,o as b,p as x,r as S,s as C,t as w,u as T,v as E}from"./date-picker.stories-BMKLkljb.js";function D(e){let t={a:`a`,code:`code`,h1:`h1`,h2:`h2`,h3:`h3`,li:`li`,p:`p`,pre:`pre`,ul:`ul`,...r(),...e.components};return(0,k.jsxs)(k.Fragment,{children:[(0,k.jsx)(s,{of:l,name:`Overview`}),`
 `,(0,k.jsx)(t.h1,{id:`datepicker`,children:`DatePicker`}),`
 `,(0,k.jsx)(t.p,{children:`Date fields that display the selected value as a label and open a responsive calendar to pick a single date (DatePicker) or a range (DateRangePicker).`}),`
 `,(0,k.jsx)(t.h2,{id:`features`,children:`Features`}),`
@@ -207,10 +207,12 @@ export function SizesExample() {
 }`,language:`tsx`}),`
 `,(0,k.jsx)(t.h2,{id:`mobile`,children:`Mobile`}),`
 `,(0,k.jsxs)(t.p,{children:[`Below `,(0,k.jsx)(t.code,{children:`40rem`}),`, calendars open in a bottom drawer with continuous month scrolling. Use the month/year
-controls to jump directly. Resizing changes the presentation on the next opening.`]}),`
+controls to jump directly. Resizing changes the presentation on the next opening. The drawer has no
+close button, since choosing a date closes it; `,(0,k.jsx)(t.code,{children:`Escape`}),`, a tap above it, or a swipe down also closes it.`]}),`
 `,(0,k.jsxs)(t.ul,{children:[`
 `,(0,k.jsxs)(t.li,{children:[(0,k.jsx)(t.code,{children:`overlay="popover"`}),` always uses the desktop presentation.`]}),`
-`,(0,k.jsxs)(t.li,{children:[(0,k.jsx)(t.code,{children:`drawerProps`}),` customizes the drawer, which defaults to `,(0,k.jsx)(t.code,{children:`85dvh`}),`; `,(0,k.jsx)(t.code,{children:`popoverProps`}),` customizes the popover.`]}),`
+`,(0,k.jsxs)(t.li,{children:[(0,k.jsx)(t.code,{children:`drawerProps`}),` customizes the drawer, which uses the bottom `,(0,k.jsx)(t.code,{children:`Drawer`}),` height limit by default;
+`,(0,k.jsx)(t.code,{children:`popoverProps`}),` customizes the popover.`]}),`
 `,(0,k.jsxs)(t.li,{children:[(0,k.jsx)(t.code,{children:`pageCount`}),` sets months per popover page: one for single dates and two for ranges by default.`]}),`
 `,(0,k.jsxs)(t.li,{children:[(0,k.jsx)(t.code,{children:`commitBehavior`}),` on `,(0,k.jsx)(t.code,{children:`DateRangePickerCalendar`}),` applies to both presentations.`]}),`
 `,(0,k.jsxs)(t.li,{children:[(0,k.jsx)(t.code,{children:`shouldCloseOnSelect={false}`}),` on the picker keeps the calendar open after selection.`]}),`
