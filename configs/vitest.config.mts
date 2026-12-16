@@ -111,6 +111,11 @@ export const visual: TestProjectConfiguration = {
     ...browser.test,
     name: 'Visual',
     include: ['./**/**/*.visual.test.{ts,tsx}'],
+    // Screenshots compare resting states, so CSS motion only adds timing to wait out.
+    setupFiles: [
+      resolve(import.meta.dirname, './vitest.setup.mts'),
+      resolve(import.meta.dirname, './vitest.visual.setup.mts')
+    ],
     browser: {
       ...browser.test?.browser,
       provider: playwright({

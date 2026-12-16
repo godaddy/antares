@@ -1,5 +1,120 @@
-import { page } from 'vitest/browser';
+import { expect, vi } from 'vitest';
+import { cdp, page } from 'vitest/browser';
 import { set } from '#components/icon';
+
+type CdpSession = { send: (method: string, params?: unknown) => Promise<unknown> };
+
+/**
+ * Upper bound for an overlay to finish sliding in. Pass it to `vi.waitFor` and `expect.poll`, whose
+ * 1s default is shorter than a drawer's slide-in on a loaded CI runner.
+ */
+export const ENTER_TIMEOUT = 5000;
+
+/**
+ * Wait for overlays to finish entering or exiting, for running time-based animations to finish,
+ * and for the next paint. Use before a screenshot instead of a fixed delay: the Visual project
+ * turns CSS motion off, so this resolves as soon as the UI is at rest, however slow the machine.
+ *
+ * @example
+ * ```tsx
+ * import { waitForSettled } from '#test/utils/test-helpers.tsx';
+ *
+ * await getByRole('button', { name: 'Open drawer' }).click();
+ * await waitForSettled();
+ * await expect(document.body).toMatchScreenshot('open');
+ * ```
+ */
+export async function waitForSettled() {
+  await vi.waitFor(
+    function settled() {
+      if (document.querySelector('[data-entering], [data-exiting]')) {
+        throw new Error('Expected overlays to finish entering and exiting');
+      }
+    },
+    { timeout: ENTER_TIMEOUT }
+  );
+  await Promise.all(
+    document
+      .getAnimations()
+      .filter(function willFinish(animation) {
+        // Scroll-driven animations follow scroll position and never finish on their own.
+        const isTimeBased = animation.timeline instanceof DocumentTimeline;
+        return isTimeBased && animation.effect?.getComputedTiming().endTime !== Infinity;
+      })
+      .map((animation) => animation.finished.catch(() => undefined))
+  );
+  await document.fonts.ready;
+  await new Promise(function nextPaint(resolve) {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  });
+}
+
+/**
+ * Wait for focus to move into the dialog named `name`, or into any dialog. Sheet moves focus into a
+ * drawer and handles Escape only once its slide settles.
+ */
+export async function waitForEntered(name?: string) {
+  await vi.waitFor(
+    function entered() {
+      const dialog = name ? page.getByRole('dialog', { name }).query() : document.querySelector('[role="dialog"]');
+      if (!dialog?.contains(document.activeElement)) throw new Error('Expected focus inside the dialog');
+    },
+    { timeout: ENTER_TIMEOUT }
+  );
+}
+
+/** Wait until `element` lies entirely inside the viewport, as a drawer does once it has slid in. */
+export async function waitForOnScreen(element: Element) {
+  await expect
+    .poll(
+      function onScreen() {
+        const box = element.getBoundingClientRect();
+        return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+      },
+      { timeout: ENTER_TIMEOUT }
+    )
+    .toBe(true);
+}
+
+/** Run `run` at a `width` by `height` viewport, then restore the previous size. */
+export async function withViewport(width: number, height: number, run: () => Promise<void>) {
+  const viewport = { width: innerWidth, height: innerHeight };
+  await page.viewport(width, height);
+  try {
+    await run();
+  } finally {
+    await page.viewport(viewport.width, viewport.height);
+  }
+}
+
+/** Turn on a touch screen as the primary pointer, so `(pointer: coarse)` matches, or turn it off. */
+export function setTouchEmulation(enabled: boolean) {
+  return (cdp() as unknown as CdpSession).send('Emulation.setTouchEmulationEnabled', { enabled, maxTouchPoints: 1 });
+}
+
+/** Run `run` with a touch screen as the primary pointer. */
+export async function withTouchEmulation(run: () => Promise<void>) {
+  await setTouchEmulation(true);
+  try {
+    await run();
+  } finally {
+    await setTouchEmulation(false);
+  }
+}
+
+/** Run `run` with the safe-area insets, in px, overridden. */
+export async function withSafeAreaInsets(
+  insets: { top?: number; right?: number; bottom?: number; left?: number },
+  run: () => Promise<void>
+) {
+  const session = cdp() as unknown as CdpSession;
+  await session.send('Emulation.setSafeAreaInsetsOverride', { insets });
+  try {
+    await run();
+  } finally {
+    await session.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
+  }
+}
 
 /**
  * Move the pointer near the top-left corner of the page to take it off whatever

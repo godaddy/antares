@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { DefaultExample } from '../examples/default.tsx';
 import { BottomSheetExample } from '../examples/bottom-sheet.tsx';
+import { TallBottomSheetExample } from '../examples/tall-bottom-sheet.tsx';
 import { PlaygroundExample } from '../examples/drawer-playground.tsx';
 import { PlacementsExample } from '../examples/placements.tsx';
 import { NestedPopoverExample } from '../examples/nested-popover.tsx';
@@ -18,6 +19,10 @@ describe('@godaddy/antares', function antares() {
 
     it('renders BottomSheetExample', function bottomSheetExample() {
       expect(renderToString(<BottomSheetExample />)).toMatchSnapshot();
+    });
+
+    it('renders TallBottomSheetExample', function tallBottomSheetExample() {
+      expect(renderToString(<TallBottomSheetExample />)).toMatchSnapshot();
     });
 
     it('renders PlaygroundExample', function playgroundExample() {

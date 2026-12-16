@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Button, Content, Drawer, Flex, type DrawerPlacement } from '@godaddy/antares';
+import { Button, CloseButton, Content, Drawer, Flex, type DrawerPlacement } from '@godaddy/antares';
 
 const PLACEMENTS: DrawerPlacement[] = ['left', 'right', 'top', 'bottom'];
 
 /**
  * The drawer slides in from whichever edge you set with `placement`.
  * @title Placements
- * @order 3
+ * @order 4
  */
 export function PlacementsExample() {
   const [placement, setPlacement] = useState<DrawerPlacement>('right');
@@ -29,6 +29,7 @@ export function PlacementsExample() {
         );
       })}
       <Drawer placement={placement} isOpen={open} onOpenChange={setOpen} aria-label={`${placement} drawer`}>
+        <CloseButton />
         <Content>Placement: {placement}</Content>
       </Drawer>
     </Flex>
