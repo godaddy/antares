@@ -1,4 +1,4 @@
-import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-MKhVqBIO.js";import{N as n,P as r,c as i,l as a,n as o,s,u as c}from"./blocks-CcIUqNHU.js";import{i as l,n as u,r as d,t as f}from"./chart-legend.stories-DMBGG0y7.js";function p(e){let t={code:`code`,h1:`h1`,h2:`h2`,h3:`h3`,p:`p`,pre:`pre`,...r(),...e.components};return(0,h.jsxs)(h.Fragment,{children:[(0,h.jsx)(s,{of:d,name:`Overview`}),`
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-MKhVqBIO.js";import{N as n,P as r,c as i,l as a,n as o,s,u as c}from"./blocks-CcIUqNHU.js";import{i as l,n as u,r as d,t as f}from"./chart-legend.stories-Dt5TDnDR.js";function p(e){let t={code:`code`,h1:`h1`,h2:`h2`,h3:`h3`,p:`p`,pre:`pre`,...r(),...e.components};return(0,h.jsxs)(h.Fragment,{children:[(0,h.jsx)(s,{of:d,name:`Overview`}),`
 `,(0,h.jsx)(t.h1,{id:`chartlegend`,children:`ChartLegend`}),`
 `,(0,h.jsx)(t.p,{children:`ChartLegend lists a chart's series names and colors, read from the chart it is placed in.`}),`
 `,(0,h.jsx)(t.h2,{id:`installation`,children:`Installation`}),`

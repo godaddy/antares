@@ -1,4 +1,4 @@
-import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-MKhVqBIO.js";import{N as n,P as r,c as i,l as a,n as o,s,u as c}from"./blocks-CcIUqNHU.js";import{a as l,i as u,n as d,o as f,r as p,t as m}from"./tooltip.stories-DrM9x7MB.js";function h(e){let t={code:`code`,h1:`h1`,h2:`h2`,h3:`h3`,li:`li`,p:`p`,pre:`pre`,table:`table`,tbody:`tbody`,td:`td`,th:`th`,thead:`thead`,tr:`tr`,ul:`ul`,...r(),...e.components};return(0,_.jsxs)(_.Fragment,{children:[(0,_.jsx)(s,{of:f,name:`Overview`}),`
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-MKhVqBIO.js";import{N as n,P as r,c as i,l as a,n as o,s,u as c}from"./blocks-CcIUqNHU.js";import{a as l,i as u,n as d,o as f,r as p,t as m}from"./tooltip.stories-Bwa8FnTd.js";function h(e){let t={code:`code`,h1:`h1`,h2:`h2`,h3:`h3`,li:`li`,p:`p`,pre:`pre`,table:`table`,tbody:`tbody`,td:`td`,th:`th`,thead:`thead`,tr:`tr`,ul:`ul`,...r(),...e.components};return(0,_.jsxs)(_.Fragment,{children:[(0,_.jsx)(s,{of:f,name:`Overview`}),`
 `,(0,_.jsx)(t.h1,{id:`tooltip`,children:`Tooltip`}),`
 `,(0,_.jsx)(t.p,{children:`The Tooltip component displays a description of an element on hover or focus.`}),`
 `,(0,_.jsx)(t.p,{children:`Tooltips appear after a short delay when hovering, and immediately when the element receives focus.
@@ -76,4 +76,5 @@ export function CustomAnchorExample() {
 `,(0,_.jsx)(t.h3,{id:`tooltip-1`,children:`Tooltip`}),`
 `,(0,_.jsx)(o,{of:p}),`
 `,(0,_.jsx)(t.h3,{id:`tooltiptrigger`,children:`TooltipTrigger`}),`
+`,(0,_.jsxs)(t.p,{children:[`Give a `,(0,_.jsx)(t.code,{children:`TooltipTrigger`}),` a `,(0,_.jsx)(t.code,{children:`slot`}),` to let a parent component control its open state.`]}),`
 `,(0,_.jsx)(o,{of:u})]})}function g(e={}){let{wrapper:t}={...r(),...e.components};return t?(0,_.jsx)(t,{...e,children:(0,_.jsx)(h,{...e})}):h(e)}var _;function v(){return(v=e((()=>{_=t(),n(),c(),l()})))()}v();export{g as default};
