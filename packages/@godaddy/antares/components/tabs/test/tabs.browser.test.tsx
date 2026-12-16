@@ -432,5 +432,45 @@ describe('@godaddy/antares', function antares() {
         });
       });
     });
+
+    describe('typography', function typographyTests() {
+      it('resolves font-action tokens on underline tabs', async function underlineTypography() {
+        const { container } = await render(<DefaultExample />);
+        container.style.setProperty('--font-action-family', 'serif');
+        container.style.setProperty('--font-action-weight', '900');
+        container.style.setProperty('--font-action-line-height', '3');
+
+        const tab = document.querySelector<HTMLElement>('[role="tab"]')!;
+        const style = getComputedStyle(tab);
+        expect(style.fontFamily).toBe('serif');
+        expect(style.fontWeight).toBe('900');
+        expect(parseFloat(style.lineHeight) / parseFloat(style.fontSize)).toBe(3);
+      });
+
+      it('resolves font-action tokens on manilla tabs', async function manillaTypography() {
+        const { container } = await render(<ManillaExample />);
+        container.style.setProperty('--font-action-family', 'serif');
+        container.style.setProperty('--font-action-weight', '900');
+        container.style.setProperty('--font-action-line-height', '3');
+
+        const tab = document.querySelector<HTMLElement>('[role="tab"]')!;
+        const style = getComputedStyle(tab);
+        expect(style.fontFamily).toBe('serif');
+        expect(style.fontWeight).toBe('900');
+        expect(parseFloat(style.lineHeight) / parseFloat(style.fontSize)).toBe(3);
+      });
+
+      it('meets the 40px minimum height for underline tabs', async function underlineHeight() {
+        await render(<DefaultExample />);
+        const tab = document.querySelector<HTMLElement>('[role="tab"]')!;
+        expect(tab.getBoundingClientRect().height).toBeGreaterThanOrEqual(40);
+      });
+
+      it('meets the 40px minimum height for manilla tabs', async function manillaHeight() {
+        await render(<ManillaExample />);
+        const tab = document.querySelector<HTMLElement>('[role="tab"]')!;
+        expect(tab.getBoundingClientRect().height).toBeGreaterThanOrEqual(40);
+      });
+    });
   });
 });
