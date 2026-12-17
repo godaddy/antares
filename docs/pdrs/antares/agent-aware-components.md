@@ -459,43 +459,51 @@ would carry the component's kind but not its action map or state:
 This is a convenience, not the primary discovery mechanism. Tools using `data-agent` would still need to
 synthesize events to interact with the component, losing the structured action path the registry provides.
 
-### Action handlers and state readers
+### Action handlers, state readers, and labels
 
 Action handlers and state readers are constructed **inside the component** as closures over React state,
-refs, and callbacks. They are not separate files that query the DOM.
+refs, and callbacks. They do not synthesize native DOM events (`el.click()`, `new Event('input')`) or
+reverse-engineer component state from ARIA attributes. Instead, they call the same React callbacks a
+user interaction would and return the same React state the component already holds.
 
-This is a deliberate design choice. An external metadata object that queries the DOM with selectors like
-`el.querySelector('input')` duplicates knowledge of the component's internal structure and breaks when
-that structure changes. Worse, triggering actions via native DOM events (`el.click()`, dispatching
-`new Event('input')`) bypasses React's state management and synthetic event system. These are the same
-techniques browser automation tools use—the agent layer should not need them.
+Labels follow a different path. The label text lives in the DOM — rendered by the `Label` component and
+connected to the field via ARIA attributes (`aria-labelledby`, `aria-label`). A custom accessible name
+utility reads the label from the DOM at snapshot time, following the same ARIA resolution that a screen
+reader uses. This matches how [UI SDK](https://github.com/vercel-labs/ui) handles labels: its agent
+snapshot reads labels from the rendered DOM through a custom accname implementation
+(`foundation/text/accessible-name.ts`), not from the primitive definition or React state. No primitive
+in UI SDK declares its own label — the agent layer discovers it from the DOM.
 
-Instead, each component constructs its metadata at render time, capturing its own state and callbacks:
+This split — closures for state and actions, DOM for labels — reflects where each piece of information
+lives. State and callbacks exist in React. Labels exist in ARIA, which is a DOM concern.
+
+Each component constructs its metadata at render time inside the RAC body, where state contexts are
+available:
 
 ```tsx
-function FieldSelect({ onSelectionChange, onOpenChange, ...props }) {
-  const ref = useRef(null);
+function SelectBody({ rootRef, isDisabled, children }) {
+  const selectState = useContext(SelectStateContext);
 
-  useAgentRegistration(ref, {
+  useAgentRegistration(rootRef, {
     kind: 'combobox',
-    label: () => getAccessibleName(triggerRef.current),
+    label: () => rootRef.current ? getFieldLabel(rootRef.current, 'button[aria-haspopup]') : null,
     actions: {
-      confirmSelection: (key) => onSelectionChange?.(key),
-      setOpen: (open) => onOpenChange?.(open),
+      confirmSelection: (key) => selectState?.setSelectedKey(key),
+      setOpen: (open) => open ? selectState?.open() : selectState?.close(),
     },
-    state: () => ({ open: isOpen, value: selectedKey }),
+    state: () => ({
+      value: selectState?.selectedKey ?? null,
+      open: selectState?.isOpen ?? false,
+      disabled: isDisabled === true,
+    }),
   });
 }
 ```
 
-Actions call the same callbacks a user interaction would—`onSelectionChange`, `onOpenChange`, `onPress`.
-State readers return the same React state the component already holds. No DOM queries, no synthetic
-events, no reverse-engineering of internal structure.
-
-This means the metadata is not a static object in a separate file. It is constructed inside the
-component, which couples agent awareness to the component code. This coupling is correct—the component
-is the authority on how to change its own state, and the agent layer should not need independent
-knowledge of the component's DOM.
+Actions call RAC state methods directly (`setSelectedKey`, `open`, `close`). State reads from RAC
+state contexts (`selectedKey`, `isOpen`). Labels resolve from the DOM via `getFieldLabel`, which
+finds the field's interactive element and follows its `aria-labelledby` to the label element — the
+same resolution path a screen reader follows.
 
 ## Scenarios
 
@@ -610,13 +618,14 @@ This PDR proposes the metadata contract and runtime API shape. It does not cover
   by allowing arbitrary strings. The source of the vocabulary itself is an open question—see the
   [Vocabularies](#vocabularies) section.
 
-- **Closures over React state vs. DOM queries.** Action handlers and state readers could either close
-  over the component's React state and callbacks (the recommended approach) or query the DOM from outside
-  the component. DOM queries duplicate knowledge of the component's internal structure and break when it
-  changes. Native event dispatch (`el.click()`, `new Event('input')`) bypasses React's state management
-  and synthetic event system—the same techniques browser automation tools use, which the agent layer is
-  meant to replace. Closures are correct but couple the metadata to the component's render function,
-  meaning agent awareness cannot be added without modifying the component source.
+- **Closures for state/actions, DOM for labels.** Actions and state use closures over React state and
+  RAC state contexts — no DOM queries, no synthetic events. Labels use the DOM because that is where
+  ARIA lives: the label text is rendered by the `Label` component and connected to the field through
+  `aria-labelledby` with generated IDs. Reading the label requires following those ARIA references in
+  the DOM, which is the same resolution a screen reader performs. UI SDK follows the same approach —
+  its agent snapshot reads labels from the DOM through a custom accname implementation, not from the
+  primitive definition. The DOM query for labels is contained in one utility (`getFieldLabel`) and
+  runs only at snapshot time, not on every render.
 
 - **Registry overhead.** A `useLayoutEffect` per component to register and unregister adds a small mount
   cost. The registry itself is a `Map` keyed by DOM element. For pages with hundreds of components this is
