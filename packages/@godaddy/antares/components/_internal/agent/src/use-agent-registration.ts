@@ -15,7 +15,7 @@ export function useAgentRegistration(
 
   metaRef.current = meta;
 
-  useIsomorphicLayoutEffect(() => {
+  useIsomorphicLayoutEffect(function registerAgent() {
     const el = ref.current;
     if (!el || !enabled) return;
 
@@ -24,7 +24,9 @@ export function useAgentRegistration(
     if (!registeredRef.current) {
       const stable: AgentComponentMeta = {
         kind: meta.kind,
-        label: () => metaRef.current.label(),
+        label() {
+          return metaRef.current.label();
+        },
         actions: new Proxy({} as AgentComponentMeta['actions'], {
           get(_, key: string) {
             return metaRef.current.actions[key];
@@ -39,8 +41,14 @@ export function useAgentRegistration(
             return undefined;
           }
         }),
-        state: () => metaRef.current.state(),
-        controls: meta.controls ? () => metaRef.current.controls!() : undefined
+        state() {
+          return metaRef.current.state();
+        },
+        controls: meta.controls
+          ? function readControls() {
+              return metaRef.current.controls!();
+            }
+          : undefined
       };
 
       manager.register(el, stable);
@@ -49,7 +57,7 @@ export function useAgentRegistration(
       manager.notify();
     }
 
-    return () => {
+    return function unregisterAgent() {
       manager.unregister(el);
       registeredRef.current = false;
     };

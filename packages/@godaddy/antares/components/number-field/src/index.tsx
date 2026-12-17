@@ -57,7 +57,7 @@ function NumberFieldBody({ isDisabled, rootRef, children }: NumberFieldBodyProps
 
   useAgentRegistration(rootRef, {
     kind: 'spinbutton',
-    label: () => rootRef.current ? getFieldLabel(rootRef.current) : null,
+    label: () => (rootRef.current ? getFieldLabel(rootRef.current) : null),
     actions: {
       setValue: (value: unknown) => fieldState?.setNumberValue(Number(value)),
       increment: () => fieldState?.increment(),

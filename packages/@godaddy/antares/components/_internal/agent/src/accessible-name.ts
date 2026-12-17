@@ -20,7 +20,10 @@ export function getAccessibleName(el: HTMLElement): string | null {
   return text || null;
 }
 
-export function getFieldLabel(root: HTMLElement, interactiveSelector = 'input, textarea, button[aria-haspopup]'): string | null {
+export function getFieldLabel(
+  root: HTMLElement,
+  interactiveSelector = 'input, textarea, button[aria-haspopup]'
+): string | null {
   const ariaLabel = root.getAttribute('aria-label');
   if (ariaLabel) return ariaLabel;
 

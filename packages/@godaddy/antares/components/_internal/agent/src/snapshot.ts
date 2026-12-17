@@ -13,9 +13,7 @@ function serializeEntry(meta: AgentComponentMeta, ref: string): AgentSnapshotEnt
   if (meta.controls) {
     const controls = meta.controls();
     if (controls.length > 0) {
-      entry.controls = controls.map((controlMeta, i) =>
-        serializeEntry(controlMeta, `${ref}.${i}`)
-      );
+      entry.controls = controls.map((controlMeta, i) => serializeEntry(controlMeta, `${ref}.${i}`));
     }
   }
 
@@ -38,10 +36,12 @@ export function snapshot(): AgentSnapshotEntry[] {
     }
   }
 
-  visible.sort((a, b) => {
+  visible.sort(function byDocumentPosition(a, b) {
     const pos = a.el.compareDocumentPosition(b.el);
     return pos & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
   });
 
-  return visible.map(({ meta, ref }) => serializeEntry(meta, ref));
+  return visible.map(function toEntry({ meta, ref }) {
+    return serializeEntry(meta, ref);
+  });
 }

@@ -49,4 +49,3 @@ export function getAgentManager(): AgentManager {
   }
   return g[MANAGER_KEY];
 }
-

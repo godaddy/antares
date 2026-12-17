@@ -91,16 +91,20 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 
   const internalRef = useRef<HTMLButtonElement>(null);
   const composedRef = useMemo(() => mergeRefs(ref, internalRef), [ref]);
-  useAgentRegistration(internalRef, {
-    kind: 'button',
-    label: () => internalRef.current ? getAccessibleName(internalRef.current) : null,
-    actions: {
-      press: () => rest.onPress?.({} as never)
+  useAgentRegistration(
+    internalRef,
+    {
+      kind: 'button',
+      label: () => (internalRef.current ? getAccessibleName(internalRef.current) : null),
+      actions: {
+        press: () => rest.onPress?.({} as never)
+      },
+      state: () => ({
+        disabled: rest.isDisabled === true
+      })
     },
-    state: () => ({
-      disabled: rest.isDisabled === true
-    })
-  }, !isFieldPart);
+    !isFieldPart
+  );
 
   return (
     <RACButton
