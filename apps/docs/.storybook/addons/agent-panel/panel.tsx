@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { addons } from 'storybook/manager-api';
 import type { AgentSnapshotEntry } from '@godaddy/antares/agent';
 import { EVENT_SNAPSHOT } from './constants.ts';

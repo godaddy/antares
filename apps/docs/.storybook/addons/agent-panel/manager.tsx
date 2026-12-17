@@ -1,4 +1,3 @@
-import React from 'react';
 import { AddonPanel } from 'storybook/internal/components';
 import { addons, types } from 'storybook/manager-api';
 import { AgentPanel } from './panel.tsx';
