@@ -81,7 +81,7 @@ function SelectBody({ trigger, group, isDisabled, rootRef, children }: SelectBod
 
   useAgentRegistration(rootRef, {
     kind: 'combobox',
-    label: () => rootRef.current ? getFieldLabel(rootRef.current) : null,
+    label: () => rootRef.current ? getFieldLabel(rootRef.current, 'button[aria-haspopup]') : null,
     actions: {
       confirmSelection: (key: unknown) => selectState?.setSelectedKey(key as never),
       setOpen: (open: unknown) => Boolean(open) ? selectState?.open() : selectState?.close()

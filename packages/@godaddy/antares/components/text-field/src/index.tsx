@@ -62,7 +62,7 @@ function TextFieldBody({ isDisabled, rootRef, value, onChange, children }: TextF
 
   useAgentRegistration(rootRef, {
     kind: 'textbox',
-    label: () => rootRef.current ? getFieldLabel(rootRef.current) : null,
+    label: () => rootRef.current ? getFieldLabel(rootRef.current, 'input, textarea') : null,
     actions: {
       setInputValue: (v: unknown) => onChange?.(String(v)),
       clear: () => onChange?.('')
