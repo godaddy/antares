@@ -62,7 +62,7 @@ function TextFieldBody({ isDisabled, rootRef, value, onChange, children }: TextF
 
   useAgentRegistration(rootRef, {
     kind: 'textbox',
-    label: () => rootRef.current ? getFieldLabel(rootRef.current, 'input, textarea') : null,
+    label: () => (rootRef.current ? getFieldLabel(rootRef.current, 'input, textarea') : null),
     actions: {
       setInputValue: (v: unknown) => onChange?.(String(v)),
       clear: () => onChange?.('')
@@ -135,12 +135,7 @@ export function TextField(props: TextFieldProps) {
       >
         {composeRenderProps(children, function body(node) {
           return (
-            <TextFieldBody
-              isDisabled={isDisabled}
-              rootRef={internalRef}
-              value={rest.value}
-              onChange={rest.onChange}
-            >
+            <TextFieldBody isDisabled={isDisabled} rootRef={internalRef} value={rest.value} onChange={rest.onChange}>
               {node}
             </TextFieldBody>
           );
