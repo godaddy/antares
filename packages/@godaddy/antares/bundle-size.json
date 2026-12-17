@@ -400,6 +400,11 @@
     "export:@godaddy/antares/Virtualizer#GridLayout": 3712,
     "export:@godaddy/antares/Virtualizer#ListLayout": 4224,
     "export:@godaddy/antares/Virtualizer#Size": 384,
-    "export:@godaddy/antares/Virtualizer#Virtualizer": 9216
+    "export:@godaddy/antares/Virtualizer#Virtualizer": 9216,
+    "entry:@godaddy/antares/agent": 2048,
+    "export:@godaddy/antares/agent#getAccessibleName": 512,
+    "export:@godaddy/antares/agent#getAgentManager": 1024,
+    "export:@godaddy/antares/agent#snapshot": 1536,
+    "export:@godaddy/antares/agent#useAgentRegistration": 1024
   }
 }

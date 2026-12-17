@@ -50,4 +50,3 @@ export function getAgentManager(): AgentManager {
   return g[MANAGER_KEY];
 }
 
-export { CHANGE_EVENT };

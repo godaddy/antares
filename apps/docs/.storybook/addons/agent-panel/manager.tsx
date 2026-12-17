@@ -2,10 +2,11 @@ import React from 'react';
 import { AddonPanel } from 'storybook/internal/components';
 import { addons, types } from 'storybook/manager-api';
 import { AgentPanel } from './panel.tsx';
-import { ADDON_ID, PANEL_ID } from './constants.ts';
+
+const ADDON_ID = 'agent-panel';
 
 addons.register(ADDON_ID, function registerAgentPanel() {
-  addons.add(PANEL_ID, {
+  addons.add(`${ADDON_ID}/panel`, {
     type: types.PANEL,
     title: 'Agent',
     render: function renderAgentPanel({ active }) {
