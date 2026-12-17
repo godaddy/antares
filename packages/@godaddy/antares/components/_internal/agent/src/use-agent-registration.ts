@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import type { AgentComponentMeta } from './types.ts';
 import { getAgentManager } from './registry.ts';
 
@@ -10,12 +10,48 @@ export function useAgentRegistration(
   meta: AgentComponentMeta,
   enabled = true
 ): void {
+  const metaRef = useRef(meta);
+  const registeredRef = useRef(false);
+
+  metaRef.current = meta;
+
   useIsomorphicLayoutEffect(() => {
     const el = ref.current;
     if (!el || !enabled) return;
 
     const manager = getAgentManager();
-    manager.register(el, meta);
-    return () => manager.unregister(el);
-  }, [ref, meta, enabled]);
+
+    if (!registeredRef.current) {
+      const stable: AgentComponentMeta = {
+        kind: meta.kind,
+        label: () => metaRef.current.label(),
+        actions: new Proxy({} as AgentComponentMeta['actions'], {
+          get(_, key: string) {
+            return metaRef.current.actions[key];
+          },
+          ownKeys() {
+            return Object.keys(metaRef.current.actions);
+          },
+          getOwnPropertyDescriptor(_, key: string) {
+            if (key in metaRef.current.actions) {
+              return { configurable: true, enumerable: true, value: metaRef.current.actions[key] };
+            }
+            return undefined;
+          }
+        }),
+        state: () => metaRef.current.state(),
+        controls: meta.controls ? () => metaRef.current.controls!() : undefined
+      };
+
+      manager.register(el, stable);
+      registeredRef.current = true;
+    } else {
+      manager.notify();
+    }
+
+    return () => {
+      manager.unregister(el);
+      registeredRef.current = false;
+    };
+  });
 }

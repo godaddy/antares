@@ -1,17 +1,30 @@
 import { useEffect } from 'react';
 import type { Decorator } from '@storybook/react-vite';
 import { addons } from 'storybook/preview-api';
-import { snapshot } from '@godaddy/antares/agent';
+import { STORY_RENDERED, STORY_ARGS_UPDATED } from 'storybook/internal/core-events';
+import { snapshot, getAgentManager } from '@godaddy/antares/agent';
 import { EVENT_SNAPSHOT } from './constants.ts';
 
 export const withAgentSnapshot: Decorator = function agentSnapshotDecorator(Story) {
-  useEffect(function emitSnapshot() {
+  useEffect(function subscribeToChanges() {
     const channel = addons.getChannel();
-    const frame = requestAnimationFrame(function sendSnapshot() {
+    const manager = getAgentManager();
+
+    function send() {
       channel.emit(EVENT_SNAPSHOT, snapshot());
-    });
-    return () => cancelAnimationFrame(frame);
-  });
+    }
+
+    send();
+    const unsubscribe = manager.subscribe(send);
+    channel.on(STORY_RENDERED, send);
+    channel.on(STORY_ARGS_UPDATED, send);
+
+    return () => {
+      unsubscribe();
+      channel.off(STORY_RENDERED, send);
+      channel.off(STORY_ARGS_UPDATED, send);
+    };
+  }, []);
 
   return <Story />;
 };

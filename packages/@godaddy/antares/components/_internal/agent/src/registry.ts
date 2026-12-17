@@ -1,6 +1,7 @@
 import type { AgentComponentMeta } from './types.ts';
 
 const MANAGER_KEY = Symbol.for('antares-agent-manager');
+const CHANGE_EVENT = 'antares-agent-change';
 
 let refCounter = 0;
 
@@ -13,10 +14,23 @@ class AgentManager {
     if (!this.refs.has(el)) {
       this.refs.set(el, `r${++refCounter}`);
     }
+    this.notify();
   }
 
   unregister(el: HTMLElement): void {
     this.entries.delete(el);
+    this.notify();
+  }
+
+  notify(): void {
+    if (typeof document !== 'undefined') {
+      document.dispatchEvent(new CustomEvent(CHANGE_EVENT));
+    }
+  }
+
+  subscribe(callback: () => void): () => void {
+    document.addEventListener(CHANGE_EVENT, callback);
+    return () => document.removeEventListener(CHANGE_EVENT, callback);
   }
 
   getEntries(): Map<HTMLElement, AgentComponentMeta> {
@@ -35,3 +49,5 @@ export function getAgentManager(): AgentManager {
   }
   return g[MANAGER_KEY];
 }
+
+export { CHANGE_EVENT };
