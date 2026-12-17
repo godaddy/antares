@@ -1,4 +1,4 @@
-import { type ReactNode, useContext } from 'react';
+import { type ReactNode, useContext, useRef } from 'react';
 import { mergeProps } from 'react-aria';
 import {
   DEFAULT_SLOT,
@@ -8,6 +8,7 @@ import {
   composeRenderProps,
   useSlottedContext
 } from 'react-aria-components';
+import { getFieldLabel, useAgentRegistration } from '#components/_internal/agent';
 import { ButtonContext, type ButtonProps } from '#components/button';
 import { Icon } from '#components/icon';
 import { InputContext } from '#components/input';
@@ -107,10 +108,32 @@ function NumberFieldBody({ isDisabled, children }: NumberFieldBodyProps) {
 export function NumberField(props: NumberFieldProps) {
   const { children, size, gap = 'var(--_size-gap)', className, isDisabled, ...rest } = props;
   const scale = useDeclaredSize(size);
+  const internalRef = useRef<HTMLDivElement>(null);
+
+  useAgentRegistration(internalRef, {
+    kind: 'spinbutton',
+    label: () => internalRef.current ? getFieldLabel(internalRef.current) : null,
+    actions: {
+      setValue: (value: unknown) => rest.onChange?.(Number(value)),
+      increment: () => {
+        const btn = internalRef.current?.querySelector('button[slot="increment"]') as HTMLButtonElement | null;
+        btn?.click();
+      },
+      decrement: () => {
+        const btn = internalRef.current?.querySelector('button[slot="decrement"]') as HTMLButtonElement | null;
+        btn?.click();
+      }
+    },
+    state: () => ({
+      value: rest.value ?? null,
+      disabled: isDisabled === true
+    })
+  });
 
   return (
     <SizeProvider size={size}>
       <Flex
+        ref={internalRef}
         direction="column"
         gap={gap}
         {...rest}

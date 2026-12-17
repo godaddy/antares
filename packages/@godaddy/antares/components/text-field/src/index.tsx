@@ -7,7 +7,7 @@ import {
   composeRenderProps,
   useSlottedContext
 } from 'react-aria-components';
-import { getAccessibleName, useAgentRegistration } from '#components/_internal/agent';
+import { getFieldLabel, useAgentRegistration } from '#components/_internal/agent';
 import { ButtonContext, type ButtonProps } from '#components/button';
 import { InputContext } from '#components/input';
 import { LabelContext } from '#components/label';
@@ -103,10 +103,7 @@ export function TextField(props: TextFieldProps) {
 
   useAgentRegistration(internalRef, {
     kind: 'textbox',
-    label: () => {
-      const input = internalRef.current?.querySelector('input, textarea') as HTMLElement | null;
-      return input ? getAccessibleName(input) : null;
-    },
+    label: () => internalRef.current ? getFieldLabel(internalRef.current) : null,
     actions: {
       setInputValue: (value: unknown) => rest.onChange?.(String(value)),
       clear: () => rest.onChange?.('')
