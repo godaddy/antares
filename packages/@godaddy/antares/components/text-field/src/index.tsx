@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef, type ReactNode, type RefObject } from 'react';
 import {
   DEFAULT_SLOT,
   Provider as RACProvider,
@@ -42,6 +42,13 @@ interface TextFieldBodyProps {
   /** Whether the field is disabled. */
   isDisabled?: boolean;
 
+  /** Ref to the root element, for agent registration. */
+  rootRef: RefObject<HTMLDivElement | null>;
+
+  /** The controlled value and onChange callback, forwarded for agent state/actions. */
+  value?: string;
+  onChange?: (value: string) => void;
+
   children: ReactNode;
 }
 
@@ -50,8 +57,21 @@ interface TextFieldBodyProps {
  * wired to each part and republishes it with the field's chrome; a part's own props still win last,
  * in its `useContextProps`.
  */
-function TextFieldBody({ isDisabled, children }: TextFieldBodyProps) {
+function TextFieldBody({ isDisabled, rootRef, value, onChange, children }: TextFieldBodyProps) {
   const label = useSlottedContext(LabelContext) ?? {};
+
+  useAgentRegistration(rootRef, {
+    kind: 'textbox',
+    label: () => rootRef.current ? getFieldLabel(rootRef.current) : null,
+    actions: {
+      setInputValue: (v: unknown) => onChange?.(String(v)),
+      clear: () => onChange?.('')
+    },
+    state: () => ({
+      value: value ?? '',
+      disabled: isDisabled === true
+    })
+  });
   const input = useSlottedContext(InputContext) ?? {};
   const textArea = useSlottedContext(TextAreaContext) ?? {};
   const group = useSlottedContext(GroupContext) ?? {};
@@ -101,19 +121,6 @@ export function TextField(props: TextFieldProps) {
   const scale = useDeclaredSize(size);
   const internalRef = useRef<HTMLDivElement>(null);
 
-  useAgentRegistration(internalRef, {
-    kind: 'textbox',
-    label: () => internalRef.current ? getFieldLabel(internalRef.current) : null,
-    actions: {
-      setInputValue: (value: unknown) => rest.onChange?.(String(value)),
-      clear: () => rest.onChange?.('')
-    },
-    state: () => ({
-      value: rest.value ?? '',
-      disabled: isDisabled === true
-    })
-  });
-
   return (
     <SizeProvider size={size}>
       <Flex
@@ -127,7 +134,16 @@ export function TextField(props: TextFieldProps) {
         className={composeClassName(className, fieldStyles.field, sizeScaleClassName(scale))}
       >
         {composeRenderProps(children, function body(node) {
-          return <TextFieldBody isDisabled={isDisabled}>{node}</TextFieldBody>;
+          return (
+            <TextFieldBody
+              isDisabled={isDisabled}
+              rootRef={internalRef}
+              value={rest.value}
+              onChange={rest.onChange}
+            >
+              {node}
+            </TextFieldBody>
+          );
         })}
       </Flex>
     </SizeProvider>

@@ -1,9 +1,10 @@
-import { type ReactNode, useContext, useRef } from 'react';
+import { type ReactNode, type RefObject, useContext, useRef } from 'react';
 import { mergeProps } from 'react-aria';
 import {
   DEFAULT_SLOT,
   NumberField as RACNumberField,
   type NumberFieldProps as RACNumberFieldProps,
+  NumberFieldStateContext,
   Provider as RACProvider,
   composeRenderProps,
   useSlottedContext
@@ -39,6 +40,9 @@ interface NumberFieldBodyProps {
   /** Whether the field is disabled. */
   isDisabled?: boolean;
 
+  /** Ref to the root element, for agent registration. */
+  rootRef: RefObject<HTMLDivElement | null>;
+
   children: ReactNode;
 }
 
@@ -47,8 +51,23 @@ interface NumberFieldBodyProps {
  * so it reads the increment/decrement props React Aria wired and republishes them with the field's
  * chrome and an icon; a button's own props still win last, in its `useContextProps`.
  */
-function NumberFieldBody({ isDisabled, children }: NumberFieldBodyProps) {
+function NumberFieldBody({ isDisabled, rootRef, children }: NumberFieldBodyProps) {
   const label = useSlottedContext(LabelContext) ?? {};
+  const fieldState = useContext(NumberFieldStateContext);
+
+  useAgentRegistration(rootRef, {
+    kind: 'spinbutton',
+    label: () => rootRef.current ? getFieldLabel(rootRef.current) : null,
+    actions: {
+      setValue: (value: unknown) => fieldState?.setNumberValue(Number(value)),
+      increment: () => fieldState?.increment(),
+      decrement: () => fieldState?.decrement()
+    },
+    state: () => ({
+      value: fieldState?.numberValue ?? null,
+      disabled: isDisabled === true
+    })
+  });
   const input = useSlottedContext(InputContext) ?? {};
   const group = useSlottedContext(GroupContext) ?? {};
   const stepperSlots =
@@ -110,26 +129,6 @@ export function NumberField(props: NumberFieldProps) {
   const scale = useDeclaredSize(size);
   const internalRef = useRef<HTMLDivElement>(null);
 
-  useAgentRegistration(internalRef, {
-    kind: 'spinbutton',
-    label: () => internalRef.current ? getFieldLabel(internalRef.current) : null,
-    actions: {
-      setValue: (value: unknown) => rest.onChange?.(Number(value)),
-      increment: () => {
-        const btn = internalRef.current?.querySelector('button[slot="increment"]') as HTMLButtonElement | null;
-        btn?.click();
-      },
-      decrement: () => {
-        const btn = internalRef.current?.querySelector('button[slot="decrement"]') as HTMLButtonElement | null;
-        btn?.click();
-      }
-    },
-    state: () => ({
-      value: rest.value ?? null,
-      disabled: isDisabled === true
-    })
-  });
-
   return (
     <SizeProvider size={size}>
       <Flex
@@ -143,7 +142,11 @@ export function NumberField(props: NumberFieldProps) {
         className={composeClassName(className, fieldStyles.field, sizeScaleClassName(scale))}
       >
         {composeRenderProps(children, function body(node) {
-          return <NumberFieldBody isDisabled={isDisabled}>{node}</NumberFieldBody>;
+          return (
+            <NumberFieldBody isDisabled={isDisabled} rootRef={internalRef}>
+              {node}
+            </NumberFieldBody>
+          );
         })}
       </Flex>
     </SizeProvider>

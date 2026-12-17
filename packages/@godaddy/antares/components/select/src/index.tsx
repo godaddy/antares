@@ -1,4 +1,4 @@
-import { forwardRef, useContext, useRef, type ReactNode } from 'react';
+import { forwardRef, useContext, useRef, type ReactNode, type RefObject } from 'react';
 import { mergeProps } from 'react-aria';
 import {
   DEFAULT_SLOT,
@@ -9,6 +9,7 @@ import {
   type Key as RACKey,
   SelectValue as RACSelectValue,
   type SelectValueProps as RACSelectValueProps,
+  SelectStateContext,
   composeRenderProps,
   useSlottedContext
 } from 'react-aria-components';
@@ -63,6 +64,9 @@ interface SelectBodyProps {
   /** Whether the field is disabled. */
   isDisabled?: boolean;
 
+  /** Ref to the root element, for agent registration. */
+  rootRef: RefObject<HTMLDivElement | null>;
+
   children: ReactNode;
 }
 
@@ -71,8 +75,23 @@ interface SelectBodyProps {
  * publishes its trigger props unslotted, so that one value stands in for the trigger and for a
  * plain `Button`.
  */
-function SelectBody({ trigger, group, isDisabled, children }: SelectBodyProps) {
+function SelectBody({ trigger, group, isDisabled, rootRef, children }: SelectBodyProps) {
   const label = useSlottedContext(LabelContext) ?? {};
+  const selectState = useContext(SelectStateContext);
+
+  useAgentRegistration(rootRef, {
+    kind: 'combobox',
+    label: () => rootRef.current ? getFieldLabel(rootRef.current) : null,
+    actions: {
+      confirmSelection: (key: unknown) => selectState?.setSelectedKey(key as never),
+      setOpen: (open: unknown) => Boolean(open) ? selectState?.open() : selectState?.close()
+    },
+    state: () => ({
+      value: selectState?.selectedKey ?? null,
+      open: selectState?.isOpen ?? false,
+      disabled: isDisabled === true
+    })
+  });
   const inheritedGroup = useSlottedContext(GroupContext) ?? {};
   const triggerProps = (useContext(ButtonContext) ?? {}) as ButtonProps;
   const control: ButtonProps = { variant: 'control', isDisabled, className: fieldStyles.control };
@@ -109,21 +128,6 @@ function FieldSelect<T extends object, M extends SelectionMode>(props: SelectRoo
   const scale = useDeclaredSize(size);
   const internalRef = useRef<HTMLDivElement>(null);
 
-  useAgentRegistration(internalRef, {
-    kind: 'combobox',
-    label: () => internalRef.current ? getFieldLabel(internalRef.current) : null,
-    actions: {
-      confirmSelection: (key: unknown) =>
-        (racProps as RACSelectProps<T, M>).onSelectionChange?.(key as never),
-      setOpen: (open: unknown) =>
-        (racProps as RACSelectProps<T, M>).onOpenChange?.(Boolean(open))
-    },
-    state: () => ({
-      value: (racProps as RACSelectProps<T, M>).selectedKey ?? null,
-      disabled: isDisabled === true
-    })
-  });
-
   return (
     <SizeProvider size={size}>
       <Flex
@@ -140,6 +144,7 @@ function FieldSelect<T extends object, M extends SelectionMode>(props: SelectRoo
           return (
             <SelectBody
               isDisabled={isDisabled}
+              rootRef={internalRef}
               trigger={{ variant: 'trigger', className: fieldStyles.trigger }}
               group={{ isDisabled, className: fieldStyles.group }}
             >
@@ -163,21 +168,6 @@ function ControlSelect<T extends object, M extends SelectionMode>(props: SelectR
   const scale = useDeclaredSize(size);
   const internalRef = useRef<HTMLDivElement>(null);
 
-  useAgentRegistration(internalRef, {
-    kind: 'combobox',
-    label: () => internalRef.current ? getFieldLabel(internalRef.current) : null,
-    actions: {
-      confirmSelection: (key: unknown) =>
-        (racProps as RACSelectProps<T, M>).onSelectionChange?.(key as never),
-      setOpen: (open: unknown) =>
-        (racProps as RACSelectProps<T, M>).onOpenChange?.(Boolean(open))
-    },
-    state: () => ({
-      value: (racProps as RACSelectProps<T, M>).selectedKey ?? null,
-      disabled: controlDisabled === true
-    })
-  });
-
   return (
     <SizeProvider size={size}>
       <RACSelect
@@ -190,6 +180,7 @@ function ControlSelect<T extends object, M extends SelectionMode>(props: SelectR
           return (
             <SelectBody
               isDisabled={controlDisabled}
+              rootRef={internalRef}
               trigger={{
                 variant: 'control',
                 className: `${fieldStyles.control} ${styles.controlTrigger} ${buttonFieldTypographyClassName}`
