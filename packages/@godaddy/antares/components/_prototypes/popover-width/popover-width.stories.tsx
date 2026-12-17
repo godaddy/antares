@@ -46,7 +46,7 @@ const SELECT_OPTIONS: WidthOption[] = [
   {
     id: 'B',
     title: 'At least the field',
-    detail: 'Never narrower than the field. Long options widen it.',
+    detail: 'At least 186px and never narrower than the field. Long options widen it.',
     className: styles.selectMin,
     usesFrame: true
   },
@@ -213,14 +213,14 @@ function WideTrigger({ option }: CaseProps) {
 interface ComparisonCase {
   title: string;
   render: (props: CaseProps) => ReactNode;
+
+  /** `content` keeps the case's own width, `field` gives it a typical form field width. */
+  width?: 'content' | 'field';
 }
 
 interface ComparisonProps {
   options: WidthOption[];
   cases: ComparisonCase[];
-
-  /** How each case sits in its column: `stretch` fills it, `start` keeps its own width. */
-  alignItems?: 'stretch' | 'start';
 }
 
 const COLUMNS = 'repeat(auto-fit, minmax(240px, 1fr))';
@@ -229,9 +229,9 @@ const COLUMNS = 'repeat(auto-fit, minmax(240px, 1fr))';
  * The options are described once at the top, and each case shows one column per option. A letter
  * tags each column once they wrap and stop lining up with the description.
  */
-function Comparison({ options, cases, alignItems = 'stretch' }: ComparisonProps) {
+function Comparison({ options, cases }: ComparisonProps) {
   return (
-    <Flex direction="column" gap="xl" padding="md">
+    <Flex direction="column" gap="xl" padding="md" className={styles.comparison}>
       <Grid columns={COLUMNS} gap="lg">
         {options.map(function renderLegend(option) {
           return (
@@ -250,8 +250,16 @@ function Comparison({ options, cases, alignItems = 'stretch' }: ComparisonProps)
             <Heading level={3}>{item.title}</Heading>
             <Grid columns={COLUMNS} gap="lg" alignItems="start">
               {options.map(function renderOption(option) {
+                const isContent = item.width === 'content';
+
                 return (
-                  <Flex key={option.id} direction="column" gap="xs" alignItems={alignItems}>
+                  <Flex
+                    key={option.id}
+                    direction="column"
+                    gap="xs"
+                    alignItems={isContent ? 'start' : 'stretch'}
+                    className={isContent ? undefined : styles.field}
+                  >
                     <Text size="sm" className={styles.tag}>
                       {option.id}
                     </Text>
@@ -268,15 +276,15 @@ function Comparison({ options, cases, alignItems = 'stretch' }: ComparisonProps)
 }
 
 const SELECT_CASES: ComparisonCase[] = [
-  { title: 'Plain trigger', render: PlainTrigger },
+  { title: 'Plain trigger', render: PlainTrigger, width: 'content' },
   { title: 'Trigger and Clear button in a Group', render: TriggerInGroup },
   { title: 'Control Select in a phone field', render: PhoneField },
   { title: 'Long options', render: LongOptions }
 ];
 
 const MENU_CASES: ComparisonCase[] = [
-  { title: 'Icon-button trigger', render: IconButtonTrigger },
-  { title: 'Wide trigger', render: WideTrigger }
+  { title: 'Icon-button trigger', render: IconButtonTrigger, width: 'content' },
+  { title: 'Wide trigger', render: WideTrigger, width: 'content' }
 ];
 
 function SelectWidths() {
@@ -284,7 +292,7 @@ function SelectWidths() {
 }
 
 function MenuWidths() {
-  return <Comparison options={MENU_OPTIONS} cases={MENU_CASES} alignItems="start" />;
+  return <Comparison options={MENU_OPTIONS} cases={MENU_CASES} />;
 }
 
 export const SelectPopover = getStory(SelectWidths);

@@ -1,12 +1,23 @@
 /* Widths read React Aria's `--trigger-width`, which the popover measures from its `triggerRef`. */
 
-/* Three 240px columns, their gaps, and the page padding no longer fit. */
+.comparison {
+  container-type: inline-size;
+}
+
 .tag {
   display: none;
+}
 
-  @media (width < 800px) {
+/* Three 240px columns and their two 12px gaps no longer fit. */
+@container (width < 744px) {
+  .tag {
     display: block;
   }
+}
+
+/* Narrower than a column, but still wider than the control Select and the long options. */
+.field {
+  max-inline-size: 280px;
 }
 
 /* The panel is a row by default, so its content would keep its own width inside a wider panel. */
@@ -14,10 +25,6 @@
 .selectExact {
   flex-direction: column;
   align-items: stretch;
-}
-
-.selectMin {
-  min-inline-size: min(var(--trigger-width), calc(100dvw - var(--_popover-viewport-inset) * 2));
 }
 
 .selectExact {
@@ -34,6 +41,7 @@
   text-overflow: ellipsis;
 }
 
+.selectMin,
 .menuMin {
   min-inline-size: max(186px, min(var(--trigger-width), calc(100dvw - var(--_popover-viewport-inset) * 2)));
 }
