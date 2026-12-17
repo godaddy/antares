@@ -1,26 +1,21 @@
 import type { AgentComponentMeta, AgentSnapshotEntry } from './types.ts';
 import { getAgentManager } from './registry.ts';
 
-function serializeEntry(el: HTMLElement, meta: AgentComponentMeta, ref: string): AgentSnapshotEntry {
+function serializeEntry(meta: AgentComponentMeta, ref: string): AgentSnapshotEntry {
   const entry: AgentSnapshotEntry = {
     ref,
     kind: meta.kind,
-    label: meta.label(el),
+    label: meta.label(),
     actions: Object.keys(meta.actions),
-    state: meta.state(el)
+    state: meta.state()
   };
 
   if (meta.controls) {
-    const controls = meta.controls(el);
+    const controls = meta.controls();
     if (controls.length > 0) {
-      entry.controls = controls.map((controlMeta, i) => {
-        const controlEl = (controlMeta as AgentComponentMeta & { _el?: HTMLElement })._el;
-        return serializeEntry(
-          controlEl ?? el,
-          controlMeta,
-          `${ref}.${i}`
-        );
-      });
+      entry.controls = controls.map((controlMeta, i) =>
+        serializeEntry(controlMeta, `${ref}.${i}`)
+      );
     }
   }
 
@@ -48,5 +43,5 @@ export function snapshot(): AgentSnapshotEntry[] {
     return pos & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
   });
 
-  return visible.map(({ el, meta, ref }) => serializeEntry(el, meta, ref));
+  return visible.map(({ meta, ref }) => serializeEntry(meta, ref));
 }

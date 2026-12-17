@@ -119,10 +119,10 @@ Each Antares component would declare a metadata object describing its agent-faci
 ```ts
 interface AgentComponentMeta {
   kind: string;
-  label: (el: HTMLElement) => string | null;
-  actions: Record<string, (el: HTMLElement, ...args: unknown[]) => void>;
-  state: (el: HTMLElement) => Record<string, unknown>;
-  controls?: (el: HTMLElement) => AgentComponentMeta[];
+  label: () => string | null;
+  actions: Record<string, (...args: unknown[]) => void>;
+  state: () => Record<string, unknown>;
+  controls?: () => AgentComponentMeta[];
 }
 ```
 
@@ -459,28 +459,43 @@ would carry the component's kind but not its action map or state:
 This is a convenience, not the primary discovery mechanism. Tools using `data-agent` would still need to
 synthesize events to interact with the component, losing the structured action path the registry provides.
 
-### Action handlers
+### Action handlers and state readers
 
-Action handlers are the values in the `actions` record on `AgentComponentMeta`. Each is a function that
-receives the component's DOM element and any arguments the agent passes:
+Action handlers and state readers are constructed **inside the component** as closures over React state,
+refs, and callbacks. They are not separate files that query the DOM.
 
-```ts
-actions: {
-  confirmSelection: (el, value) => { /* trigger selection change via React Aria */ },
-  setOpen: (el, open) => { /* open or close the popup */ },
-  clear: (el) => { /* reset to no selection */ },
+This is a deliberate design choice. An external metadata object that queries the DOM with selectors like
+`el.querySelector('input')` duplicates knowledge of the component's internal structure and breaks when
+that structure changes. Worse, triggering actions via native DOM events (`el.click()`, dispatching
+`new Event('input')`) bypasses React's state management and synthetic event system. These are the same
+techniques browser automation tools use—the agent layer should not need them.
+
+Instead, each component constructs its metadata at render time, capturing its own state and callbacks:
+
+```tsx
+function FieldSelect({ onSelectionChange, onOpenChange, ...props }) {
+  const ref = useRef(null);
+
+  useAgentRegistration(ref, {
+    kind: 'combobox',
+    label: () => getAccessibleName(triggerRef.current),
+    actions: {
+      confirmSelection: (key) => onSelectionChange?.(key),
+      setOpen: (open) => onOpenChange?.(open),
+    },
+    state: () => ({ open: isOpen, value: selectedKey }),
+  });
 }
 ```
 
-Actions call through the component's existing event and state machinery. They do not bypass validation,
-disabled states, or controlled-component contracts. An action on a disabled component is a no-op that
-returns an error.
+Actions call the same callbacks a user interaction would—`onSelectionChange`, `onOpenChange`, `onPress`.
+State readers return the same React state the component already holds. No DOM queries, no synthetic
+events, no reverse-engineering of internal structure.
 
-### State readers
-
-The `state` function on `AgentComponentMeta` returns a structured snapshot of the component's current
-state. State readers lean on ARIA attributes and data attributes that the component already renders.
-They add no new DOM state.
+This means the metadata is not a static object in a separate file. It is constructed inside the
+component, which couples agent awareness to the component code. This coupling is correct—the component
+is the authority on how to change its own state, and the agent layer should not need independent
+knowledge of the component's DOM.
 
 ## Scenarios
 
@@ -595,11 +610,13 @@ This PDR proposes the metadata contract and runtime API shape. It does not cover
   by allowing arbitrary strings. The source of the vocabulary itself is an open question—see the
   [Vocabularies](#vocabularies) section.
 
-- **Leaning on ARIA vs. duplicating it.** State readers derive most values from existing ARIA attributes.
-  This avoids duplication but couples the agent layer to React Aria's DOM output. If React Aria changes how
-  it renders `aria-expanded`, the state reader breaks. The alternative—components writing their own agent-
-  specific attributes—duplicates state but decouples the layers. The proposed approach leans on ARIA and
-  accepts the coupling, since Antares already depends on React Aria's contracts.
+- **Closures over React state vs. DOM queries.** Action handlers and state readers could either close
+  over the component's React state and callbacks (the recommended approach) or query the DOM from outside
+  the component. DOM queries duplicate knowledge of the component's internal structure and break when it
+  changes. Native event dispatch (`el.click()`, `new Event('input')`) bypasses React's state management
+  and synthetic event system—the same techniques browser automation tools use, which the agent layer is
+  meant to replace. Closures are correct but couple the metadata to the component's render function,
+  meaning agent awareness cannot be added without modifying the component source.
 
 - **Registry overhead.** A `useLayoutEffect` per component to register and unregister adds a small mount
   cost. The registry itself is a `Map` keyed by DOM element. For pages with hundreds of components this is

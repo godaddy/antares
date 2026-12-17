@@ -1,9 +1,9 @@
 export interface AgentComponentMeta {
   kind: string;
-  label: (el: HTMLElement) => string | null;
-  actions: Record<string, (el: HTMLElement, ...args: unknown[]) => void>;
-  state: (el: HTMLElement) => Record<string, unknown>;
-  controls?: (el: HTMLElement) => AgentComponentMeta[];
+  label: () => string | null;
+  actions: Record<string, (...args: unknown[]) => void>;
+  state: () => Record<string, unknown>;
+  controls?: () => AgentComponentMeta[];
 }
 
 export interface AgentSnapshotEntry {

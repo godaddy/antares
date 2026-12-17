@@ -20,9 +20,8 @@ import { ListBox, ListBoxItem, type ListBoxItemProps, type ListBoxProps } from '
 import { Popover, type PopoverProps } from '#components/popover';
 import { SizeProvider, sizeScaleClassName, useDeclaredSize, type ScaleSize } from '#components/size-provider';
 import { Content, GroupContext, type GroupProps } from '#components/structure';
-import { useAgentRegistration } from '#components/_internal/agent';
+import { getAccessibleName, useAgentRegistration } from '#components/_internal/agent';
 import { composeClassName } from '#utils/render-props.ts';
-import { selectAgentMeta } from './agent-meta.ts';
 import fieldStyles from '../../_internal/field-styles/index.module.css';
 import styles from './index.module.css';
 
@@ -109,7 +108,24 @@ function FieldSelect<T extends object, M extends SelectionMode>(props: SelectRoo
   const { children, size, className, gap = 'var(--_size-gap)', isDisabled, ...racProps } = props;
   const scale = useDeclaredSize(size);
   const internalRef = useRef<HTMLDivElement>(null);
-  useAgentRegistration(internalRef, selectAgentMeta);
+
+  useAgentRegistration(internalRef, {
+    kind: 'combobox',
+    label: () => {
+      const trigger = internalRef.current?.querySelector('button[aria-haspopup]') as HTMLElement | null;
+      return trigger ? getAccessibleName(trigger) : null;
+    },
+    actions: {
+      confirmSelection: (key: unknown) =>
+        (racProps as RACSelectProps<T, M>).onSelectionChange?.(key as never),
+      setOpen: (open: unknown) =>
+        (racProps as RACSelectProps<T, M>).onOpenChange?.(Boolean(open))
+    },
+    state: () => ({
+      value: (racProps as RACSelectProps<T, M>).selectedKey ?? null,
+      disabled: isDisabled === true
+    })
+  });
 
   return (
     <SizeProvider size={size}>
@@ -149,7 +165,24 @@ function ControlSelect<T extends object, M extends SelectionMode>(props: SelectR
   const controlDisabled = isDisabled ?? inheritedGroup?.isDisabled;
   const scale = useDeclaredSize(size);
   const internalRef = useRef<HTMLDivElement>(null);
-  useAgentRegistration(internalRef, selectAgentMeta);
+
+  useAgentRegistration(internalRef, {
+    kind: 'combobox',
+    label: () => {
+      const trigger = internalRef.current?.querySelector('button[aria-haspopup]') as HTMLElement | null;
+      return trigger ? getAccessibleName(trigger) : null;
+    },
+    actions: {
+      confirmSelection: (key: unknown) =>
+        (racProps as RACSelectProps<T, M>).onSelectionChange?.(key as never),
+      setOpen: (open: unknown) =>
+        (racProps as RACSelectProps<T, M>).onOpenChange?.(Boolean(open))
+    },
+    state: () => ({
+      value: (racProps as RACSelectProps<T, M>).selectedKey ?? null,
+      disabled: controlDisabled === true
+    })
+  });
 
   return (
     <SizeProvider size={size}>

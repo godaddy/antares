@@ -12,13 +12,12 @@ import {
   TextContext as RACTextContext,
   useSlottedContext
 } from 'react-aria-components';
-import { useAgentRegistration } from '#components/_internal/agent';
+import { getAccessibleName, useAgentRegistration } from '#components/_internal/agent';
 import { textTreatmentClassName } from '#components/_internal/typography';
 import { Icon } from '#components/icon';
 import { useDeclaredSize } from '#components/size-provider';
 import { Text } from '#components/text';
 import { composeClassName } from '#utils/render-props.ts';
-import { buttonAgentMeta } from './agent-meta.ts';
 import styles from './index.module.css';
 
 export const buttonFieldTypographyClassName = styles.fieldTypography;
@@ -92,7 +91,16 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 
   const internalRef = useRef<HTMLButtonElement>(null);
   const composedRef = useMemo(() => mergeRefs(ref, internalRef), [ref]);
-  useAgentRegistration(internalRef, buttonAgentMeta, !isFieldPart);
+  useAgentRegistration(internalRef, {
+    kind: 'button',
+    label: () => internalRef.current ? getAccessibleName(internalRef.current) : null,
+    actions: {
+      press: () => rest.onPress?.({} as never)
+    },
+    state: () => ({
+      disabled: rest.isDisabled === true
+    })
+  }, !isFieldPart);
 
   return (
     <RACButton

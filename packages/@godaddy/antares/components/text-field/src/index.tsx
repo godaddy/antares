@@ -7,7 +7,7 @@ import {
   composeRenderProps,
   useSlottedContext
 } from 'react-aria-components';
-import { useAgentRegistration } from '#components/_internal/agent';
+import { getAccessibleName, useAgentRegistration } from '#components/_internal/agent';
 import { ButtonContext, type ButtonProps } from '#components/button';
 import { InputContext } from '#components/input';
 import { LabelContext } from '#components/label';
@@ -16,7 +16,6 @@ import { SizeProvider, sizeScaleClassName, useDeclaredSize, type ScaleSize } fro
 import { GroupContext } from '#components/structure';
 import { TextAreaContext } from '#components/text-area';
 import { composeClassName } from '#utils/render-props.ts';
-import { textFieldAgentMeta } from './agent-meta.ts';
 import fieldStyles from '../../_internal/field-styles/index.module.css';
 
 export interface TextFieldProps extends Omit<RACTextFieldProps, 'size'>, Omit<FlexOwnProps, 'as' | 'className'> {
@@ -101,7 +100,22 @@ export function TextField(props: TextFieldProps) {
   const { children, size, gap = 'var(--_size-gap)', className, isDisabled, ...rest } = props;
   const scale = useDeclaredSize(size);
   const internalRef = useRef<HTMLDivElement>(null);
-  useAgentRegistration(internalRef, textFieldAgentMeta);
+
+  useAgentRegistration(internalRef, {
+    kind: 'textbox',
+    label: () => {
+      const input = internalRef.current?.querySelector('input, textarea') as HTMLElement | null;
+      return input ? getAccessibleName(input) : null;
+    },
+    actions: {
+      setInputValue: (value: unknown) => rest.onChange?.(String(value)),
+      clear: () => rest.onChange?.('')
+    },
+    state: () => ({
+      value: rest.value ?? '',
+      disabled: isDisabled === true
+    })
+  });
 
   return (
     <SizeProvider size={size}>
