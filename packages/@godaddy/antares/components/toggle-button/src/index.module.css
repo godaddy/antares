@@ -11,7 +11,7 @@
   --button-group-radius: var(--ux-1s5tndb, 6px);
   --button-group-density: var(--ux-1sbfig8, 0.5rem);
   --button-group-font-size: var(--ux-cxbe8g, 1rem);
-  --button-group-line-height: var(--ux-jw5s9j, 1.375);
+  --button-group-line-height: var(--font-action-line-height, var(--ux-jw5s9j, 1.375));
 
   max-width: 100%;
   overflow: clip;
@@ -83,7 +83,7 @@
 
   /* Typography */
   font-family: inherit;
-  font-weight: bolder;
+  font-weight: var(--font-action-weight, var(--ux-j40yyd, 500));
   line-height: var(--button-group-line-height);
 
   /* Colors (default / unselected) */
