@@ -590,8 +590,9 @@ Agent calls act([{ ref: "t1", action: "confirmSelection", args: ["Billing"] }]).
 
 This PDR proposes the metadata contract and runtime API shape. It does not cover:
 
-- **MCP server.** An MCP (Model Context Protocol) tool server that wraps `snapshot`, `query`, and `act`
-  for Claude or other LLM tool-use. That is a natural follow-up once the runtime API exists.
+- **Custom MCP server.** A standalone MCP server that wraps `snapshot`, `query`, and `act` over a
+  network protocol. WebMCP (see [Phase 4](#phase-4-webmcp-registration)) replaces this for browsers
+  that support it.
 - **Testing integration.** Using the agent API to write tests or replace Playwright selectors. The API is
   compatible with this but not designed for it.
 - **Visual grounding.** Mapping component refs to bounding boxes for agents that combine vision and
@@ -735,11 +736,51 @@ This phase likely surfaces the closed-content question—whether an agent should
 components inside a collapsed Accordion or inactive Tab. The initial implementation can list these as
 `offPage` in the snapshot (as UI SDK does) and defer the `reveal()` mechanism.
 
-### Phase 4: MCP server
+### Phase 4: WebMCP registration
 
-Build an MCP tool server that wraps `snapshot`, `query`, and `act` for LLM tool-use. This is out of
-scope for this PDR but is the natural consumer of the runtime API. The runtime is designed so the MCP
-server is a thin adapter, not a reimplementation.
+[WebMCP](https://developer.chrome.com/docs/ai/webmcp) is a browser-native API (origin trial in
+Chrome 149) that lets pages register structured tools for AI agents. The page calls
+`window.toolManager.registerTool()` to expose a tool; agents discover it via
+`document.modelContext.getTools()` and call it via `document.modelContext.executeTool()`. No separate
+MCP server is needed — the browser is the MCP server.
+
+This is the natural bridge between the agent runtime and external agents. The registration wraps
+`snapshot` (and eventually `act` and `query`) as WebMCP tools with JSON Schema descriptions:
+
+```ts
+await window.toolManager.registerTool({
+  name: 'antares_snapshot',
+  execute: async () => snapshot(),
+  naturalLanguageProperties: {
+    description: 'Returns all visible agent-aware Antares components with their kind, label, state, and actions.',
+    inputSchema: { type: 'object', properties: {} },
+    outputSchema: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          ref: { type: 'string' },
+          kind: { type: 'string' },
+          label: { type: ['string', 'null'] },
+          actions: { type: 'array', items: { type: 'string' } },
+          state: { type: 'object' }
+        }
+      }
+    }
+  }
+});
+```
+
+An agent browsing the page calls `getTools()`, sees `antares_snapshot`, and receives a structured
+component inventory — no screenshots, no DOM parsing. The `toolchange` event fires when components
+mount or unmount, so agents know when the tool surface changes.
+
+The WebMCP registration is opt-in. Applications import and call `registerAgentTools()` from
+`@godaddy/antares/agent` to expose the tools. Applications that do not call it are invisible to
+agents, the same as today.
+
+For browsers without WebMCP support, a standalone MCP server wrapping the same runtime functions
+remains a fallback option.
 
 ## Consumer adoption
 
