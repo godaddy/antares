@@ -1,4 +1,4 @@
-import { forwardRef, useContext, type ReactNode } from 'react';
+import { forwardRef, useContext, useRef, type ReactNode, type RefObject } from 'react';
 import { mergeProps } from 'react-aria';
 import {
   DEFAULT_SLOT,
@@ -9,6 +9,7 @@ import {
   type Key as RACKey,
   SelectValue as RACSelectValue,
   type SelectValueProps as RACSelectValueProps,
+  SelectStateContext,
   composeRenderProps,
   useSlottedContext
 } from 'react-aria-components';
@@ -20,6 +21,7 @@ import { ListBox, ListBoxItem, type ListBoxItemProps, type ListBoxProps } from '
 import { Popover, type PopoverProps } from '#components/popover';
 import { SizeProvider, sizeScaleClassName, useDeclaredSize, type ScaleSize } from '#components/size-provider';
 import { Content, GroupContext, type GroupProps } from '#components/structure';
+import { getFieldLabel, useAgentRegistration } from '#components/_internal/agent';
 import { composeClassName } from '#utils/render-props.ts';
 import fieldStyles from '../../_internal/field-styles/index.module.css';
 import styles from './index.module.css';
@@ -62,6 +64,9 @@ interface SelectBodyProps {
   /** Whether the field is disabled. */
   isDisabled?: boolean;
 
+  /** Ref to the root element, for agent registration. */
+  rootRef: RefObject<HTMLDivElement | null>;
+
   children: ReactNode;
 }
 
@@ -70,8 +75,23 @@ interface SelectBodyProps {
  * publishes its trigger props unslotted, so that one value stands in for the trigger and for a
  * plain `Button`.
  */
-function SelectBody({ trigger, group, isDisabled, children }: SelectBodyProps) {
+function SelectBody({ trigger, group, isDisabled, rootRef, children }: SelectBodyProps) {
   const label = useSlottedContext(LabelContext) ?? {};
+  const selectState = useContext(SelectStateContext);
+
+  useAgentRegistration(rootRef, {
+    kind: 'combobox',
+    label: () => (rootRef.current ? getFieldLabel(rootRef.current, 'button[aria-haspopup]') : null),
+    actions: {
+      confirmSelection: (key: unknown) => selectState?.setSelectedKey(key as never),
+      setOpen: (open: unknown) => (open ? selectState?.open() : selectState?.close())
+    },
+    state: () => ({
+      value: selectState?.selectedKey ?? null,
+      open: selectState?.isOpen ?? false,
+      disabled: isDisabled === true
+    })
+  });
   const inheritedGroup = useSlottedContext(GroupContext) ?? {};
   const triggerProps = (useContext(ButtonContext) ?? {}) as ButtonProps;
   const control: ButtonProps = { variant: 'control', isDisabled, className: fieldStyles.control };
@@ -106,10 +126,12 @@ type SelectRootProps<T, M extends SelectionMode> = Omit<SelectProps<T, M>, 'vari
 function FieldSelect<T extends object, M extends SelectionMode>(props: SelectRootProps<T, M>) {
   const { children, size, className, gap = 'var(--_size-gap)', isDisabled, ...racProps } = props;
   const scale = useDeclaredSize(size);
+  const internalRef = useRef<HTMLDivElement>(null);
 
   return (
     <SizeProvider size={size}>
       <Flex
+        ref={internalRef}
         direction="column"
         gap={gap}
         {...racProps}
@@ -122,6 +144,7 @@ function FieldSelect<T extends object, M extends SelectionMode>(props: SelectRoo
           return (
             <SelectBody
               isDisabled={isDisabled}
+              rootRef={internalRef}
               trigger={{ variant: 'trigger', className: fieldStyles.trigger }}
               group={{ isDisabled, className: fieldStyles.group }}
             >
@@ -143,10 +166,12 @@ function ControlSelect<T extends object, M extends SelectionMode>(props: SelectR
   const inheritedGroup = useSlottedContext(GroupContext);
   const controlDisabled = isDisabled ?? inheritedGroup?.isDisabled;
   const scale = useDeclaredSize(size);
+  const internalRef = useRef<HTMLDivElement>(null);
 
   return (
     <SizeProvider size={size}>
       <RACSelect
+        ref={internalRef}
         {...(racProps as RACSelectProps<T, M>)}
         isDisabled={controlDisabled}
         className={composeClassName(className, styles.select, sizeScaleClassName(scale))}
@@ -155,6 +180,7 @@ function ControlSelect<T extends object, M extends SelectionMode>(props: SelectR
           return (
             <SelectBody
               isDisabled={controlDisabled}
+              rootRef={internalRef}
               trigger={{
                 variant: 'control',
                 className: `${fieldStyles.control} ${styles.controlTrigger} ${buttonFieldTypographyClassName}`

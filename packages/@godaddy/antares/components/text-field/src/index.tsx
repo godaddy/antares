@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode, type RefObject } from 'react';
 import {
   DEFAULT_SLOT,
   Provider as RACProvider,
@@ -7,6 +7,7 @@ import {
   composeRenderProps,
   useSlottedContext
 } from 'react-aria-components';
+import { getFieldLabel, useAgentRegistration } from '#components/_internal/agent';
 import { ButtonContext, type ButtonProps } from '#components/button';
 import { InputContext } from '#components/input';
 import { LabelContext } from '#components/label';
@@ -41,6 +42,13 @@ interface TextFieldBodyProps {
   /** Whether the field is disabled. */
   isDisabled?: boolean;
 
+  /** Ref to the root element, for agent registration. */
+  rootRef: RefObject<HTMLDivElement | null>;
+
+  /** The controlled value and onChange callback, forwarded for agent state/actions. */
+  value?: string;
+  onChange?: (value: string) => void;
+
   children: ReactNode;
 }
 
@@ -49,8 +57,21 @@ interface TextFieldBodyProps {
  * wired to each part and republishes it with the field's chrome; a part's own props still win last,
  * in its `useContextProps`.
  */
-function TextFieldBody({ isDisabled, children }: TextFieldBodyProps) {
+function TextFieldBody({ isDisabled, rootRef, value, onChange, children }: TextFieldBodyProps) {
   const label = useSlottedContext(LabelContext) ?? {};
+
+  useAgentRegistration(rootRef, {
+    kind: 'textbox',
+    label: () => (rootRef.current ? getFieldLabel(rootRef.current, 'input, textarea') : null),
+    actions: {
+      setInputValue: (v: unknown) => onChange?.(String(v)),
+      clear: () => onChange?.('')
+    },
+    state: () => ({
+      value: value ?? '',
+      disabled: isDisabled === true
+    })
+  });
   const input = useSlottedContext(InputContext) ?? {};
   const textArea = useSlottedContext(TextAreaContext) ?? {};
   const group = useSlottedContext(GroupContext) ?? {};
@@ -98,10 +119,12 @@ function TextFieldBody({ isDisabled, children }: TextFieldBodyProps) {
 export function TextField(props: TextFieldProps) {
   const { children, size, gap = 'var(--_size-gap)', className, isDisabled, ...rest } = props;
   const scale = useDeclaredSize(size);
+  const internalRef = useRef<HTMLDivElement>(null);
 
   return (
     <SizeProvider size={size}>
       <Flex
+        ref={internalRef}
         direction="column"
         gap={gap}
         {...rest}
@@ -111,7 +134,11 @@ export function TextField(props: TextFieldProps) {
         className={composeClassName(className, fieldStyles.field, sizeScaleClassName(scale))}
       >
         {composeRenderProps(children, function body(node) {
-          return <TextFieldBody isDisabled={isDisabled}>{node}</TextFieldBody>;
+          return (
+            <TextFieldBody isDisabled={isDisabled} rootRef={internalRef} value={rest.value} onChange={rest.onChange}>
+              {node}
+            </TextFieldBody>
+          );
         })}
       </Flex>
     </SizeProvider>

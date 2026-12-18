@@ -1,13 +1,15 @@
-import { type ReactNode, useContext } from 'react';
+import { type ReactNode, type RefObject, useContext, useRef } from 'react';
 import { mergeProps } from 'react-aria';
 import {
   DEFAULT_SLOT,
   NumberField as RACNumberField,
   type NumberFieldProps as RACNumberFieldProps,
+  NumberFieldStateContext,
   Provider as RACProvider,
   composeRenderProps,
   useSlottedContext
 } from 'react-aria-components';
+import { getFieldLabel, useAgentRegistration } from '#components/_internal/agent';
 import { ButtonContext, type ButtonProps } from '#components/button';
 import { Icon } from '#components/icon';
 import { InputContext } from '#components/input';
@@ -38,6 +40,9 @@ interface NumberFieldBodyProps {
   /** Whether the field is disabled. */
   isDisabled?: boolean;
 
+  /** Ref to the root element, for agent registration. */
+  rootRef: RefObject<HTMLDivElement | null>;
+
   children: ReactNode;
 }
 
@@ -46,8 +51,23 @@ interface NumberFieldBodyProps {
  * so it reads the increment/decrement props React Aria wired and republishes them with the field's
  * chrome and an icon; a button's own props still win last, in its `useContextProps`.
  */
-function NumberFieldBody({ isDisabled, children }: NumberFieldBodyProps) {
+function NumberFieldBody({ isDisabled, rootRef, children }: NumberFieldBodyProps) {
   const label = useSlottedContext(LabelContext) ?? {};
+  const fieldState = useContext(NumberFieldStateContext);
+
+  useAgentRegistration(rootRef, {
+    kind: 'spinbutton',
+    label: () => (rootRef.current ? getFieldLabel(rootRef.current) : null),
+    actions: {
+      setValue: (value: unknown) => fieldState?.setNumberValue(Number(value)),
+      increment: () => fieldState?.increment(),
+      decrement: () => fieldState?.decrement()
+    },
+    state: () => ({
+      value: fieldState?.numberValue ?? null,
+      disabled: isDisabled === true
+    })
+  });
   const input = useSlottedContext(InputContext) ?? {};
   const group = useSlottedContext(GroupContext) ?? {};
   const stepperSlots =
@@ -107,10 +127,12 @@ function NumberFieldBody({ isDisabled, children }: NumberFieldBodyProps) {
 export function NumberField(props: NumberFieldProps) {
   const { children, size, gap = 'var(--_size-gap)', className, isDisabled, ...rest } = props;
   const scale = useDeclaredSize(size);
+  const internalRef = useRef<HTMLDivElement>(null);
 
   return (
     <SizeProvider size={size}>
       <Flex
+        ref={internalRef}
         direction="column"
         gap={gap}
         {...rest}
@@ -120,7 +142,11 @@ export function NumberField(props: NumberFieldProps) {
         className={composeClassName(className, fieldStyles.field, sizeScaleClassName(scale))}
       >
         {composeRenderProps(children, function body(node) {
-          return <NumberFieldBody isDisabled={isDisabled}>{node}</NumberFieldBody>;
+          return (
+            <NumberFieldBody isDisabled={isDisabled} rootRef={internalRef}>
+              {node}
+            </NumberFieldBody>
+          );
         })}
       </Flex>
     </SizeProvider>
