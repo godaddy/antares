@@ -50,7 +50,7 @@ function AddressForm(props) {
 
   useAgentRegistration(ref, {
     kind: 'group',
-    label: () => ref.current ? getAccessibleName(ref.current) : null,
+    label: () => (ref.current ? getAccessibleName(ref.current) : null),
     actions: {
       submit: () => props.onSubmit?.()
     },
@@ -65,22 +65,22 @@ function AddressForm(props) {
 
 ## Supported components
 
-| Component | Kind | Actions |
-| --- | --- | --- |
-| Button | `button` | `press` |
-| TextField | `textbox` | `setInputValue`, `clear` |
-| Select | `combobox` | `confirmSelection`, `setOpen` |
+| Component   | Kind         | Actions                              |
+| ----------- | ------------ | ------------------------------------ |
+| Button      | `button`     | `press`                              |
+| TextField   | `textbox`    | `setInputValue`, `clear`             |
+| Select      | `combobox`   | `confirmSelection`, `setOpen`        |
 | NumberField | `spinbutton` | `setValue`, `increment`, `decrement` |
 
 ## API
 
-| Export | Purpose |
-| --- | --- |
-| `snapshot()` | Returns all visible agent-aware components as serializable JSON |
-| `registerAgentTools()` | Registers `antares_snapshot` as a WebMCP tool |
-| `useAgentRegistration(ref, meta, enabled?)` | Registers a component with the agent manager |
-| `getAgentManager()` | Access the registry singleton (for subscribing to changes) |
-| `getAccessibleName(el)` | Computes the accessible name of an element |
-| `getFieldLabel(root, selector?)` | Resolves the label for a field component |
-| `AgentComponentMeta` | Type for the metadata a component registers |
-| `AgentSnapshotEntry` | Type for one entry in the snapshot output |
+| Export                                      | Purpose                                                         |
+| ------------------------------------------- | --------------------------------------------------------------- |
+| `snapshot()`                                | Returns all visible agent-aware components as serializable JSON |
+| `registerAgentTools()`                      | Registers `antares_snapshot` as a WebMCP tool                   |
+| `useAgentRegistration(ref, meta, enabled?)` | Registers a component with the agent manager                    |
+| `getAgentManager()`                         | Access the registry singleton (for subscribing to changes)      |
+| `getAccessibleName(el)`                     | Computes the accessible name of an element                      |
+| `getFieldLabel(root, selector?)`            | Resolves the label for a field component                        |
+| `AgentComponentMeta`                        | Type for the metadata a component registers                     |
+| `AgentSnapshotEntry`                        | Type for one entry in the snapshot output                       |

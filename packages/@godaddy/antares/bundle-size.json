@@ -405,6 +405,7 @@
     "export:@godaddy/antares/agent#getAccessibleName": 512,
     "export:@godaddy/antares/agent#getAgentManager": 1024,
     "export:@godaddy/antares/agent#snapshot": 1536,
-    "export:@godaddy/antares/agent#useAgentRegistration": 1024
+    "export:@godaddy/antares/agent#useAgentRegistration": 1024,
+    "export:@godaddy/antares/agent#registerAgentTools": 1024
   }
 }
