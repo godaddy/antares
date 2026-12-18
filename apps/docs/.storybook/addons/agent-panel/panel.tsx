@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { addons } from 'storybook/manager-api';
 import { EVENT_SNAPSHOT } from './constants.ts';
 
