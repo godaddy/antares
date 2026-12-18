@@ -6,6 +6,13 @@
   transform: rotate(180deg);
 }
 
+/* At least 186px and the field width, so short lists line up with the field and long options still widen it. */
+.popover:where([data-trigger="Select"]) {
+  flex-direction: column;
+  align-items: stretch;
+  min-inline-size: max(186px, min(var(--trigger-width), calc(100dvw - var(--_popover-viewport-inset) * 2)));
+}
+
 .controlTrigger {
   --_button-slot-gap: 0.25rem;
 }

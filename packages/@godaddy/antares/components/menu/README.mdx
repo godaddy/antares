@@ -13,7 +13,7 @@ import * as Stories from './menu.stories.tsx';
 
 ## Features
 
-- **Trigger and popover**: `MenuTrigger` wraps any trigger and opens a `Popover` with automatic card styling and hidden arrow. Use for desktop; use `Drawer` for mobile.
+- **Trigger and popover**: `MenuTrigger` wraps any trigger and opens a `Popover` with automatic card styling and hidden arrow. The menu opens at least 186px wide and never narrower than its trigger. Use for desktop; use `Drawer` for mobile.
 - **Menu title and groups**: Place an optional `Heading` as a sibling to `Menu` (not `slot="title"`). Use `MenuGroup` + `Header` + `Heading` for section labels; group headings are presentational.
 - **Composable rows**: Each `MenuItem` renders a string label or composed content (icons, checkboxes). Use render props (`isSelected`, `selectionMode`) and pass `textValue` for typeahead.
 - **Single or multiple selection**: Set `selectionMode="single"` or `"multiple"` on `Menu` or per-`MenuGroup`. Use controlled state or `defaultSelectedKeys` for uncontrolled menus.

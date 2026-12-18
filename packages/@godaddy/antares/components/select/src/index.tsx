@@ -1,7 +1,8 @@
-import { forwardRef, useContext, type ReactNode } from 'react';
+import { forwardRef, useContext, useMemo, type ReactNode, type RefObject } from 'react';
 import { mergeProps } from 'react-aria';
 import {
   DEFAULT_SLOT,
+  PopoverContext as RACPopoverContext,
   Provider as RACProvider,
   Select as RACSelect,
   type SelectProps as RACSelectProps,
@@ -17,7 +18,7 @@ import { Icon } from '#components/icon';
 import { LabelContext } from '#components/label';
 import { Flex, type FlexOwnProps } from '#components/layout/flex';
 import { ListBox, ListBoxItem, type ListBoxItemProps, type ListBoxProps } from '#components/listbox';
-import { Popover, type PopoverProps } from '#components/popover';
+import { Popover, PopoverContext, type PopoverProps } from '#components/popover';
 import { SizeProvider, sizeScaleClassName, useDeclaredSize, type ScaleSize } from '#components/size-provider';
 import { Content, GroupContext, type GroupProps } from '#components/structure';
 import { composeClassName } from '#utils/render-props.ts';
@@ -75,6 +76,8 @@ function SelectBody({ trigger, group, isDisabled, children }: SelectBodyProps) {
   const inheritedGroup = useSlottedContext(GroupContext) ?? {};
   const triggerProps = (useContext(ButtonContext) ?? {}) as ButtonProps;
   const control: ButtonProps = { variant: 'control', isDisabled, className: fieldStyles.control };
+  const racPopover = useSlottedContext(RACPopoverContext) ?? {};
+  const frameRef = useFrameRef(racPopover.triggerRef);
 
   return (
     <RACProvider
@@ -92,11 +95,33 @@ function SelectBody({ trigger, group, isDisabled, children }: SelectBodyProps) {
               trigger: mergeProps(triggerProps, trigger, { children: TRIGGER_FACE })
             }
           }
-        ]
+        ],
+        // React Aria's context, so a popover trigger nested in the field still anchors to its own button.
+        [RACPopoverContext, { ...racPopover, triggerRef: frameRef }],
+        [PopoverContext, { containerProps: { className: styles.popover } }]
       ]}
     >
       {children}
     </RACProvider>
+  );
+}
+
+/**
+ * The box the user reads as the field: the field `Group` around the trigger, or the trigger itself
+ * when it stands alone. The popover anchors to it and takes its width as `--trigger-width`, so a
+ * Select in a Group, or a control Select in another field, opens under the whole field.
+ */
+function useFrameRef(triggerRef: RefObject<Element | null> | undefined): RefObject<Element | null> {
+  return useMemo(
+    function frameRef() {
+      return {
+        get current() {
+          const trigger = triggerRef?.current ?? null;
+          return trigger?.closest(`.${fieldStyles.group}`) ?? trigger;
+        }
+      };
+    },
+    [triggerRef]
   );
 }
 

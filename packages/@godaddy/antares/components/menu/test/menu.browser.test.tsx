@@ -40,6 +40,29 @@ describe('@godaddy/antares', function antares() {
       await expect.poll(() => popover.getBoundingClientRect().top - trigger.bottom).toBeCloseTo(20, 0);
     });
 
+    it('opens at least as wide as a wide trigger', async function triggerWidth() {
+      const user = userEvent.setup();
+      await render(<DefaultExample />);
+      page.getByRole('button', { name: 'Actions' }).element().style.inlineSize = '320px';
+      await openMenuWithKeyboard(user, 'Actions');
+
+      const popover = page.getByRole('menu').element().closest('[data-trigger]') as HTMLElement;
+      await expect.poll(() => popover.getBoundingClientRect().width).toBeCloseTo(320, 0);
+    });
+
+    it('keeps a submenu at its own width under a wide trigger', async function submenuWidth() {
+      const user = userEvent.setup();
+      await render(<SubmenuExample />);
+      page.getByRole('button', { name: 'Share' }).element().style.inlineSize = '340px';
+      await openMenuWithKeyboard(user, 'Share');
+      await user.keyboard('{ArrowDown}{ArrowDown}{ArrowRight}');
+      const email = page.getByRole('menuitem', { name: 'Email' });
+      await expect.element(email).toHaveFocus();
+
+      const submenu = email.element().closest('[data-trigger]') as HTMLElement;
+      await expect.poll(() => submenu.getBoundingClientRect().width).toBeCloseTo(151, 0);
+    });
+
     it('opens from the keyboard and restores focus after Escape', async function openAndDismiss() {
       const user = userEvent.setup();
       await render(<DefaultExample />);
