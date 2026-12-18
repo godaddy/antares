@@ -53,6 +53,35 @@ describe('@godaddy/antares', function antares() {
       }
     });
 
+    it('opens at least 186px wide and never narrower than a trigger that stands alone', async function standaloneWidth() {
+      const { getByRole } = await render(<InteriorExample />);
+      const trigger = getByRole('button', { name: /Coffee/ }).element() as HTMLElement;
+
+      for (const width of [120, 320]) {
+        trigger.style.inlineSize = `${width}px`;
+        await userEvent.click(trigger);
+
+        const popover = getByRole('listbox').element().closest('[data-trigger]') as HTMLElement;
+        await expect.poll(() => popover.getBoundingClientRect().width).toBeCloseTo(Math.max(186, width), 0);
+        await userEvent.keyboard('{Escape}');
+        await expect.element(getByRole('listbox')).not.toBeInTheDocument();
+      }
+    });
+
+    it('lines up with the whole field when the Select is a control in another field', async function frameWidth() {
+      const { getByRole } = await render(<InteriorExample />);
+      const trigger = getByRole('button', { name: /Country code/ }).element();
+      const frame = getByRole('textbox').element().parentElement as HTMLElement;
+      frame.style.inlineSize = '300px';
+      frame.style.marginInlineStart = '40px';
+      await userEvent.click(trigger);
+
+      const popover = getByRole('listbox').element().closest('[data-trigger]') as HTMLElement;
+      await expect.poll(() => popover.getAnimations().length).toBe(0);
+      expect(popover.getBoundingClientRect().width).toBeCloseTo(frame.getBoundingClientRect().width, 0);
+      expect(popover.getBoundingClientRect().left).toBeCloseTo(frame.getBoundingClientRect().left, 0);
+    });
+
     it('renders the basic example', async function basicRender() {
       await render(<DefaultExample />);
 
