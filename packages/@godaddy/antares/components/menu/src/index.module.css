@@ -18,7 +18,7 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  min-inline-size: 186px;
+  min-inline-size: max(186px, min(var(--trigger-width), calc(100dvw - var(--_popover-viewport-inset) * 2)));
   border-width: 0;
   background: var(--color-surface-background-overlay, var(--ux-cao06b, #fff));
   color: var(--color-surface-text-base, var(--ux-1leynsm, #111));
@@ -31,11 +31,6 @@
   filter: none;
   overflow: visible;
   outline: none;
-}
-
-/* A top-level menu is never narrower than its trigger. Submenus keep the 186px minimum. */
-.overlay:where([data-trigger="MenuTrigger"]) {
-  min-inline-size: max(186px, min(var(--trigger-width), calc(100dvw - var(--_popover-viewport-inset) * 2)));
 }
 
 .overlay {
