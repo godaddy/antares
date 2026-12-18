@@ -1,3 +1,9 @@
+/**
+ * Reads the agent registry and returns a serializable snapshot of all visible
+ * components in document order. Stale entries (unmounted elements) are evicted.
+ * Labels, state, and controls are resolved at call time from the closures each
+ * component registered.
+ */
 import type { AgentComponentMeta, AgentSnapshotEntry } from './types.ts';
 import { getAgentManager } from './registry.ts';
 

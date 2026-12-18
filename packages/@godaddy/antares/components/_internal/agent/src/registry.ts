@@ -1,3 +1,10 @@
+/**
+ * Document-scoped singleton that tracks registered agent-aware components.
+ * Follows the LandmarkManager pattern from React Aria: a Symbol.for key on
+ * globalThis ensures one registry across multiple bundles and micro frontends.
+ * Change notifications use CustomEvent so subscribers (like the Storybook
+ * agent panel) update without polling.
+ */
 import type { AgentComponentMeta } from './types.ts';
 
 const MANAGER_KEY = Symbol.for('antares-agent-manager');

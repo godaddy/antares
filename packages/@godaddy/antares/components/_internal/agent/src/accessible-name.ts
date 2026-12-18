@@ -1,3 +1,9 @@
+/**
+ * Simplified accessible name computation following the W3C accname algorithm.
+ * Checks aria-label, then resolves aria-labelledby (skipping self-references
+ * and contained elements), then falls back to text content. Used for
+ * self-labeling elements like Button.
+ */
 export function getAccessibleName(el: HTMLElement): string | null {
   const ariaLabel = el.getAttribute('aria-label');
   if (ariaLabel) return ariaLabel;
@@ -20,6 +26,12 @@ export function getAccessibleName(el: HTMLElement): string | null {
   return text || null;
 }
 
+/**
+ * Resolves the label for a field component. Checks aria-label on the root
+ * element first, then finds the field's interactive child and computes its
+ * accessible name. Each component passes the selector for its own interactive
+ * element so the lookup doesn't match elements from composed children.
+ */
 export function getFieldLabel(
   root: HTMLElement,
   interactiveSelector = 'input, textarea, button[aria-haspopup]'

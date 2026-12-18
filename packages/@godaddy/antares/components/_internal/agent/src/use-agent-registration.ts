@@ -1,3 +1,13 @@
+/**
+ * Registers a component with the agent manager. Registers once on mount with
+ * a stable wrapper that delegates to the latest meta via a ref, so snapshot()
+ * always reads current state without re-registration on every render.
+ * Subsequent renders call notify() to signal that state may have changed.
+ *
+ * The Proxy on actions ensures Object.keys() returns the current action names
+ * and property access returns the current handler, even though the wrapper
+ * object reference is stable.
+ */
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import type { AgentComponentMeta } from './types.ts';
 import { getAgentManager } from './registry.ts';
