@@ -71,9 +71,7 @@ function StateValue({ name, value }: { name: string; value: unknown }) {
   return (
     <span style={{ fontSize: '12px', fontFamily: 'monospace', marginRight: '8px' }}>
       <span style={{ color: '#64748b' }}>{name}:</span>{' '}
-      <span style={{ color: typeof value === 'boolean' ? (value ? '#16a34a' : '#dc2626') : '#1e293b' }}>
-        {display}
-      </span>
+      <span style={{ color: typeof value === 'boolean' ? (value ? '#16a34a' : '#dc2626') : '#1e293b' }}>{display}</span>
     </span>
   );
 }
@@ -133,22 +131,27 @@ function EntryCard({ entry, depth = 0 }: { entry: AgentSnapshotEntry; depth?: nu
 }
 
 export function AgentPanel() {
-  const [entries, setEntries] = useState<AgentSnapshotEntry[]>([]);
+  const [entries, setEntries] = useState<AgentSnapshotEntry[] | null>(null);
 
   useEffect(function listenForSnapshots() {
-    const channel = addons.getChannel();
+    let channel: ReturnType<typeof addons.getChannel>;
+    try {
+      channel = addons.getChannel();
+    } catch {
+      return;
+    }
     function handleSnapshot(data: AgentSnapshotEntry[]) {
       setEntries(data);
     }
     channel.on(EVENT_SNAPSHOT, handleSnapshot);
-    return () => channel.off(EVENT_SNAPSHOT, handleSnapshot);
+    return function cleanup() {
+      channel.off(EVENT_SNAPSHOT, handleSnapshot);
+    };
   }, []);
 
-  if (entries.length === 0) {
+  if (!entries || entries.length === 0) {
     return (
-      <div style={{ padding: '16px', color: '#94a3b8', fontSize: '13px' }}>
-        No agent-aware components detected.
-      </div>
+      <div style={{ padding: '16px', color: '#94a3b8', fontSize: '13px' }}>No agent-aware components detected.</div>
     );
   }
 
@@ -157,9 +160,9 @@ export function AgentPanel() {
       <div style={{ fontSize: '11px', color: '#94a3b8', marginBottom: '8px' }}>
         {entries.length} component{entries.length === 1 ? '' : 's'} registered
       </div>
-      {entries.map((entry) => (
-        <EntryCard key={entry.ref} entry={entry} />
-      ))}
+      {entries.map(function renderEntry(entry) {
+        return <EntryCard key={entry.ref} entry={entry} />;
+      })}
     </div>
   );
 }
