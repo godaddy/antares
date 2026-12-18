@@ -1,3 +1,4 @@
+// @ts-expect-error Manager production build uses classic JSX transform, needs React in scope
 import React from 'react';
 import { AddonPanel } from 'storybook/internal/components';
 import { addons, types } from 'storybook/manager-api';

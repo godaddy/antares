@@ -1,3 +1,4 @@
+// @ts-expect-error Manager production build uses classic JSX transform, needs React in scope
 import React, { useState, useEffect } from 'react';
 import { addons } from 'storybook/manager-api';
 import { EVENT_SNAPSHOT } from './constants.ts';
