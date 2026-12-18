@@ -2,8 +2,10 @@ import { useEffect } from 'react';
 import type { Decorator } from '@storybook/react-vite';
 import { addons } from 'storybook/preview-api';
 import { STORY_RENDERED, STORY_ARGS_UPDATED } from 'storybook/internal/core-events';
-import { snapshot, getAgentManager } from '@godaddy/antares/agent';
+import { snapshot, getAgentManager, registerAgentTools } from '@godaddy/antares/agent';
 import { EVENT_SNAPSHOT } from './constants.ts';
+
+registerAgentTools();
 
 export const withAgentSnapshot: Decorator = function agentSnapshotDecorator(Story) {
   useEffect(function subscribeToChanges() {
