@@ -2,6 +2,7 @@ import { forwardRef, useContext, useMemo, type ReactNode, type RefObject } from 
 import { mergeProps } from 'react-aria';
 import {
   DEFAULT_SLOT,
+  PopoverContext as RACPopoverContext,
   Provider as RACProvider,
   Select as RACSelect,
   type SelectProps as RACSelectProps,
@@ -75,8 +76,8 @@ function SelectBody({ trigger, group, isDisabled, children }: SelectBodyProps) {
   const inheritedGroup = useSlottedContext(GroupContext) ?? {};
   const triggerProps = (useContext(ButtonContext) ?? {}) as ButtonProps;
   const control: ButtonProps = { variant: 'control', isDisabled, className: fieldStyles.control };
-  // React Aria publishes its own trigger ref with the trigger props.
-  const frameRef = useFrameRef((triggerProps as { ref?: RefObject<HTMLElement | null> }).ref);
+  const racPopover = useSlottedContext(RACPopoverContext) ?? {};
+  const frameRef = useFrameRef(racPopover.triggerRef);
 
   return (
     <RACProvider
@@ -95,7 +96,9 @@ function SelectBody({ trigger, group, isDisabled, children }: SelectBodyProps) {
             }
           }
         ],
-        [PopoverContext, { triggerRef: frameRef, containerProps: { className: styles.popover } }]
+        // React Aria's context, so a popover trigger nested in the field still anchors to its own button.
+        [RACPopoverContext, { ...racPopover, triggerRef: frameRef }],
+        [PopoverContext, { containerProps: { className: styles.popover } }]
       ]}
     >
       {children}
@@ -108,13 +111,13 @@ function SelectBody({ trigger, group, isDisabled, children }: SelectBodyProps) {
  * when it stands alone. The popover anchors to it and takes its width as `--trigger-width`, so a
  * Select in a Group, or a control Select in another field, opens under the whole field.
  */
-function useFrameRef(triggerRef: RefObject<HTMLElement | null> | undefined): RefObject<HTMLElement | null> {
+function useFrameRef(triggerRef: RefObject<Element | null> | undefined): RefObject<Element | null> {
   return useMemo(
     function frameRef() {
       return {
         get current() {
           const trigger = triggerRef?.current ?? null;
-          return trigger?.closest<HTMLElement>(`.${fieldStyles.group}`) ?? trigger;
+          return trigger?.closest(`.${fieldStyles.group}`) ?? trigger;
         }
       };
     },

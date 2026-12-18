@@ -9,6 +9,7 @@ import { MultipleExample } from '../examples/multiple';
 import { FormExample } from '../examples/form';
 import { InvalidExample } from '../examples/invalid';
 import { InteriorExample } from '../examples/interior';
+import { NestedPopoverExample } from '../examples/nested-popover';
 
 describe('@godaddy/antares', function antares() {
   describe('#Select', function selectSuite() {
@@ -80,6 +81,22 @@ describe('@godaddy/antares', function antares() {
       await expect.poll(() => popover.getAnimations().length).toBe(0);
       expect(popover.getBoundingClientRect().width).toBeCloseTo(frame.getBoundingClientRect().width, 0);
       expect(popover.getBoundingClientRect().left).toBeCloseTo(frame.getBoundingClientRect().left, 0);
+    });
+
+    it('keeps a popover nested in the field anchored to its own button', async function nestedPopover() {
+      const { getByRole } = await render(<NestedPopoverExample />);
+      const frame = getByRole('group').element() as HTMLElement;
+      frame.style.inlineSize = '240px';
+      frame.style.marginInlineStart = '40px';
+      const help = getByRole('button', { name: 'About roasts' }).element();
+      await userEvent.click(help);
+
+      const popover = getByRole('dialog', { name: 'About roasts' }).element().closest('[data-trigger]') as HTMLElement;
+      await expect.poll(() => popover.getAnimations().length).toBe(0);
+      const button = help.getBoundingClientRect();
+      const panel = popover.getBoundingClientRect();
+      expect(panel.left + panel.width / 2).toBeCloseTo(button.left + button.width / 2, 0);
+      expect(panel.width).toBeLessThan(186);
     });
 
     it('renders the basic example', async function basicRender() {
