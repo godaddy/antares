@@ -1,7 +1,15 @@
 import { useState, useEffect } from 'react';
 import { addons } from 'storybook/manager-api';
-import type { AgentSnapshotEntry } from '@godaddy/antares/agent';
 import { EVENT_SNAPSHOT } from './constants.ts';
+
+interface AgentSnapshotEntry {
+  ref: string;
+  kind: string;
+  label: string | null;
+  actions: string[];
+  state: Record<string, unknown>;
+  controls?: AgentSnapshotEntry[];
+}
 
 const KIND_COLORS: Record<string, string> = {
   button: '#7c3aed',
