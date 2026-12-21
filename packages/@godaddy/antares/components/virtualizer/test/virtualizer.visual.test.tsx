@@ -1,7 +1,8 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
-import { cleanup, render } from 'vitest-browser-react';
+import { render } from 'vitest-browser-react';
 import { preloadTestIcons, resetHover } from '#test/utils/test-helpers.tsx';
+import { enableBrowserVirtualization } from '#test/utils/virtualization.ts';
 import { RTLProvider } from '#utils/rtl-locale-provider.tsx';
 import { CardGroupExample } from '../examples/card-group.tsx';
 import { DefaultExample } from '../examples/default.tsx';
@@ -14,11 +15,8 @@ describe('@godaddy/antares', function packageTests() {
   beforeAll(preloadTestIcons);
   beforeEach(resetHover);
   describe('#Virtualizer', function virtualizerTests() {
-    beforeEach(function enableWindowing() {
-      vi.stubGlobal('process', { env: { VIRT_ON: '1' } });
-    });
-    afterEach(async function restoreGlobals() {
-      await cleanup();
+    beforeEach(enableBrowserVirtualization);
+    afterEach(function restoreGlobals() {
       vi.unstubAllGlobals();
     });
 

@@ -1,6 +1,7 @@
 import {
   Button,
   Checkbox,
+  Icon,
   Input,
   Pagination,
   Table,
@@ -48,11 +49,12 @@ const columns: ColumnDef<Account>[] = [
 ];
 
 /**
- * Sort the full collection and page through the result with TanStack Table v8 and Antares Pagination.
- * @title TanStack Table
- * @order 8
+ * This example uses TanStack Table to sort and paginate data, and Antares components to render the table and
+ * pagination controls. It requires `@tanstack/react-table` v8.
+ * @title TanStack
+ * @order 14
  */
-export function TanStackTableExample() {
+export function TanStackExample() {
   const [selected, setSelected] = useState(new Set<string>());
   const model = useReactTable({
     data: accounts,
@@ -104,6 +106,9 @@ export function TanStackTableExample() {
               allowsSorting={header.column.getCanSort()}
             >
               {flexRender(header.column.columnDef.header, header.getContext())}
+              {header.column.getCanSort() && (
+                <Icon slot="sort" icon={header.column.getIsSorted() === 'desc' ? 'arrow-up' : 'arrow-down'} />
+              )}
             </TableColumn>
           ))}
         </TableHeader>

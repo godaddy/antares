@@ -1,0 +1,425 @@
+import { act } from 'react';
+import { hydrateRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import { getTableScrollport } from '#test/utils/table.ts';
+import { preloadTestIcons, resetHover } from '#test/utils/test-helpers.tsx';
+import { cleanupBrowserVirtualization, enableBrowserVirtualization } from '#test/utils/virtualization.ts';
+import { RTLProvider } from '#utils/rtl-locale-provider.tsx';
+import { ModalWithBoundedTableScrollExample } from '../examples/modal-bounded-scroll.tsx';
+import { OverlayFooterFixtureExample } from '../examples/overlay-footer-fixture.tsx';
+import { TableSSRFixtureExample } from '../examples/ssr-fixture.tsx';
+import { TablePlaygroundExample } from '../examples/table-playground.tsx';
+import { VirtualizedExample } from '../examples/virtualized.tsx';
+
+const renderers = ['standard', 'virtualized'] as const;
+const layoutCases = renderers.flatMap((renderer) =>
+  [true, false].flatMap((stickyHeader) =>
+    [0, 2].flatMap((pinnedColumns) =>
+      [0, 2].map((pinnedRows) => ({ renderer, stickyHeader, pinnedColumns, pinnedRows }))
+    )
+  )
+);
+
+function expectClose(measure: () => number, expected: number) {
+  return expect.poll(() => Math.abs(measure() - expected)).toBeLessThanOrEqual(1);
+}
+
+function clickCheckbox(checkbox: Element) {
+  return userEvent.click(checkbox.closest('label') ?? checkbox);
+}
+
+function canClickCenter(element: Element) {
+  const rect = element.getBoundingClientRect();
+  return element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+}
+
+async function scrollToMeasuredEnd(scrollport: HTMLElement) {
+  // A newly mounted last virtual row can extend the measured content.
+  await expect
+    .poll(function scrollToEnd() {
+      const end = scrollport.scrollHeight - scrollport.clientHeight;
+      if (end - scrollport.scrollTop <= 1) return true;
+      scrollport.scrollTop = end;
+      return false;
+    })
+    .toBe(true);
+}
+
+describe('@godaddy/antares', function packageTests() {
+  beforeAll(preloadTestIcons);
+  beforeEach(enableBrowserVirtualization);
+  beforeEach(resetHover);
+  beforeEach(async function useDesktopViewport() {
+    await page.viewport(1050, 850);
+  });
+  afterEach(async function restoreBrowser() {
+    await cleanupBrowserVirtualization();
+    window.scrollTo(0, 0);
+  });
+
+  describe('#Table scrolling', function tableScrollTests() {
+    it.each(layoutCases)(
+      'keeps $renderer geometry with sticky header $stickyHeader, $pinnedColumns pinned columns, and $pinnedRows pinned rows',
+      async function pinnedGeometry({ renderer, stickyHeader, pinnedColumns, pinnedRows }) {
+        await render(
+          <TablePlaygroundExample
+            renderer={renderer}
+            stickyHeader={stickyHeader}
+            pinnedColumns={pinnedColumns}
+            pinnedRows={pinnedRows}
+            boundedScroll
+            rowCount={36}
+            sortable={false}
+            actions={false}
+          />
+        );
+        const name = `Account renewals (${renderer})`;
+        const grid = page.getByRole('grid', { name });
+        const rail = page.getByRole('region', { name });
+        await expect.element(rail).toBeVisible();
+        const owner = getTableScrollport(grid.element(), renderer);
+        const selection = grid.getByRole('columnheader', { name: 'Select All' }).element();
+        const nameColumn = grid.getByRole('columnheader', { name: 'Name' }).element();
+        const ageColumn = grid.getByRole('columnheader', { name: 'Age' }).element();
+        const first = grid.getByRole('row', { name: 'Andrea 1' });
+        const second = grid.getByRole('row', { name: 'Bryan 1' });
+        const initialSelectionX = selection.getBoundingClientRect().left;
+        const initialNameX = nameColumn.getBoundingClientRect().left;
+        const initialAgeX = ageColumn.getBoundingClientRect().left;
+        const initialHeaderY = nameColumn.getBoundingClientRect().top;
+        const initialRowY = first.element().getBoundingClientRect().top;
+        const left = 250;
+        const top = 220;
+        owner.scrollTo({ left, top });
+        await expectClose(() => owner.scrollTop, top);
+        await expectClose(() => rail.element().scrollLeft, left);
+        await expectClose(() => ageColumn.getBoundingClientRect().left, initialAgeX - left);
+        await expectClose(() => selection.getBoundingClientRect().left, initialSelectionX - (pinnedColumns ? 0 : left));
+        await expectClose(() => nameColumn.getBoundingClientRect().left, initialNameX - (pinnedColumns ? 0 : left));
+        await expectClose(() => nameColumn.getBoundingClientRect().top, initialHeaderY - (stickyHeader ? 0 : top));
+        if (pinnedRows) {
+          const rowStart = stickyHeader ? nameColumn.getBoundingClientRect().bottom : owner.getBoundingClientRect().top;
+          await expectClose(() => first.element().getBoundingClientRect().top, rowStart);
+          await expectClose(
+            () => second.element().getBoundingClientRect().top,
+            first.element().getBoundingClientRect().bottom
+          );
+        } else if (renderer === 'standard') {
+          await expectClose(() => first.element().getBoundingClientRect().top, initialRowY - top);
+        } else {
+          await expect
+            .poll(
+              () => (first.query()?.getBoundingClientRect().bottom ?? -Infinity) - owner.getBoundingClientRect().top
+            )
+            .toBeLessThanOrEqual(1);
+        }
+      }
+    );
+
+    it.each(renderers)(
+      'keeps the %s page-flow header and pinned rows at the viewport edge',
+      async function pageFlow(renderer) {
+        await render(
+          <TablePlaygroundExample renderer={renderer} pinnedRows={2} rowCount={30} actions={false} sortable={false} />
+        );
+        const grid = page.getByRole('grid', { name: `Account renewals (${renderer})` });
+        const rail = page.getByRole('region', { name: `Account renewals (${renderer})` });
+        await expect.element(rail).toBeVisible();
+        const header = grid.getByRole('columnheader', { name: 'Name' }).element();
+        const first = grid.getByRole('row', { name: 'Andrea 1' }).element();
+        const second = grid.getByRole('row', { name: 'Bryan 1' }).element();
+        const owner = getTableScrollport(grid.element(), renderer);
+        window.scrollTo(0, window.scrollY + owner.getBoundingClientRect().top + 135);
+        await expectClose(() => header.getBoundingClientRect().top, 0);
+        await expectClose(() => first.getBoundingClientRect().top, header.getBoundingClientRect().bottom);
+        await expectClose(() => second.getBoundingClientRect().top, first.getBoundingClientRect().bottom);
+        expect(owner.scrollTop).toBe(0);
+        const scrollbar = rail.element();
+        await expectClose(() => scrollbar.getBoundingClientRect().bottom, window.innerHeight);
+        window.scrollBy(0, owner.getBoundingClientRect().bottom + 50);
+        await expect.poll(() => scrollbar.hasAttribute('hidden')).toBe(true);
+      }
+    );
+
+    it.each(renderers)('uses RTL keyboard direction and synchronizes the %s scrollbar', async function rtl(renderer) {
+      await render(
+        <RTLProvider>
+          <TablePlaygroundExample renderer={renderer} direction="rtl" pinnedColumns={2} boundedScroll rowCount={30} />
+        </RTLProvider>
+      );
+      const name = `Account renewals (${renderer})`;
+      const grid = page.getByRole('grid', { name });
+      const owner = getTableScrollport(grid.element(), renderer);
+      const rail = page.getByRole('region', { name });
+      const row = grid.getByRole('row', { name: 'Andrea 1' });
+      row.getByRole('rowheader').element().focus();
+      await userEvent.keyboard('{ArrowLeft}');
+      await expect.element(row.getByRole('gridcell', { name: '18' })).toHaveFocus();
+      await expect.element(rail).toBeVisible();
+      const head = grid.getByRole('columnheader', { name: 'تحديد الكل' }).element();
+      const right = head.getBoundingClientRect().right;
+      owner.scrollLeft = -250;
+      await expectClose(() => rail.element().scrollLeft, -250);
+      await expectClose(() => head.getBoundingClientRect().right, right);
+      rail.element().scrollLeft = -180;
+      await expectClose(() => owner.scrollLeft, -180);
+      rail.element().focus({ preventScroll: true });
+      await userEvent.keyboard('{ArrowLeft}');
+      await expect.poll(() => owner.scrollLeft).toBeLessThan(-180);
+      await expect.poll(() => Math.abs(owner.scrollLeft - rail.element().scrollLeft)).toBeLessThanOrEqual(1);
+    });
+
+    it.each(renderers)(
+      'keeps the %s scrollbar connected to the current grid and restores focus when it hides',
+      async function scrollbarFocus(renderer) {
+        const screen = await render(<TableSSRFixtureExample renderer={renderer} id="accounts-a" />);
+        const grid = page.getByRole('grid', { name: 'Subscription records' });
+        const rail = page.getByRole('region', { name: 'Subscription records' });
+        await expect.element(rail).toHaveAttribute('aria-controls', 'accounts-a');
+        await screen.rerender(<TableSSRFixtureExample renderer={renderer} id="accounts-b" />);
+        await expect.element(rail).toHaveAttribute('aria-controls', 'accounts-b');
+        const scrollbar = rail.element();
+        scrollbar.focus();
+        await expect.element(rail).toHaveFocus();
+        // Move the focused control entirely out of the visible area without unmounting it.
+        screen.container.style.marginBlockStart = '200vh';
+        await expect.poll(() => scrollbar.hasAttribute('hidden')).toBe(true);
+        await expect.poll(() => grid.element().contains(document.activeElement)).toBe(true);
+      }
+    );
+
+    it('recycles rows beyond the initial window and brings the last record into view', async function virtualWindow() {
+      await render(<VirtualizedExample />);
+      const grid = page.getByRole('grid', { name: 'Account directory' });
+      const header = grid.getByRole('columnheader', { name: 'Account' });
+      const first = grid.getByRole('rowheader', { name: 'Account 1' });
+      const last = grid.getByRole('rowheader', { name: 'Account 1000' });
+      await expect.element(first).toBeVisible();
+      await expect.element(last).not.toBeInTheDocument();
+      const owner = getTableScrollport(grid.element(), 'virtualized');
+      await scrollToMeasuredEnd(owner);
+      await expect.element(last).toBeVisible();
+      await expect.element(first).not.toBeInTheDocument();
+      await expectClose(() => header.element().getBoundingClientRect().top, owner.getBoundingClientRect().top);
+      expect(last.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        owner.getBoundingClientRect().bottom + 1
+      );
+    });
+
+    it('restores selection when a virtual row leaves and reenters the window', async function recycledSelection() {
+      await render(<TablePlaygroundExample renderer="virtualized" boundedScroll rowCount={200} sortable={false} />);
+      const grid = page.getByRole('grid', { name: 'Account renewals (virtualized)' });
+      const first = grid.getByRole('row', { name: 'Andrea 1' });
+      const checkbox = first.getByRole('checkbox');
+      await clickCheckbox(checkbox.element());
+      await expect.element(checkbox).toBeChecked();
+      // Move focus off the selected row so the virtualizer can recycle it.
+      grid.getByRole('columnheader', { name: 'Name' }).element().focus();
+      const owner = getTableScrollport(grid.element(), 'virtualized');
+      await scrollToMeasuredEnd(owner);
+      await expect.element(first).not.toBeInTheDocument();
+      owner.scrollTop = 0;
+      await expect.element(checkbox).toBeChecked();
+    });
+
+    it('keeps the selected record when density and renderer change', async function densityAndRenderer() {
+      const name = 'Account renewals (standard)';
+      const screen = await render(
+        <TablePlaygroundExample boundedScroll pinnedRows={2} pinnedColumns={2} rowCount={30} size="sm" />
+      );
+      const standard = page.getByRole('grid', { name });
+      const andrea = standard.getByRole('row', { name: 'Andrea 1' });
+      const previousHeight = andrea.element().getBoundingClientRect().height;
+      await clickCheckbox(andrea.getByRole('checkbox').element());
+      await screen.rerender(
+        <TablePlaygroundExample boundedScroll pinnedRows={2} pinnedColumns={2} rowCount={30} size="lg" />
+      );
+      await expect.poll(() => andrea.element().getBoundingClientRect().height).toBeGreaterThan(previousHeight);
+      await expect.element(andrea.getByRole('checkbox')).toBeChecked();
+      await screen.rerender(
+        <TablePlaygroundExample
+          renderer="virtualized"
+          boundedScroll
+          pinnedRows={2}
+          pinnedColumns={2}
+          rowCount={30}
+          size="lg"
+        />
+      );
+      const virtualized = page.getByRole('grid', { name: 'Account renewals (virtualized)' });
+      await expect.element(virtualized.getByRole('row', { name: 'Andrea 1' }).getByRole('checkbox')).toBeChecked();
+      await expect.element(page.getByRole('region', { name: 'Account renewals (virtualized)' })).toBeVisible();
+    });
+
+    it.each(renderers)(
+      'restores %s action focus after editing and deleting a pinned record',
+      async function restoresActions(renderer) {
+        await render(
+          <TablePlaygroundExample
+            renderer={renderer}
+            boundedScroll
+            pinnedRows={2}
+            pinnedColumns={2}
+            sortable={false}
+            rowCount={30}
+          />
+        );
+        const grid = page.getByRole('grid', { name: `Account renewals (${renderer})` });
+        const edit = grid.getByRole('button', { name: 'Edit Andrea 1' });
+        const name = grid.getByRole('textbox', { name: 'Name for Andrea 1' });
+        const owner = getTableScrollport(grid.element(), renderer);
+        owner.scrollTo({ left: owner.scrollWidth, top: 220 });
+        await expectClose(() => owner.scrollTop, 220);
+        await expect.poll(() => canClickCenter(edit.element())).toBe(true);
+        await edit.click();
+        await expect.element(name).toHaveFocus();
+        await name.fill('Discarded draft');
+        await grid.getByRole('button', { name: 'Cancel editing Andrea 1' }).click();
+        await expect.element(edit).toHaveFocus();
+        await edit.click();
+        await expect.element(name).toHaveFocus();
+        await name.fill('Jordan Rivera 1998* @123');
+        await grid.getByRole('button', { name: 'Save Andrea 1' }).click();
+        const saved = grid.getByRole('button', { name: 'Edit Jordan Rivera 1998* @123' });
+        await expect.element(saved).toHaveFocus();
+        await grid.getByRole('button', { name: 'Delete Jordan Rivera 1998* @123' }).click();
+        await expect.element(saved).not.toBeInTheDocument();
+        await expect.element(grid.getByRole('button', { name: 'Delete Bryan 1' })).toHaveFocus();
+      }
+    );
+
+    it.each(renderers)('returns focus to the %s grid when deleting its only row', async function deleteLast(renderer) {
+      await render(<TablePlaygroundExample renderer={renderer} boundedScroll rowCount={1} />);
+      const grid = page.getByRole('grid', { name: `Account renewals (${renderer})` });
+      const remove = grid.getByRole('button', { name: 'Delete Andrea 1' });
+      const owner = getTableScrollport(grid.element(), renderer);
+      owner.scrollLeft = owner.scrollWidth;
+      await expect.poll(() => canClickCenter(remove.element())).toBe(true);
+      await remove.click();
+      await expect.element(remove).not.toBeInTheDocument();
+      await expect.element(grid).toHaveFocus();
+    });
+
+    it.each(renderers)(
+      'can edit a %s table with two pinned rows and columns at 360px',
+      async function narrowEditing(renderer) {
+        await page.viewport(360, 740);
+        await render(
+          <TablePlaygroundExample renderer={renderer} boundedScroll pinnedRows={2} pinnedColumns={2} rowCount={30} />
+        );
+        const grid = page.getByRole('grid', { name: `Account renewals (${renderer})` });
+        const edit = grid.getByRole('button', { name: 'Edit Andrea 1' });
+        const owner = getTableScrollport(grid.element(), renderer);
+        // The pinned columns can cover the actions at the far end. Leave room beside them.
+        const left = owner.scrollWidth - owner.clientWidth - 85;
+        owner.scrollLeft = left;
+        const rail = page.getByRole('region', { name: `Account renewals (${renderer})` });
+        await expectClose(() => rail.element().scrollLeft, left);
+        await expect.poll(() => canClickCenter(edit.element())).toBe(true);
+        // Use viewport coordinates so the click does not scroll the action beneath the pinned columns.
+        const button = edit.element().getBoundingClientRect();
+        await userEvent.click(page.getByRole('document'), {
+          position: { x: button.left + button.width / 2, y: button.top + button.height / 2 },
+          force: true
+        });
+        const input = grid.getByRole('textbox', { name: 'Name for Andrea 1' });
+        await expect.element(input).toHaveFocus();
+        await userEvent.keyboard('{Escape}');
+        grid.getByRole('rowheader', { name: 'Andrea 1' }).element().focus();
+        await userEvent.keyboard('{End}');
+        await expect.element(edit).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+        await expect.element(input).toHaveFocus();
+      }
+    );
+
+    it.each(renderers)('hydrates the %s table and supports keyboard navigation', async function hydrateTable(renderer) {
+      vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+      const example = <TableSSRFixtureExample renderer={renderer} />;
+      const container = document.createElement('div');
+      container.innerHTML = renderToString(example);
+      document.body.append(container);
+      const onRecoverableError = vi.fn();
+      let root: Root | undefined;
+      try {
+        await act(async function hydrate() {
+          root = hydrateRoot(container, example, { onRecoverableError });
+        });
+        const grid = page.getByRole('grid', { name: 'Subscription records' });
+        const first = grid.getByRole('rowheader', { name: 'Subscription 1' });
+        await expect.element(first).toBeVisible();
+        first.element().focus();
+        await userEvent.keyboard('{ArrowDown}');
+        await expect.element(grid.getByRole('rowheader', { name: 'Subscription 2' })).toHaveFocus();
+        expect(onRecoverableError).not.toHaveBeenCalled();
+      } finally {
+        await act(async function unmount() {
+          root?.unmount();
+        });
+        container.remove();
+      }
+    });
+  });
+
+  describe('#Table in Modal', function modalTableTests() {
+    it('scrolls to the last record and returns focus when the dialog closes', async function boundedModal() {
+      await render(<ModalWithBoundedTableScrollExample />);
+      const trigger = page.getByRole('button', { name: 'Review subscriptions' });
+      await trigger.click();
+      const dialog = page.getByRole('dialog', { name: 'Review subscriptions' });
+      const grid = dialog.getByRole('grid', { name: 'Subscriptions pending renewal' });
+      const owner = getTableScrollport(grid.element(), 'standard');
+      await scrollToMeasuredEnd(owner);
+      expect(owner.scrollTop).toBeGreaterThan(0);
+      const last = grid.getByRole('rowheader', { name: 'Copper Finch' });
+      expect(last.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        owner.getBoundingClientRect().bottom + 1
+      );
+      const done = dialog.getByRole('button', { name: 'Done' });
+      await expect.element(done).toBeVisible();
+      await done.click();
+      await expect.element(dialog).not.toBeInTheDocument();
+      await expect.element(trigger).toHaveFocus();
+    });
+
+    it.each(renderers)(
+      'updates the %s scrollbar above a changing overlaid footer and leaves the last action usable',
+      async function overlaidFooter(renderer) {
+        const screen = await render(<OverlayFooterFixtureExample renderer={renderer} inset={56} />);
+        await page.getByRole('button', { name: 'Review accounts' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Review accounts' });
+        const grid = dialog.getByRole('grid', { name: 'Accounts' });
+        const rail = dialog.getByRole('region', { name: 'Accounts' });
+        const footer = dialog.getByRole('group', { name: 'Review actions' });
+        const owner = getTableScrollport(grid.element(), renderer);
+        await expect.element(rail).toBeVisible();
+        const viewportHeight = owner.clientHeight;
+        const originalScrollTop = owner.scrollTop;
+        await expectClose(
+          () => rail.element().getBoundingClientRect().bottom,
+          footer.element().getBoundingClientRect().top
+        );
+        await screen.rerender(<OverlayFooterFixtureExample renderer={renderer} inset={96} />);
+        await expectClose(() => footer.element().getBoundingClientRect().height, 96);
+        await expectClose(
+          () => rail.element().getBoundingClientRect().bottom,
+          footer.element().getBoundingClientRect().top
+        );
+        expect(owner.clientHeight).toBe(viewportHeight);
+        expect(owner.scrollTop).toBe(originalScrollTop);
+        owner.scrollLeft = 100;
+        await scrollToMeasuredEnd(owner);
+        const last = grid.getByRole('button', { name: 'Open last account' });
+        await expect.poll(() => canClickCenter(last.element())).toBe(true);
+        await last.click();
+        await expect.element(footer.getByRole('status')).toHaveTextContent('Last account opened');
+        await footer.getByRole('button', { name: 'Done' }).click();
+        await expect.element(dialog).not.toBeInTheDocument();
+        await expect.element(page.getByRole('button', { name: 'Review accounts' })).toHaveFocus();
+      }
+    );
+  });
+});

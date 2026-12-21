@@ -1,0 +1,526 @@
+.horizontalScrollbar,
+.scrollport:where([data-table-horizontal-scrollbar]),
+.table:where([data-table-horizontal-scrollbar]) {
+  --_table-scrollbar-size: max(16px, calc(var(--ux-1sbfig8, 0.5rem) * 2));
+}
+
+.scrollport:where([data-table-horizontal-scrollbar]),
+.table:where([data-table-horizontal-scrollbar]) {
+  &::-webkit-scrollbar:horizontal {
+    height: var(--_table-scrollbar-size);
+    visibility: hidden;
+  }
+}
+
+.horizontalScrollbar {
+  position: fixed;
+  overflow: scroll hidden;
+  block-size: var(--_table-scrollbar-size);
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+  background: var(--color-surface-background-base, var(--ux-cao06b, white));
+
+  &:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  &::-webkit-scrollbar {
+    height: var(--_table-scrollbar-size);
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: color-mix(
+      in srgb,
+      var(--color-text-base, var(--ux-1leynsm, #111)) 48%,
+      var(--color-surface-background-base, var(--ux-cao06b, white))
+    );
+    border: 3px solid var(--color-surface-background-base, var(--ux-cao06b, white));
+    border-radius: 999px;
+  }
+
+  > div {
+    block-size: 1px;
+    pointer-events: none;
+  }
+}
+
+/* Keep measuring the inset while the scrollbar is hidden. */
+.horizontalScrollbarInset {
+  position: fixed;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  inline-size: 0;
+  block-size: max(0px, var(--table-horizontal-scroll-bottom-inset, 0px));
+  visibility: hidden;
+}
+
+.scrollport {
+  position: relative;
+  min-inline-size: 0;
+  overflow: auto;
+  isolation: isolate;
+  scroll-padding-block-start: var(--_table-scroll-padding-block-start, 0px);
+
+  &:where(:has(> .table > tbody > tr[data-pin-top] .inlineEditor:focus)) {
+    scroll-padding-block-start: 0;
+  }
+}
+
+/* The virtualizer's grid keeps its own scroll offsets inside the sized container. */
+.boundedVirtualContainer {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+
+  > :where(.table) {
+    flex: 1 1 auto;
+    min-block-size: 0;
+  }
+}
+
+.table {
+  --_table-outer-pin-offset: none;
+  --_table-block-shadow-content: none;
+  --_table-bounded-shadow-content: "";
+  --_table-inline-shadow-content: none;
+  --_table-active-column-shadow: var(--_table-cell-focus, none);
+  --_table-active-column-clip: none;
+  --_table-bg: var(--color-surface-background-base, var(--ux-cao06b, white));
+  --_table-line: var(--color-surface-border-base, var(--ux-97h3vl, #d4dbe0));
+  --_table-block: var(--size-space-030, calc(var(--ux-1sbfig8, 0.5rem) * 1.5));
+  --_table-inline: var(--size-space-050, calc(var(--ux-1sbfig8, 0.5rem) * 2));
+  --_table-gap: var(--size-space-020, var(--ux-1sbfig8, 0.5rem));
+  --_table-font: var(--font-body-size-md, 1rem);
+  --_table-icon: 1.5rem;
+  --_table-shadow-near: 3px #00000012;
+  --_table-shadow-far: 6px #0000001a;
+  --_table-shadow-edge: 0 0 0.5px #00000033;
+  --_table-shadow-extent: 16px;
+  --_table-row-shadow: 0 2px var(--_table-shadow-near), 0 2px var(--_table-shadow-far), var(--_table-shadow-edge);
+  --_table-column-shadow-inline-offset: 2px;
+  --_table-column-shadow-clip: inset(0 calc(-1 * var(--_table-shadow-extent)) 0 0);
+  --_table-column-shadow:
+    var(--_table-column-shadow-inline-offset) 0 var(--_table-shadow-near),
+    var(--_table-column-shadow-inline-offset) 0 var(--_table-shadow-far), var(--_table-shadow-edge);
+  border-spacing: 0;
+  inline-size: 100%;
+  border-block-end: 1px solid var(--_table-line);
+  font-family: var(--font-body-family, var(--ux-pze30t, var(--ux-117cu43, sans-serif)));
+  font-size: var(--_table-font);
+  font-weight: var(--font-body-weight, var(--ux-8n6y9x, 400));
+  font-variation-settings: var(--font-body-variation, var(--ux-1i4pt2s, normal));
+  line-height: var(--font-body-line-height, var(--ux-1hhfdnd, var(--ux-mgbt9j, 1.5)));
+  color: var(--color-surface-text-base, var(--ux-1leynsm, black));
+
+  &:where([data-size="sm"]) {
+    --_table-block: var(--size-space-010, calc(var(--ux-1sbfig8, 0.5rem) * 0.5));
+    --_table-inline: var(--size-space-020, var(--ux-1sbfig8, 0.5rem));
+    --_table-gap: var(--size-space-010, calc(var(--ux-1sbfig8, 0.5rem) * 0.5));
+    --_table-font: var(--font-body-size-sm, calc(1rem / 1.125));
+    --_table-icon: 1.25rem;
+  }
+
+  &:where([data-size="lg"]) {
+    --_table-block: var(--size-space-060, calc(var(--ux-1sbfig8, 0.5rem) * 2.5));
+    --_table-inline: var(--size-space-070, calc(var(--ux-1sbfig8, 0.5rem) * 3));
+    --_table-gap: var(--size-space-030, calc(var(--ux-1sbfig8, 0.5rem) * 1.5));
+    --_table-font: var(--font-body-size-lg, 1.125rem);
+    --_table-icon: 1.75rem;
+  }
+
+  > :where(thead, tbody, tfoot) > :where(tr) > :where(th, td) {
+    padding: var(--_table-block) var(--_table-inline);
+    background: var(--_table-cell-background, var(--_table-bg));
+    box-shadow: var(--_table-cell-focus, none);
+    text-align: start;
+    vertical-align: middle;
+  }
+
+  > :where(tbody) > :where(tr) > :where(th, td) {
+    border-block-start: 1px solid var(--_table-line);
+    font-weight: inherit;
+  }
+
+  > :where(thead, tbody, tfoot) > :where(tr) > :where(th, td):where([data-align="center"]) {
+    text-align: center;
+  }
+
+  > :where(thead, tbody, tfoot) > :where(tr) > :where(th, td):where([data-align="end"]) {
+    text-align: end;
+  }
+
+  > :where(thead, tbody, tfoot) > :where(tr) > :where(th, td):where([data-focus-visible]) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  > :where(thead, tbody, tfoot) > :where(tr:where([data-focus-visible])) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  > :where(thead, tbody, tfoot) > :where(tr:where([data-disabled])) {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  > :where(thead, tbody, tfoot) > :where(tr) > :where([data-pin-start]) {
+    position: sticky;
+    inset-inline-start: var(--_table-pin-start, 0px);
+    z-index: 3;
+  }
+
+  > :where(tbody, tfoot) > :where(tr[data-pin-top]) {
+    position: sticky;
+    inset-block-start: var(--_table-pin-top);
+    z-index: 4;
+  }
+
+  &:where([data-sticky-header]) > :where(thead) {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 6;
+  }
+
+  > :where(tbody, tfoot) > :where(tr[data-pin-top]),
+  &:where([data-sticky-header]) > :where(thead),
+  &:where([data-virtualized]) :where([data-table-pinned-row]),
+  &:where([data-virtualized][data-sticky-header])
+    :where([role="presentation"][style*="position: sticky"]:has(> [role="rowgroup"] [role="columnheader"])) {
+    translate: var(--_table-pin-release, var(--_table-outer-pin-offset));
+  }
+
+  > :where(thead, tbody, tfoot) > :where(tr) > :where([data-detail]) {
+    border-block-start: 0;
+    padding-block-start: 0;
+  }
+
+  &:where([data-virtualized]) {
+    position: relative;
+    isolation: isolate;
+    min-inline-size: 0;
+    overflow: auto;
+    scroll-padding-block-start: var(--_table-scroll-padding-block-start, 0px);
+
+    /* The caret is already visible inside a pinned row, above the scroll padding. */
+    &:where(:has([data-table-pinned-row] .inlineEditor:focus)) {
+      scroll-padding-block-start: 0;
+    }
+
+    :where(div[role="rowgroup"], div[role="row"]) {
+      min-block-size: 100%;
+    }
+  }
+
+  /* React Aria provides the virtual geometry; CSS owns sticky layers and surfaces. */
+  &:where([data-virtualized]) :where(div[role="row"] > [role="presentation"]) {
+    /* RAC measures virtual cells independently; keep each cell at least as tall as its row. */
+    min-block-size: 100%;
+    vertical-align: top;
+  }
+
+  &:where([data-virtualized][data-sticky-header])
+    :where([role="presentation"][style*="position: sticky"]:has([role="columnheader"])) {
+    z-index: 7;
+  }
+
+  &:where([data-virtualized]) :where([data-table-pinned-row]) {
+    z-index: 4;
+  }
+
+  &:where([data-virtualized]) :where([role="presentation"][style*="position: sticky"]:has(> [role="row"])) {
+    vertical-align: top;
+  }
+
+  &:where([data-virtualized]) :where([role="presentation"][style*="position: sticky"]:has(> [aria-colindex])) {
+    z-index: 2;
+  }
+
+  &:where([data-virtualized][data-sticky-header])
+    :where([role="presentation"][style*="position: sticky"]:has([role="columnheader"]))
+    :where([role="presentation"][style*="position: sticky"]:has(> [aria-colindex])) {
+    z-index: 5;
+  }
+
+  &:where([data-virtualized]) :where([data-table-pinned-row] [role="presentation"]:has(> [aria-colindex])) {
+    z-index: 2;
+  }
+
+  &:where([data-virtualized])
+    :where([data-table-pinned-row] [role="presentation"][style*="position: sticky"]:has(> [aria-colindex])) {
+    z-index: 6;
+  }
+
+  &:where([data-virtualized]) :where(div[data-align]:is([role="columnheader"], [role="gridcell"], [role="rowheader"])) {
+    box-sizing: border-box;
+    min-block-size: 100%;
+    padding: var(--_table-block) var(--_table-inline);
+    background: var(--_table-cell-background, var(--_table-bg));
+    box-shadow: var(--_table-cell-focus, none);
+    align-content: center;
+  }
+
+  /* In page flow, the vertical scroll state comes from outside the table scrollport. */
+  &:where([data-page-scroll]) {
+    --_table-bounded-shadow-content: var(--_table-block-shadow-content);
+  }
+
+  &:where([data-scrolled-down]) {
+    --_table-block-shadow-content: "";
+  }
+
+  &:where([data-scrolled-inline]) {
+    --_table-inline-shadow-content: "";
+    --_table-active-column-shadow: var(--_table-column-shadow);
+    --_table-active-column-clip: var(--_table-column-shadow-clip);
+  }
+
+  /* The header divider shares the shadow layer so every column has the same edge. */
+  &:where([data-sticky-header]) > :where(thead:has(> tr[data-pin-bottom])),
+  &:where([data-virtualized][data-sticky-header]:not([data-pinned-row-group]))
+    :where([role="presentation"][style*="position: sticky"]:has(> [role="rowgroup"] [role="columnheader"])) {
+    --_table-shadow-divider: inset 0 -1px var(--_table-line);
+    --_table-shadow-clip-top: calc(100% - 1px);
+  }
+
+  /* Cast one continuous shadow below the pinned group, including across the column boundary. */
+  &:where([data-sticky-header]) > :where(thead:has(> tr[data-pin-bottom]))::after,
+  > :where(tbody, tfoot) > :where(tr[data-pin-bottom])::after,
+  &:where([data-virtualized]) :where([data-table-pinned-row][data-pin-bottom])::after,
+  &:where([data-virtualized][data-sticky-header]:not([data-pinned-row-group]))
+    :where([role="presentation"][style*="position: sticky"]:has(> [role="rowgroup"] [role="columnheader"]))::after {
+    content: var(--_table-native-block-shadow-content, var(--_table-block-shadow-content));
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 8;
+    block-size: 8px;
+    box-shadow: var(--_table-shadow-divider, 0 0 transparent), var(--_table-row-shadow);
+    clip-path: inset(var(--_table-shadow-clip-top, 100%) 0 calc(-1 * var(--_table-shadow-extent)));
+    pointer-events: none;
+
+    @container antares-table-scroll scroll-state(scrollable: block-start) {
+      --_table-native-block-shadow-content: var(--_table-bounded-shadow-content);
+    }
+  }
+
+  > :where(thead, tbody, tfoot) > :where(tr) > :where([data-pin-edge])::before {
+    content: var(--_table-inline-shadow-content);
+    position: absolute;
+    inset: 0;
+    box-shadow: var(--_table-column-shadow);
+    clip-path: var(--_table-column-shadow-clip);
+    pointer-events: none;
+
+    @container antares-table-scroll scroll-state(scrollable: inline-start) {
+      content: "";
+    }
+  }
+
+  > :where(tbody) > :where(tr) > :where([data-pin-edge])::before {
+    inset-block-start: -1px;
+  }
+
+  /* RAC renders pinned cell wrappers in column order and marks them sticky. */
+  &:where([data-virtualized])
+    :where(
+      [role="row"]
+        > [role="presentation"][style*="position: sticky"]:not(:has(~ [role="presentation"][style*="position: sticky"]))
+        > [aria-colindex]
+    ) {
+    position: relative;
+    /* Lift the pinned edge above the fixed-row shadow at their crossing. */
+    z-index: 5;
+    box-shadow: var(--_table-active-column-shadow);
+    clip-path: var(--_table-active-column-clip);
+
+    @container antares-table-scroll scroll-state(scrollable: inline-start) {
+      box-shadow: var(--_table-column-shadow);
+      clip-path: var(--_table-column-shadow-clip);
+    }
+  }
+
+  &:where(:dir(rtl)) {
+    --_table-column-shadow-inline-offset: -2px;
+    --_table-column-shadow-clip: inset(0 0 0 calc(-1 * var(--_table-shadow-extent)));
+  }
+
+  &:where([data-virtualized])
+    :where(div[data-align="center"]:is([role="columnheader"], [role="gridcell"], [role="rowheader"])) {
+    text-align: center;
+  }
+
+  &:where([data-virtualized])
+    :where(div[data-align="end"]:is([role="columnheader"], [role="gridcell"], [role="rowheader"])) {
+    text-align: end;
+  }
+
+  &:where([data-virtualized]) :where(div[data-align]:is([role="gridcell"], [role="rowheader"])) {
+    border-block-start: 1px solid var(--_table-line);
+  }
+
+  &:where([data-virtualized])
+    :where(
+      div[data-align]:is([role="columnheader"], [role="gridcell"], [role="rowheader"]):where([data-focus-visible])
+    ) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  &:where([data-virtualized]) :where(div[role="row"]:where([data-focus-visible])) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  &:where([data-virtualized]) :where(div[role="row"]:where([data-disabled])) {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  &:where([data-virtualized]) :where(div[data-align][data-detail]) {
+    border-block-start: 0;
+    padding-block-start: 0;
+  }
+}
+
+.expandButton {
+  :where([data-icon="chevron-down"]) {
+    --_icon-size: var(--_table-icon);
+    /* CDN SVGs carry intrinsic dimensions, so set the rendered size over Button's 1lh rule. */
+    width: var(--_table-icon);
+    height: var(--_table-icon);
+    transition: transform 150ms cubic-bezier(0.77, 0, 0.175, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where([data-icon="chevron-down"]) {
+      transition: none;
+    }
+  }
+
+  &:where(.expanded) :where([data-icon="chevron-down"]) {
+    transform: rotate(180deg);
+  }
+}
+
+.truncate {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.editable {
+  --_table-cell-background: var(--color-input-background-default, var(--ux-1nu8itt, white));
+  color: var(--color-input-text-default, var(--ux-1glcx6s, black));
+
+  :where(.inlineEditor, [data-table-editor="trigger"]) {
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 0;
+    box-sizing: border-box;
+    padding: 0;
+    margin: 0;
+    border-style: none;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: underline dotted;
+    text-underline-offset: 0.22em;
+
+    &:where(:focus, [aria-haspopup="listbox"][aria-expanded="true"]) {
+      outline: none;
+      box-shadow: none;
+      text-decoration: none;
+    }
+  }
+
+  :where([data-table-editor="trigger"]) {
+    --_icon-size: var(--_table-icon);
+    --_button-slot-border-style: none;
+    --_button-bg: transparent;
+    --_button-bg-hovered: transparent;
+    --_button-bg-pressed: transparent;
+    --_button-text: currentColor;
+    --_button-text-hovered: currentColor;
+    --_button-text-pressed: currentColor;
+
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  :where(.inlineEditor) {
+    display: block;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:where(:hover) {
+      --_table-cell-background: var(--color-action-background-control-hovered, var(--ux-11rtwg8, whitesmoke));
+      color: var(--color-action-text-control-hovered, var(--ux-1e4ese5, black));
+    }
+  }
+
+  &:where(:focus-within, :has([data-table-editor="trigger"][aria-expanded="true"])) {
+    --_table-cell-background: var(--color-input-background-default, var(--ux-1nu8itt, white));
+    --_table-cell-focus: 0 0 0 transparent;
+    color: var(--color-input-text-selected, var(--ux-1klhlu1, currentColor));
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+.column {
+  font-weight: bolder;
+
+  &:where([data-allows-sorting]) {
+    cursor: pointer;
+  }
+}
+
+.columnContent {
+  display: inline-flex;
+  align-items: center;
+}
+
+.sortIcon {
+  flex: none;
+  margin-inline-start: var(--_table-gap);
+  inline-size: var(--_table-icon);
+  block-size: var(--_table-icon);
+  font-size: var(--_table-icon);
+  line-height: 1;
+  vertical-align: middle;
+  opacity: 0.4;
+
+  :where([aria-sort="ascending"], [aria-sort="descending"]) & {
+    opacity: 1;
+  }
+
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    color: GrayText;
+    opacity: 1;
+
+    :where([aria-sort="ascending"], [aria-sort="descending"]) & {
+      color: CanvasText;
+    }
+  }
+}
+
+@supports named-feature(single-axis-scroll-container) {
+  .scrollport:where([data-page-scroll]),
+  .table:where([data-virtualized][data-page-scroll]) {
+    overflow: auto clip;
+  }
+}
+
+@supports (container-type: scroll-state) {
+  .scrollport,
+  .table:where([data-virtualized]) {
+    container: antares-table-scroll / scroll-state;
+  }
+}

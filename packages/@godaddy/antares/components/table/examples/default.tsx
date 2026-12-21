@@ -1,7 +1,7 @@
 import { Table, TableHeader, TableColumn, TableBody, TableRow, TableCell } from '@godaddy/antares';
 
 /**
- * Compare renewal amounts across two subscriptions.
+ * Compose a named table from headers, rows, and cells.
  * @order 1
  */
 export function DefaultExample() {

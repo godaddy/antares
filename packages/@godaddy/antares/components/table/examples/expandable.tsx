@@ -1,11 +1,7 @@
 import {
   Button,
+  Checkbox,
   Icon,
-  ModalTrigger,
-  Modal,
-  Heading,
-  CloseButton,
-  Content,
   Table,
   TableHeader,
   TableColumn,
@@ -15,57 +11,56 @@ import {
 } from '@godaddy/antares';
 
 /**
- * Alpha. Expand the account to see its lifetime value and last contact.
+ * Use `treeColumn` and a `Button` with `slot="chevron"` to show or hide a row’s details.
+ * The header checkbox selects account rows. Use `disabledKeys` with `disabledBehavior="selection"` to keep detail rows out of that selection.
  * @order 4
  */
-export function ExpandableExample({ expanded = false }: { expanded?: boolean }) {
+export function ExpandableExample({ expanded = false, size }: { expanded?: boolean; size?: 'sm' | 'md' | 'lg' }) {
   return (
-    <Table aria-label="Account details" treeColumn="details" defaultExpandedKeys={expanded ? ['queen'] : []}>
+    <Table
+      aria-label="Account details"
+      size={size}
+      selectionMode="multiple"
+      disabledKeys={['queen-details']}
+      disabledBehavior="selection"
+      treeColumn="details"
+      defaultExpandedKeys={expanded ? ['queen'] : []}
+    >
       <TableHeader>
+        <TableColumn id="select" aria-label="Selection">
+          <Checkbox slot="selection" />
+        </TableColumn>
         <TableColumn id="name" isRowHeader>
           Name
         </TableColumn>
         <TableColumn id="fee" align="end">
-          Monthly fee
+          Fee
         </TableColumn>
-        <TableColumn id="details" align="end">
-          Details
-        </TableColumn>
+        <TableColumn id="details" align="end" aria-label="Details" />
       </TableHeader>
       <TableBody>
         <TableRow id="queen" textValue="Queen">
+          <TableCell>
+            <Checkbox slot="selection" />
+          </TableCell>
           <TableCell>Queen</TableCell>
           <TableCell align="end">$8</TableCell>
           <TableCell align="end">
-            {({ isExpanded }) => (
-              <Button variant="minimal" slot="chevron" aria-label="Details">
-                <Icon
-                  icon="chevron-down"
-                  aria-hidden="true"
-                  width={20}
-                  height={20}
-                  style={{ transform: isExpanded ? 'rotate(180deg)' : undefined }}
-                />
-              </Button>
-            )}
+            <Button variant="minimal" slot="chevron" aria-label="Details">
+              <Icon icon="chevron-down" aria-hidden="true" />
+            </Button>
           </TableCell>
           <TableRow id="queen-details" textValue="Details for Queen">
-            <TableCell colSpan={3} data-detail>
-              Lifetime value <strong>$12,958</strong> · Last contact 12 days ago{' '}
-              <ModalTrigger>
-                <Button variant="secondary" size="sm">
-                  Manage account
-                </Button>
-                <Modal>
-                  <Heading slot="title">Queen’s account</Heading>
-                  <CloseButton />
-                  <Content>Monthly fee $8. Last contact 12 days ago.</Content>
-                </Modal>
-              </ModalTrigger>
+            <TableCell variant="detail" />
+            <TableCell colSpan={3} variant="detail">
+              Lifetime value <strong>$12,958</strong>
             </TableCell>
           </TableRow>
         </TableRow>
         <TableRow id="zachary">
+          <TableCell>
+            <Checkbox slot="selection" />
+          </TableCell>
           <TableCell>Zachary</TableCell>
           <TableCell align="end">$10</TableCell>
           <TableCell />

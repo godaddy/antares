@@ -1,7 +1,10 @@
 import {
   Button,
   Checkbox,
+  CloseButton,
   Content,
+  Flex,
+  Heading,
   Input,
   Label,
   Popover,
@@ -9,6 +12,7 @@ import {
   Select,
   SelectItem,
   SelectOptions,
+  Text,
   TextField,
   Table,
   TableHeader,
@@ -20,10 +24,9 @@ import {
 import { useRef, useState } from 'react';
 
 /**
- * Alpha. Edit a name in place, select a billing cycle or update a fee in an anchored form.
- * Enter commits the name, Escape restores it. The popover commits only on Save.
- * Enter 0 and select Save to simulate a failed request. Select Save again to retry with the same draft.
- * @order 5
+ * Set `variant="editable"` on `TableCell` to edit values with an inline `Input`, a `Select`, or a form in a
+ * `Popover`. Save a fee of `0` to simulate a failed save, then retry.
+ * @order 10
  */
 export function EditableExample({ size }: { size?: 'sm' | 'md' | 'lg' }) {
   const [name, setName] = useState('Andrea');
@@ -34,6 +37,7 @@ export function EditableExample({ size }: { size?: 'sm' | 'md' | 'lg' }) {
   const [feeDraft, setFeeDraft] = useState(fee);
   const [saveError, setSaveError] = useState(false);
   const [open, setOpen] = useState(false);
+  const feeCell = useRef<HTMLTableCellElement | HTMLDivElement>(null);
 
   function commitName() {
     const nextName = draftName.current.trim() || name;
@@ -78,23 +82,28 @@ export function EditableExample({ size }: { size?: 'sm' | 'md' | 'lg' }) {
                 commitName();
               }}
               onKeyDown={function editKeys(event) {
+                // Keep the grid's typeahead from moving focus while the input receives text.
+                event.stopPropagation();
                 if (event.nativeEvent.isComposing) return;
                 if (event.key === 'Enter') {
                   event.preventDefault();
-                  event.stopPropagation();
                   commitName();
                   event.currentTarget.closest<HTMLElement>('[role="gridcell"], [role="rowheader"]')?.focus();
                 }
                 if (event.key === 'Escape') {
                   event.preventDefault();
-                  event.stopPropagation();
                   cancelNameEdit(event.currentTarget);
                 }
               }}
             />
           </TableCell>
           <TableCell variant="editable">
-            <Select aria-label="Billing cycle" selectedKey={cycle} onSelectionChange={(key) => setCycle(String(key))}>
+            <Select
+              aria-label="Billing cycle"
+              variant="control"
+              selectedKey={cycle}
+              onSelectionChange={(key) => setCycle(String(key))}
+            >
               <Button slot="trigger" data-table-editor="trigger" />
               <SelectOptions popoverProps={{ 'aria-label': 'Billing cycle options' }}>
                 <SelectItem id="monthly">Monthly</SelectItem>
@@ -102,11 +111,12 @@ export function EditableExample({ size }: { size?: 'sm' | 'md' | 'lg' }) {
               </SelectOptions>
             </Select>
           </TableCell>
-          <TableCell variant="editable">
+          <TableCell ref={feeCell} variant="editable">
             <PopoverTrigger
               isOpen={open}
               onOpenChange={function toggleEditor(next) {
                 if (next) {
+                  feeCell.current?.focus({ preventScroll: true });
                   setFeeDraft(fee);
                   setSaveError(false);
                 }
@@ -116,9 +126,14 @@ export function EditableExample({ size }: { size?: 'sm' | 'md' | 'lg' }) {
               <Button variant="minimal" data-table-editor="trigger" aria-label={'Edit fee, ' + fee + ' dollars'}>
                 ${fee}
               </Button>
-              <Popover aria-label="Edit monthly fee">
+              <Popover placement="top">
+                <Heading slot="title">Edit monthly fee</Heading>
+                <CloseButton />
                 <Content>
-                  <form
+                  <Flex
+                    as="form"
+                    direction="column"
+                    gap="sm"
                     onSubmit={function saveFee(event) {
                       event.preventDefault();
                       if (feeDraft === '0' && !saveError) {
@@ -129,18 +144,21 @@ export function EditableExample({ size }: { size?: 'sm' | 'md' | 'lg' }) {
                       setOpen(false);
                     }}
                   >
+                    <Text size="sm">Save to apply the new fee or cancel to keep the current amount.</Text>
                     <TextField value={feeDraft} onChange={setFeeDraft}>
                       <Label>Fee in dollars</Label>
                       <Input required pattern="[0-9]+([.][0-9]{1,2})?" />
                     </TextField>
                     {saveError && <p role="alert">The fee could not be saved. Try again.</p>}
-                    <Button type="button" onPress={() => setOpen(false)}>
-                      Cancel
-                    </Button>
-                    <Button variant="primary" type="submit">
-                      Save
-                    </Button>
-                  </form>
+                    <Flex gap="sm" justifyContent="end">
+                      <Button type="button" onPress={() => setOpen(false)}>
+                        Cancel
+                      </Button>
+                      <Button variant="primary" type="submit">
+                        Save
+                      </Button>
+                    </Flex>
+                  </Flex>
                 </Content>
               </Popover>
             </PopoverTrigger>

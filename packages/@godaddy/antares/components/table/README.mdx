@@ -13,133 +13,62 @@ A table helps people find a record, compare values in the same column and take a
 
 ## Features
 
-- Static JSX or keyed collections of records and columns.
-- Sortable column labels, selection checkboxes and composed cell content.
-- Three sizes. Document scrolling, bounded scrolling, pinned headers and leading columns.
-- Alpha examples for editable values and details that span a row.
+- Compose a table from JSX or render rows from keyed data.
+- Sort columns, select records and compose Antares controls in cells.
+- Three sizes, native scrolling, sticky headers and pinned leading columns or rows.
+- Editable cells and expanded-row details with application-owned state.
 
 ## Installation
 
-The public entry point is `@godaddy/antares/Table`. The examples below use the package root.
-
-```tsx
-import { Table, TableHeader, TableColumn, TableBody, TableRow, TableCell } from '@godaddy/antares';
-
-<Table aria-label="Subscriptions">
-  <TableHeader>
-    <TableColumn id="customer" isRowHeader>Customer</TableColumn>
-    <TableColumn id="price" align="end">Monthly fee</TableColumn>
-  </TableHeader>
-  <TableBody>
-    <TableRow id="account-27">
-      <TableCell>Queen</TableCell>
-      <TableCell align="end">$8</TableCell>
-    </TableRow>
-  </TableBody>
-</Table>
+```bash
+npm install @godaddy/antares
 ```
 
 ## Examples
 
 <Examples of={Stories.Examples} />
 
-### Using TanStack Table v8
-
-If your application already uses TanStack, keep its column definitions and row model. The **TanStack Table** example above renders a flat collection with one active sort column and two accounts per page. Applications using this recipe can install its dependency with `pnpm add @tanstack/react-table@8`.
-
-- Pass a business key to `getRowId`, then use `row.id` on `TableRow`. Render `model.getRowModel().rows` so the visible rows follow the current sort and page.
-- Let the Antares column handle pointer and keyboard activation. Translate its `onSortChange` to `model.setSorting` and derive `sortDescriptor` from that same state. Attach the sort action once.
-- Give Antares `Pagination` the value `pageIndex + 1` and translate its `onChange` back to `page - 1`. Sorting applies to the full collection before the page is sliced.
-
-For a remote collection, send sorting and pagination together with the request, and configure TanStack for manual sorting and pagination. [TanStack sorting](https://tanstack.com/table/v8/docs/guide/sorting) · [TanStack pagination](https://tanstack.com/table/v8/docs/guide/pagination)
-
-### Virtualizing a large table
-
-The **Virtualized table** example uses the existing Antares `Virtualizer` and `TableLayout` from the Table entry point. Give the Table a definite block size for a grid that scrolls inside the page. The grid owns both axes. Use stable record IDs so row selection survives when a row leaves the DOM.
-
-```tsx
-<Virtualizer layout={TableLayout} layoutOptions={{ estimatedRowHeight: 49, estimatedHeadingHeight: 49 }} shouldObserveItemSize>
-  <Table aria-label="Account directory" style={{ blockSize: '16rem' }}>
-    {/* Compose TableHeader and TableBody as in the full example above. */}
-  </Table>
-</Virtualizer>
-```
-
-Use estimated heights for wrapping text. The layout remeasures rendered items. For uniform rows with known heights, `rowHeight` and `headingHeight` take pixel values. The base table layout keeps its header visible in a bounded grid. Custom pinned columns and body rows belong to the layout in this mode. Table supplies its sticky options to the Antares `TableLayout`.
-
-For page-flow virtualization, omit the grid height. The document owns vertical scroll and the grid owns horizontal position. See **Virtualized document** for the page boundary and sticky header release.
-
-For uniform rows, the document example passes fixed `rowHeight` and `headingHeight` through `layoutOptions`. The bounded example uses `estimatedRowHeight` and `estimatedHeadingHeight` with `shouldObserveItemSize` to measure its visible rows. Set `stickyHeader`, `pinnedColumns` and `pinnedRows` on Table. Table supplies those settings to `TableLayout`.
-
-Virtualization limits mounted cells. Loading, filtering, sorting and pagination remain decisions about the data. Server rendering still builds the collection, and the browser measures the viewport before it can display a window of rows. For expensive initial data, page or progressively load the records.
-
 ## Customization
 
-`size` sets the cell padding, base type and size context. Choose `sm`, `md` or `lg`. An explicit size wins over a surrounding `SizeProvider`. Medium is the default. Set the size of nested tags and text lockups to the intended tier when composing them.
+- **Size and alignment.** Choose `sm`, `md`, or `lg` with `size`. It sets cell spacing and the size inherited by Antares controls. Use matching `align="end"` on headers and cells for numbers. Text wraps by default. Use `overflow="truncate"` with a bounded column and a way to read the full value.
+- **Layout and scrolling.** Use `className` and `style` on the grid and `containerProps` on its surrounding Box. Set `containerProps.style.maxBlockSize` or `blockSize` for local scrolling. Listen to `containerProps.onScroll` in Standard and `Table.onScroll` in Virtualized. The horizontal scrollbar follows the visible table while columns overflow in browsers that support styled native scrollbars.
+- **Sticky and pinned regions.** The header sticks by default. `pinnedColumns` counts leading columns in reading order, including the selection column. `pinnedRows` counts leading records. Mark the first cell of a detail row with `variant="detail"` to exclude it from that count.
+- **Virtualization.** See **Virtualized** for `Virtualizer` with `TableLayout`. Use `TableLayoutOptions` to estimate row and header heights. The layout measures every column in a mounted row so offscreen content can contribute to its height.
+- **Editing and expansion.** See **Editable** for the `inline-editor` input slot and `data-table-editor="trigger"` for editable triggers. See **Expandable** for `treeColumn`, the `chevron` button slot, and detail rows. The application owns the data, editing state, and expanded content.
+- **Right-to-left layouts.** Pair `dir="rtl"` on the table or an ancestor with an RTL locale in React Aria Components' `I18nProvider` so layout and keyboard navigation agree.
 
-| Table size | Block / inline padding | Space between items | Icon | Text lockup / tag |
-| --- | --- | --- | --- | --- |
-| Small | 0.5 / 1 GU | 0.5 GU | 20 px | xs / sm |
-| Medium | 1.5 / 2 GU | 1 GU | 24 px | sm / md |
-| Large | 2.5 / 3 GU | 1.5 GU | 28 px | md / lg |
-
-Use `align="end"` for comparable numbers and trailing actions. Match column and cell alignment. Editable numbers align to the start. Cell text wraps by default. For `overflow="truncate"`, give the column a bounded width and provide a way to read the whole value with keyboard, touch and assistive technology.
-
-In a native table the header sticks by default. Set `stickyHeader={false}` for a short table in an overlay. `pinnedColumns={2}` requests the first two columns in reading order. A selection column counts toward that number. `pinnedRows` counts additional leading body rows. Give the table a `maxBlockSize` only when it needs its own vertical scroll area. By default, scrolling belongs to the page or enclosing dialog.
-
-When the table overflows, it reserves space for a scrollable column. As the available width shrinks, it releases pins and keeps the first requested `isRowHeader` column pinned while it fits alongside the reserved space. The requested pins return as space becomes available. Set a minimum on the first data `TableColumn` after the requested pins to control that reserve. In a native table use `style={{ minInlineSize: 120 }}`. In a virtualized table use `minWidth={120}`. Without an explicit minimum, the native table uses the rendered width and the virtualized table uses React Aria's default minimum.
-
-For RTL, set `dir="rtl"` on the table or an ancestor and pass your application's RTL locale to React Aria's `I18nProvider`. This keeps logical positioning and keyboard navigation in the same direction in both table modes.
-
-When the browser hides its scrollbar, the table reserves space for the horizontal control so the final row can scroll clear of it.
-
-### Who should scroll?
-
-A table inside a custom modal follows the modal content's vertical scroll. If the footer overlays the lower rows, the modal shares the footer's position and leaves space at the end of its scroll region. Pass a ref to the covering footer through `footerRef` and give the modal content trailing padding at least as tall as the overlapping footer. That padding lets the final row and its actions move above the footer. If the modal reserves space for its footer outside the scrollable content, omit the ref. Open **Table in a custom modal** to try the overlaid footer and its resize action.
-
-| Layout | Example to open | What to check |
-| --- | --- | --- |
-| Report with content above and below the table | **Scroll with the page**. Leave the height unset. | At a narrow width, scroll to Account 18. Reach its fee horizontally, then continue down past Account 36. The header should leave with the table. |
-| Work area with filters and actions that stay in view | **Pinned**. Reserve the available height for the table. In a full-height grid, `auto minmax(0, 1fr) auto` lets the filters and footer take their natural heights. | With tall filters, zoom, or wrapped rows, the horizontal bar at the bottom of the panel must still be reachable. A fixed maximum caps the panel's height but cannot tell how far down the page the panel starts. |
-| Large data set in a bounded region | **Virtualized table**. Set the available height on the grid inside the virtualizer. | Move focus beyond the mounted rows, scroll to the last column, then return to the selected account. |
-
-### Editing in a cell
-
-Use Antares `Input` with `slot="inline-editor"` inside `TableCell variant="editable"`. The cell supplies spacing, typography and focus treatment. A Select trigger or a button that opens a form can opt into the editable trigger treatment with `data-table-editor="trigger"`.
-
-```tsx
-<TableCell variant="editable">
-  <Input slot="inline-editor" aria-label="Account name" />
-</TableCell>
-```
-
-A conventional field fits in a form opened from the cell. The **Editable** example uses `TextField`, `Label` and `Input` for the amount in that popover. Editable numbers align to the start in English.
-
-The application chooses when to commit an edit and how to validate or save it. The **Editable** and **Expandable** examples are Alpha patterns for tables. The application supplies the content of expanded rows and decides when to load it.
+The **Modal** example lets the dialog allocate space for its heading and actions. For a footer that overlays the table, set `--table-horizontal-scroll-bottom-inset` on a shared ancestor to the amount of overlap. It defaults to `0px`. Reserve enough space at the end of the scrollable content for the last row to clear both the footer and the scrollbar.
 
 ## Accessibility
 
-Name the table with `aria-label` or `aria-labelledby`. Mark at least one meaningful column `isRowHeader`. Give blank headers for an action or checkbox an accessible name. A row id stays the same through sorting and editing. Set `textValue` on rows with composed content.
+### Keyboard
 
-Set `scrollbarLabel` to localize the name of the auxiliary horizontal scrollbar. The default is “Horizontal table scroll.”
+| Key | Action |
+| --- | --- |
+| `Tab` / `Shift + Tab` | Move into and out of the table and between focusable controls according to the table's keyboard navigation mode |
+| Arrow keys | Navigate rows and cells. When the horizontal scrollbar has focus, `Left Arrow` and `Right Arrow` scroll the table |
+| `Space` | Toggle a focused selection checkbox |
+| `Enter` / `Space` | Activate a focused button, such as the expansion control |
 
-Use `Checkbox slot="selection"` in the header and each selectable row. RAC manages the mixed state and the association with the row. Keep the row's text and background stable during selection and hover. Preserve a visible keyboard focus indicator.
+Preserve the visible focus indicator and let text inputs handle caret movement and IME composition. When an editor closes, return focus to its trigger or cell. If a record disappears, focus a visible cell in the same column or the named table.
 
-The application decides which records its bulk action selects and whether selection persists after paging or filtering. Use `selectedKeys` and `onSelectionChange` to control selection. In an application that selects one page at a time, label the action **Select this page**. An application that selects across pages can provide a bulk action with a label such as **Select all 1,000 results** and manage those records in its data model.
+### ARIA
 
-Give each expanded detail row an identifying cell or a label. For a full-width detail without a row-header cell, use the row's `render` prop to replace the generated `aria-labelledby` with an `aria-label`, or point it to a unique label inside the detail. Forward the row's props and ref through `render`. Include detail row IDs in `disabledKeys` with `disabledBehavior="selection"` to keep keyboard navigation available and limit selection to the records.
+- Name the table with `aria-label` or `aria-labelledby` in the application's language. The horizontal scrollbar uses the same name. Mark the column that identifies each record with `isRowHeader` and label empty action and selection headers.
+- Give rows stable IDs and use `textValue` when their content is composed. Give icon-only actions and editors accessible names that identify the action or field and, where needed, the record.
+- For sortable columns, pass `sortDescriptor` and `onSortChange`. React Aria exposes the sort direction on the header. The application supplies the sorted records. See **Sorting** for the `sort` icon slot.
 
-Sorting uses `allowsSorting`, `sortDescriptor` and `onSortChange`. The application returns records in the requested order. Use a numeric comparison for amounts and a locale-aware comparison for names.
+### Selection and expandable rows
 
-For a text editor, preserve caret navigation and IME composition. Label the control with its row and column when several rows can be edited. Restore focus when an anchored editor closes. Give every disclosure and icon-only action an accessible name.
-
-If filtering removes the row behind an open editor, keep its draft by record key and move focus to a visible cell in the same column. Focus the named grid when that column has no visible focus target.
+- Use `Checkbox slot="selection"` in selectable rows. For multiple selection, add the same slot to the header to select or clear eligible rows. Use `selectedKeys` and `onSelectionChange` when selection must persist across pages or filters. Label custom bulk actions with their scope, such as **Select this page**.
+- Give each detail row a row header or an accessible name. For a full-width detail without a row-header cell, use `TableRow`'s `render` prop to set `aria-label` or point `aria-labelledby` at visible content. Forward the row's props and ref through `render`.
+- Put detail row IDs in `disabledKeys` with `disabledBehavior="selection"` to keep the details keyboard-navigable and out of bulk selection.
 
 ## Best Practices
 
-- Keep column labels to one or two words where possible. Align headers to the bottom and data cells to the top.
+- Keep column labels to one or two words where possible. Use the default vertical centering for consistent alignment across headers and cells.
 - Compose a status with `Tag` or text and an icon. Use the existing controls for actions, selection and overlays.
-- A popover containing a table works best as a short, passive reading aid. Design suggests roughly three to five rows as an upper guide for small surfaces, including bottom sheets. Fit the columns to the available width. The entire popover scrolls together. A popover opened **from** an editable cell can contain labeled controls, help and Save/Cancel.
+- For a short passive reference in a popover or bottom sheet, use a semantic HTML `<table>` with a name, `<th scope="col">` and `<th scope="row">`; it avoids adding grid keyboard navigation to read-only content. Use Antares `Table` when users need its navigable grid, selection, sorting or pinning. Keep passive references to roughly three to five rows, fit the columns to the width, and let the overlay's content region scroll as a unit. A popover opened **from** an editable cell can contain labeled controls, help and Save/Cancel.
 - A tooltip can supply a short passive description. Keep its trigger outside the tooltip. An actionable comparison belongs in a dialog or on the page.
 - Place a large comparison on a page or in a full-screen surface. In a modal, keep the close control, content and action footer accessible as the table scrolls with the content.
 
@@ -168,7 +97,9 @@ A missing row name usually means that the collection has no meaningful row-heade
 
 ### TableHeader
 
-<ArgTypes of={Stories.HeaderProps} />
+Defines the columns of the table.
+
+<ArgTypes of={Stories.TableHeaderProps} />
 
 ### TableColumn
 
@@ -176,11 +107,15 @@ A missing row name usually means that the collection has no meaningful row-heade
 
 ### TableBody
 
-<ArgTypes of={Stories.BodyProps} />
+Contains the table rows. Pass static children or use `items` with a row-rendering function.
+
+<ArgTypes of={Stories.TableBodyProps} />
 
 ### TableRow
 
-<ArgTypes of={Stories.RowProps} />
+Identifies a record or detail in the table collection.
+
+<ArgTypes of={Stories.TableRowProps} />
 
 ### TableCell
 

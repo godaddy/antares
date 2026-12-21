@@ -1,52 +1,61 @@
 import { renderToString } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DefaultExample } from '../examples/default.tsx';
+import { DensityExample } from '../examples/density.tsx';
 import { EditableExample } from '../examples/editable.tsx';
-import { OverlaidFooterExample } from '../examples/overlaid-footer.tsx';
-import { SearchResultsExample } from '../examples/search-results.tsx';
-import { TanStackTableExample } from '../examples/tanstack-table.tsx';
-import { ControlledTableFixture } from './fixtures/table-test-states.tsx';
-import { VirtualizedHydrationFixture } from './fixtures/virtualized-table-states.tsx';
+import { ExpandableExample } from '../examples/expandable.tsx';
+import { ModalWithBoundedTableScrollExample } from '../examples/modal-bounded-scroll.tsx';
+import { MultipleSelectionExample } from '../examples/multiple-selection.tsx';
+import { PinnedExample } from '../examples/pinned.tsx';
+import { SingleSelectionExample } from '../examples/single-selection.tsx';
+import { SortingExample } from '../examples/sorting.tsx';
+import { TableSSRFixtureExample } from '../examples/ssr-fixture.tsx';
+import { StickyHeaderExample } from '../examples/sticky-header.tsx';
+import { TanStackExample } from '../examples/tanstack-table.tsx';
+import { VirtualizedExample } from '../examples/virtualized.tsx';
+
+const examples = [
+  ['Default', <DefaultExample />],
+  ['Single selection', <SingleSelectionExample />],
+  ['Multiple selection', <MultipleSelectionExample />],
+  ['Expandable', <ExpandableExample expanded />],
+  ['Sticky Header', <StickyHeaderExample />],
+  ['Pinned', <PinnedExample />],
+  ['Density', <DensityExample />],
+  ['Sorting', <SortingExample />],
+  ['Editable', <EditableExample />],
+  ['Modal trigger', <ModalWithBoundedTableScrollExample />],
+  ['TanStack', <TanStackExample />]
+] as const;
 
 describe('@godaddy/antares', function packageTests() {
   describe('#Table', function tableTests() {
-    it('renders a named collection with row and column headers', function defaultMarkup() {
-      expect(renderToString(<DefaultExample />)).toMatchSnapshot();
+    beforeEach(function enableWindowing() {
+      vi.stubEnv('VIRT_ON', '1');
     });
 
-    it('renders the editable composition', function editorMarkup() {
-      expect(renderToString(<EditableExample size="sm" />)).toMatchSnapshot();
+    afterEach(function restoreEnvironment() {
+      vi.unstubAllEnvs();
     });
 
-    it('renders the paginated TanStack example', function paginatedMarkup() {
-      expect(renderToString(<TanStackTableExample />)).toMatchSnapshot();
+    it.each(examples)('renders the %s example', function renderExample(_, example) {
+      expect(renderToString(example)).toMatchSnapshot();
     });
 
-    it('renders the search results example', function searchMarkup() {
-      expect(renderToString(<SearchResultsExample />)).toMatchSnapshot();
+    it('renders the Virtualized example', { timeout: 15_000 }, function virtualizedExample() {
+      expect(renderToString(<VirtualizedExample />)).toMatchSnapshot();
     });
 
-    it('renders the documented custom modal with its default table', function modalMarkup() {
-      expect(renderToString(<OverlaidFooterExample />)).toContain('Review with overlaid actions');
+    it('renders a small standard grid', function standardGrid() {
+      expect(renderToString(<TableSSRFixtureExample />)).toMatchSnapshot();
     });
 
-    it.each(['bounded', 'page-flow', 'modal'] as const)(
-      'renders the virtual grid for %s before measuring rows',
-      async function virtualMarkup(mode) {
-        vi.stubEnv('VIRT_ON', '1');
-        try {
-          const markup = renderToString(<VirtualizedHydrationFixture mode={mode} />);
-          await expect(markup).toMatchFileSnapshot(`./__snapshots__/table-virtual-${mode}.ssr.txt`);
-        } finally {
-          vi.unstubAllEnvs();
-        }
-      }
-    );
+    it('renders a virtual grid with bounded scrolling before measurement', function boundedVirtualGrid() {
+      expect(renderToString(<TableSSRFixtureExample renderer="virtualized" />)).toMatchSnapshot();
+    });
 
-    it('renders controlled sorting, selection and an open detail for hydration', async function controlledMarkup() {
-      const markup = renderToString(<ControlledTableFixture />);
-      expect(markup).toMatchSnapshot();
-      await expect(markup).toMatchFileSnapshot('./__snapshots__/table-ordinary.ssr.txt');
+    it('renders a virtual grid in page flow before measurement', function pageFlowVirtualGrid() {
+      expect(renderToString(<TableSSRFixtureExample renderer="virtualized" bounded={false} />)).toMatchSnapshot();
     });
   });
 });
