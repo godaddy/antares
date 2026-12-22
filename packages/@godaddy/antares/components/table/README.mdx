@@ -1,0 +1,122 @@
+---
+title: Table
+description: Compare records, sort values, select rows and compose controls in cells.
+---
+
+import { ArgTypes, Meta } from '@storybook/addon-docs/blocks';
+import { Examples } from '@bento/storybook-addon-helpers/runtime';
+import * as Stories from './table.stories.tsx';
+
+<Meta of={Stories} name="Overview" />
+
+A table helps people find a record, compare values in the same column and take action on a row. Choose a short label for each column and identify the column that names the row.
+
+## Features
+
+- Compose a table from JSX or render rows from keyed data.
+- Sort columns, select records and compose Antares controls in cells.
+- Three sizes, native scrolling, sticky headers and pinned leading columns or rows.
+- Editable cells and expanded-row details with application-owned state.
+
+## Installation
+
+```bash
+npm install @godaddy/antares
+```
+
+## Examples
+
+<Examples of={Stories.Examples} />
+
+## Customization
+
+- **Size and alignment.** Choose `sm`, `md`, or `lg` with `size`. It sets cell spacing and the size inherited by Antares controls. Use matching `align="end"` on headers and cells for numbers. Text wraps by default. Use `overflow="truncate"` with a bounded column and a way to read the full value.
+- **Layout and scrolling.** Use `className` and `style` on the grid and `containerProps` on its surrounding Box. Set `containerProps.style.maxBlockSize` or `blockSize` for local scrolling. Listen to `containerProps.onScroll` in Standard and `Table.onScroll` in Virtualized. The horizontal scrollbar follows the visible table while columns overflow in browsers that support styled native scrollbars.
+- **Sticky and pinned regions.** The header sticks by default. `pinnedColumns` counts leading columns in reading order, including the selection column. `pinnedRows` counts leading records. Mark the first cell of a detail row with `variant="detail"` to exclude it from that count.
+- **Virtualization.** See **Virtualized** for `Virtualizer` with `TableLayout`. Use `TableLayoutOptions` to estimate row and header heights. The layout measures every column in a mounted row so offscreen content can contribute to its height.
+- **Editing and expansion.** See **Editable** for the `inline-editor` input slot and `data-table-editor="trigger"` for editable triggers. See **Expandable** for `treeColumn`, the `chevron` button slot, and detail rows. The application owns the data, editing state, and expanded content.
+- **Right-to-left layouts.** Pair `dir="rtl"` on the table or an ancestor with an RTL locale in React Aria Components' `I18nProvider` so layout and keyboard navigation agree.
+
+The **Modal** example lets the dialog allocate space for its heading and actions. For a footer that overlays the table, set `--table-horizontal-scroll-bottom-inset` on a shared ancestor to the amount of overlap. It defaults to `0px`. Reserve enough space at the end of the scrollable content for the last row to clear both the footer and the scrollbar.
+
+## Accessibility
+
+### Keyboard
+
+| Key | Action |
+| --- | --- |
+| `Tab` / `Shift + Tab` | Move into and out of the table and between focusable controls according to the table's keyboard navigation mode |
+| Arrow keys | Navigate rows and cells. When the horizontal scrollbar has focus, `Left Arrow` and `Right Arrow` scroll the table |
+| `Space` | Toggle a focused selection checkbox |
+| `Enter` / `Space` | Activate a focused button, such as the expansion control |
+
+Preserve the visible focus indicator and let text inputs handle caret movement and IME composition. When an editor closes, return focus to its trigger or cell. If a record disappears, focus a visible cell in the same column or the named table.
+
+### ARIA
+
+- Name the table with `aria-label` or `aria-labelledby` in the application's language. The horizontal scrollbar uses the same name. Mark the column that identifies each record with `isRowHeader` and label empty action and selection headers.
+- Give rows stable IDs and use `textValue` when their content is composed. Give icon-only actions and editors accessible names that identify the action or field and, where needed, the record.
+- For sortable columns, pass `sortDescriptor` and `onSortChange`. React Aria exposes the sort direction on the header. The application supplies the sorted records. See **Sorting** for the `sort` icon slot.
+
+### Selection and expandable rows
+
+- Use `Checkbox slot="selection"` in selectable rows. For multiple selection, add the same slot to the header to select or clear eligible rows. Use `selectedKeys` and `onSelectionChange` when selection must persist across pages or filters. Label custom bulk actions with their scope, such as **Select this page**.
+- Give each detail row a row header or an accessible name. For a full-width detail without a row-header cell, use `TableRow`'s `render` prop to set `aria-label` or point `aria-labelledby` at visible content. Forward the row's props and ref through `render`.
+- Put detail row IDs in `disabledKeys` with `disabledBehavior="selection"` to keep the details keyboard-navigable and out of bulk selection.
+
+## Best Practices
+
+- Keep column labels to one or two words where possible. Use the default vertical centering for consistent alignment across headers and cells.
+- Compose a status with `Tag` or text and an icon. Use the existing controls for actions, selection and overlays.
+- For a short passive reference in a popover or bottom sheet, use a semantic HTML `<table>` with a name, `<th scope="col">` and `<th scope="row">`; it avoids adding grid keyboard navigation to read-only content. Use Antares `Table` when users need its navigable grid, selection, sorting or pinning. Keep passive references to roughly three to five rows, fit the columns to the width, and let the overlay's content region scroll as a unit. A popover opened **from** an editable cell can contain labeled controls, help and Save/Cancel.
+- A tooltip can supply a short passive description. Keep its trigger outside the tooltip. An actionable comparison belongs in a dialog or on the page.
+- Place a large comparison on a page or in a full-screen surface. In a modal, keep the close control, content and action footer accessible as the table scrolls with the content.
+
+## Troubleshooting
+
+A missing row name usually means that the collection has no meaningful row-header column. A sort arrow without reordered data means the application updated the descriptor and still passed items in their previous order. If a cell grows wider while truncation is active, check its column width and the containing layout.
+
+## Props
+
+```tsx
+<Table>
+  <TableHeader>
+    <TableColumn />
+  </TableHeader>
+  <TableBody>
+    <TableRow>
+      <TableCell>{/* composed content */}</TableCell>
+    </TableRow>
+  </TableBody>
+</Table>
+```
+
+### Table
+
+<ArgTypes of={Stories.Props} />
+
+### TableHeader
+
+Defines the columns of the table.
+
+<ArgTypes of={Stories.TableHeaderProps} />
+
+### TableColumn
+
+<ArgTypes of={Stories.ColumnProps} />
+
+### TableBody
+
+Contains the table rows. Pass static children or use `items` with a row-rendering function.
+
+<ArgTypes of={Stories.TableBodyProps} />
+
+### TableRow
+
+Identifies a record or detail in the table collection.
+
+<ArgTypes of={Stories.TableRowProps} />
+
+### TableCell
+
+<ArgTypes of={Stories.CellProps} />
