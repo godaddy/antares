@@ -29,7 +29,10 @@ const accounts = [
  * while scrolling.
  * @order 6
  */
-export function PinnedExample() {
+export function PinnedExample({
+  pinnedColumns = 2,
+  pinnedRows = 1
+}: Pick<TableProps, 'pinnedColumns' | 'pinnedRows'> = {}) {
   const [sort, setSort] = useState<NonNullable<TableProps['sortDescriptor']>>({
     column: 'name',
     direction: 'ascending'
@@ -46,8 +49,8 @@ export function PinnedExample() {
     <div style={{ maxWidth: '28rem' }}>
       <Table
         aria-label="Account renewals"
-        pinnedColumns={2}
-        pinnedRows={1}
+        pinnedColumns={pinnedColumns}
+        pinnedRows={pinnedRows}
         selectionMode="multiple"
         sortDescriptor={sort}
         onSortChange={setSort}
