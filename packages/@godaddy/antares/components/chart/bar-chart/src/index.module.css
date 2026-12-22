@@ -1,14 +1,4 @@
 .chart {
-  --chart-font-family: var(--ux-1067ph9);
-  --chart-font-size: 0.794rem;
-  --chart-font-color: var(--ux-145pjib);
-  --chart-gridline-stroke-width: 1;
-  --chart-gridline-color: var(--ux-97h3vl);
-  --chart-baseline-color: var(--ux-by6mab);
-  --chart-baseline-stroke-width: 2;
-  --chart-canvas-background: var(--ux-cao06b);
-  --chart-content-gap: var(--ux-a2dzk8);
-
   gap: var(--chart-content-gap);
   width: var(--chart-width, 100%);
   height: var(--chart-height, 100%);

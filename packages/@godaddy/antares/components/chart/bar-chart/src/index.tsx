@@ -27,6 +27,7 @@ import { Tooltip, TooltipContainer } from '#components/chart/_internal/tooltip';
 import { Flex } from '#components/layout/flex';
 import { Box } from '#components/layout/box';
 import { createPortal } from 'react-dom';
+import { chartTheme } from '#components/chart/_internal/chart-theme';
 import styles from './index.module.css';
 import { Group } from '@visx/group';
 import type { TooltipData } from '@visx/xychart';
@@ -641,7 +642,7 @@ export function BarChart<
     <Flex
       direction="row"
       dir={direction}
-      className={cx(styles.chart, className)}
+      className={cx(chartTheme, styles.chart, className)}
       data-legend-position={effectiveLegendPosition ? effectiveLegendPosition : undefined}
       data-x-labels={xLabels ? 'true' : undefined}
       data-y-labels={yLabels ? 'true' : undefined}
