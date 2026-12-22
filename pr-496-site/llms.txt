@@ -9,8 +9,9 @@
 - [Card](/docs/components/card): A surface that groups related content and actions.
 - [Carousel](/docs/components/carousel): The Carousel component allows users to cycle through a series of content panels (typically images, cards, or text) in a horizontal or vertical layout. It is commonly used for featured content, product showcases, or testimonials.
 - [Bar Chart](/docs/components/chart/bar-chart): A flexible, accessible, and design-aligned data visualization solution for displaying single or multi-series bar charts.
-- [DonutChart](/docs/components/chart/donut-chart): Donut charts are for parts-to-whole comparison—how partial elements add up to a total—shown as a ring so a few categories are easy to compare at a glance.
-- [Gauge Chart](/docs/components/chart/gauge-chart): A visual indicator for representing a single quantitative value within a known range, rendered as a semicircle arc in continuous or segmented mode.
+- [ChartLegend](/docs/components/chart/chart-legend): ChartLegend lists a chart's series names and colors, read from the chart it is placed in.
+- [DonutChart](/docs/components/chart/donut-chart): DonutChart shows parts of a whole as slices of a ring.
+- [GaugeChart](/docs/components/chart/gauge-chart): GaugeChart shows one value on a known scale as a semicircle arc, in continuous or segmented mode.
 - [LineChart](/docs/components/chart/line-chart): Line Chart shows how something changes over time or along a continuous scale. It connects data points with lines so people can quickly spot trends, peaks, dips, and patterns.
 - [Checkbox](/docs/components/checkbox): Accessible checkbox component for multi-select options with support for indeterminate states, validation, keyboard navigation, and flexible group layouts.
 - [Chip](/docs/components/chip): Grouped pill-shaped items for selecting values and removing user-added filters or tokens.
@@ -32,7 +33,7 @@
 - [Grid](/docs/components/layout/grid): Two-dimensional CSS Grid layout component for complex grid-based layouts with rows and columns
 - [ListBox](/docs/components/listbox): ListBox is a selectable collection of items rendered inline. Use it for non-popover pickers, inline lists, or as a building block for higher-level components like Select.
 - [Menu](/docs/components/menu): Menu lists actions or options opened from a trigger or placed in a drawer. Supports composable rows, selection modes, and nested submenus.
-- [MetricsLockup](/docs/components/metrics-lockup): The MetricsLockup component displays a single metric with an optional title, info tooltip, trend indicator, and description.
+- [MetricsLockup](/docs/components/metrics-lockup): MetricsLockup displays a metric value with an optional title, info tooltip, trend indicator, and description.
 - [Modal](/docs/components/modal): The Modal component presents a dialog window over the page that focuses the user's attention on a single task or piece of information.
 - [NumberField](/docs/components/number-field): NumberField is a composed numeric input with min/max/step and optional increment/decrement stepper buttons. Use it in forms for quantities, amounts, or percentages.
 - [Pagination](/docs/components/pagination): A composed pagination primitive for controlled or uncontrolled page navigation.
