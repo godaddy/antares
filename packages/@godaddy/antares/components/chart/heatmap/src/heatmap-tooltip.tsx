@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { cx } from 'cva';
+import { useOverlayPosition } from 'react-aria';
 import type { TooltipData } from '@visx/xychart';
 import { Tooltip, TooltipContainer } from '#components/chart/_internal/tooltip';
 import type { ColorBucket, DataPoint, HeatmapCell, InternalSeriesConfig } from '../../types.ts';
@@ -42,34 +43,10 @@ export interface HeatmapTooltipProps<T extends object = HeatmapCell> {
 const TOOLTIP_GAP = 8;
 /** Smallest distance kept between the tooltip and the viewport edge (px). */
 const VIEWPORT_MARGIN = 8;
-/** The arrow stays at least this far from the tooltip's corners (px). */
-const ARROW_INSET = 16;
-
-interface TooltipPlacement {
-  left: number;
-  top: number;
-  below: boolean;
-  arrowLeft: number;
-}
-
-/**
- * Places the tooltip above the cell, or below it when there is no room above, and keeps it inside the
- * viewport horizontally. The arrow offset keeps pointing at the cell after the tooltip is shifted.
- */
-function placeTooltip(
-  size: { width: number; height: number },
-  anchor: { x: number; top: number; bottom: number }
-): TooltipPlacement {
-  const { innerWidth, innerHeight } = window;
-  const fitsAbove = anchor.top - TOOLTIP_GAP - size.height >= VIEWPORT_MARGIN;
-  const fitsBelow = anchor.bottom + TOOLTIP_GAP + size.height <= innerHeight - VIEWPORT_MARGIN;
-  const below = !fitsAbove && fitsBelow;
-  const maxLeft = Math.max(innerWidth - VIEWPORT_MARGIN - size.width, VIEWPORT_MARGIN);
-  const left = Math.min(Math.max(anchor.x - size.width / 2, VIEWPORT_MARGIN), maxLeft);
-  const arrowLeft = Math.min(Math.max(anchor.x - left, ARROW_INSET), Math.max(size.width - ARROW_INSET, ARROW_INSET));
-  const top = below ? anchor.bottom + TOOLTIP_GAP : Math.max(anchor.top - TOOLTIP_GAP - size.height, VIEWPORT_MARGIN);
-  return { left, top, below, arrowLeft };
-}
+/** Width of the shared tooltip's arrow (px). */
+const ARROW_SIZE = 16;
+/** The arrow's edge stays at least this far from the tooltip's corners (px). */
+const ARROW_EDGE_INSET = 8;
 
 /** Id of the single synthetic series the shared Tooltip renders for the hovered cell. */
 const HOVERED_CELL_SERIES_ID = 'heatmap-cell';
@@ -122,36 +99,78 @@ function DefaultTooltip<T extends object>({
 export function HeatmapTooltip<T extends object = HeatmapCell>(props: HeatmapTooltipProps<T>) {
   const { children: renderContent } = props;
   const {
-    heatmap: { tooltip: tooltipState },
+    heatmap: { tooltip: tooltipState, handleCellLeave },
+    layout,
+    rtl,
+    xLabels,
+    yLabels,
     tooltip: enabled,
     tooltipValueFormatter,
     valueAccessor
   } = useHeatmapContext<T>('HeatmapTooltip');
   const { tooltipData, tooltipOpen } = tooltipState;
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [placement, setPlacement] = useState<TooltipPlacement | null>(null);
+  const { parentRef, margin } = layout;
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const cell = tooltipData?.cell ?? null;
+  const targetRef = useMemo(() => ({ current: cell }), [cell]);
+  const isOpen = enabled && tooltipOpen && cell !== null;
 
-  // Measured before paint, so the tooltip never shows at its unplaced spot. It is rendered unplaced and
-  // hidden at first because its size is needed to decide the side and the horizontal shift.
-  useLayoutEffect(
-    function placeBesideCell() {
-      const el = containerRef.current;
-      if (!el || !tooltipData) {
-        setPlacement(null);
-        return;
+  // Opens above the cell, flips below when there is no room above, and stays inside the viewport. The arrow
+  // offset keeps pointing at the cell after the tooltip is shifted.
+  const { overlayProps, placement, arrowProps, updatePosition } = useOverlayPosition({
+    targetRef,
+    overlayRef,
+    isOpen,
+    placement: 'top',
+    offset: TOOLTIP_GAP,
+    containerPadding: VIEWPORT_MARGIN,
+    arrowSize: ARROW_SIZE,
+    arrowBoundaryOffset: ARROW_EDGE_INSET
+  });
+
+  // Scrolling the plot (or the page) moves the cell under a still pointer, and `useOverlayPosition` does not
+  // follow scrolling, so the tooltip is placed again on every scroll. A cell scrolled out of the plot, or under
+  // the pinned axes that cover its edges, closes the tooltip.
+  useEffect(
+    function followCellOnScroll() {
+      if (!isOpen || !cell) return;
+      const target = cell;
+      function onScroll() {
+        const area = parentRef.current;
+        if (!area) return;
+        const box = target.getBoundingClientRect();
+        const view = area.getBoundingClientRect();
+        const left = view.left + (!rtl && yLabels ? margin.left : 0);
+        const right = view.right - (rtl && yLabels ? margin.right : 0);
+        const bottom = view.bottom - (xLabels ? margin.bottom : 0);
+        const centerX = box.left + box.width / 2;
+        if (centerX < left || centerX > right || box.bottom < view.top || box.top > bottom) {
+          handleCellLeave();
+          return;
+        }
+        updatePosition();
       }
-      const { width, height } = el.getBoundingClientRect();
-      setPlacement(
-        placeTooltip(
-          { width, height },
-          { x: tooltipData.tooltipX, top: tooltipData.tooltipY, bottom: tooltipData.tooltipBottom }
-        )
-      );
+      window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+      return function stopFollowing() {
+        window.removeEventListener('scroll', onScroll, { capture: true });
+      };
     },
-    [tooltipData, tooltipOpen, renderContent]
+    [
+      isOpen,
+      cell,
+      parentRef,
+      rtl,
+      xLabels,
+      yLabels,
+      margin.left,
+      margin.right,
+      margin.bottom,
+      handleCellLeave,
+      updatePosition
+    ]
   );
 
-  if (!enabled || !tooltipOpen || !tooltipData) return null;
+  if (!isOpen || !tooltipData) return null;
 
   let node: ReactNode;
   if (renderContent) {
@@ -173,14 +192,13 @@ export function HeatmapTooltip<T extends object = HeatmapCell>(props: HeatmapToo
 
   return createPortal(
     <div
-      ref={containerRef}
-      className={cx(styles.tooltipContainer, placement?.below && styles.tooltipBelow)}
+      ref={overlayRef}
+      className={cx(styles.tooltipContainer, placement === 'bottom' && styles.tooltipBelow)}
       style={
         {
-          top: placement?.top ?? 0,
-          left: placement?.left ?? 0,
+          ...overlayProps.style,
           visibility: placement ? undefined : 'hidden',
-          '--chart-tooltip-arrow-left': placement ? `${placement.arrowLeft}px` : undefined
+          '--chart-tooltip-arrow-left': arrowProps.style?.left === undefined ? undefined : `${arrowProps.style.left}px`
         } as CSSProperties
       }
     >

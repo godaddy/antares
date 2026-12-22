@@ -76,6 +76,17 @@ describe('@godaddy/antares', function antares() {
       assume(closedCells[0].getAttribute('aria-label')).equals('Evening, Mon: No data');
     });
 
+    it('has no tab stop when no cell has a value', async function noTabStop() {
+      const { container } = await renderHeatmap({
+        data: [
+          { x: 'Mon', y: 'Morning', value: null },
+          { x: 'Tue', y: 'Morning', value: null }
+        ]
+      });
+      assume(container.querySelectorAll('rect[role="gridcell"]').length).equals(2);
+      assume(container.querySelectorAll('rect[tabindex]').length).equals(0);
+    });
+
     describe('#keyboard', function keyboardTests() {
       function activeLabel() {
         return document.activeElement?.getAttribute('aria-label');
@@ -393,24 +404,35 @@ describe('@godaddy/antares', function antares() {
         });
       });
 
-      it('closes the tooltip when its cell scrolls out of view', async function tooltipClosesOutOfView() {
-        const hours = Array.from({ length: 24 }, (_, h) => `${h}h`);
-        const data = ['Mon', 'Tue'].flatMap((y, i) => hours.map((x, j) => ({ x, y, value: i * 50 + j })));
-        const { container } = await renderAndWait(
-          <div style={{ width: '400px', height: '200px' }}>
-            <TestbedExample data={data} colorBuckets={COLOR_BUCKETS} colorLegend={false} />
-          </div>
-        );
-        await layoutSettled(container);
-        const cells = [...container.querySelectorAll('rect[role="gridcell"][tabindex]')] as SVGElement[];
-        const area = container.querySelector('svg')!.closest('[class*="area"]') as HTMLElement;
-        cells[0].focus({ preventScroll: true });
-        await waitForSelector(document.body, '[class*="tooltipContainer"]');
-        area.scrollLeft = area.scrollWidth;
-        await vi.waitFor(function closes() {
-          assume(document.body.querySelector('[class*="tooltipContainer"]')).is.a('null');
+      const SCROLL_CLOSE_VARIANTS: Array<[string, Partial<HeatmapChartProps>, boolean]> = [
+        ['with both axes', {}, false],
+        ['in RTL', {}, true],
+        ['without the row labels', { yLabels: false }, false],
+        ['without the column labels', { xLabels: false }, false]
+      ];
+
+      for (const [name, args, rtl] of SCROLL_CLOSE_VARIANTS) {
+        it(`closes the tooltip when its cell scrolls out of view ${name}`, async function tooltipClosesOutOfView() {
+          const hours = Array.from({ length: 24 }, (_, h) => `${h}h`);
+          const data = ['Mon', 'Tue'].flatMap((y, i) => hours.map((x, j) => ({ x, y, value: i * 50 + j })));
+          const chart = (
+            <div style={{ width: '400px', height: '200px' }}>
+              <TestbedExample data={data} colorBuckets={COLOR_BUCKETS} colorLegend={false} {...args} />
+            </div>
+          );
+          const { container } = await renderAndWait(rtl ? <RTLProvider>{chart}</RTLProvider> : chart);
+          await layoutSettled(container);
+          const cells = [...container.querySelectorAll('rect[role="gridcell"][tabindex]')] as SVGElement[];
+          const area = container.querySelector('svg')!.closest('[class*="area"]') as HTMLElement;
+          cells[0].focus({ preventScroll: true });
+          await waitForSelector(document.body, '[class*="tooltipContainer"]');
+          // The first column is on the right in RTL, where the scroll offset runs from 0 to negative values.
+          area.scrollLeft = rtl ? -area.scrollWidth : area.scrollWidth;
+          await vi.waitFor(function closes() {
+            assume(document.body.querySelector('[class*="tooltipContainer"]')).is.a('null');
+          });
         });
-      });
+      }
     });
 
     describe('#stacking', function stackingTests() {

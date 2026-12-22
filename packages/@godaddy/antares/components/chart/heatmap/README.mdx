@@ -14,7 +14,7 @@ import * as Stories from './heatmap.stories.tsx';
 - **Discrete color buckets**: Define threshold ranges with explicit colors — no continuous gradient
 - **Closed cells**: Set `value: null` to render a dashed-border empty rectangle for unavailable slots
 - **Hover cross-highlight**: Hovering or focusing a cell emphasizes the matching row and column axis labels
-- **Keyboard accessible**: Focusing a cell shows its tooltip, the same as hovering
+- **Keyboard accessible**: The grid is one tab stop and the arrow keys move between cells, skipping empty ones. Focusing a cell shows its tooltip, the same as hovering
 - **Adjustable gap**: `cellPadding` sets the gap between cells in px
 - **Sized from its rows**: Without a `height`, the chart is as tall as its rows (`minCellHeight`, default 40px, plus the `cellPadding` gap), so it needs no sized container
 - **Fills its container**: Give the chart (or its parent) a height and the rows stretch to fill it, up to `maxCellHeight`; a smaller height makes it scroll
@@ -127,7 +127,7 @@ interface ColorBucket {
 
 ## Closed cells
 
-A cell with no value renders as a dashed-border rectangle with no fill. That covers `null`, `undefined` and `NaN` values, a row and column with no datum, and an empty `colorBuckets` list. Its aria role is `presentation` and it is removed from pointer and keyboard events. Use `closedLabel` to customize its legend entry (default: `"No data"`).
+A cell with no value renders as a dashed-border rectangle with no fill. That covers `null`, `undefined` and `NaN` values, a row and column with no datum, and an empty `colorBuckets` list. It is announced as `"{row}, {column}: {closedLabel}"`, but it cannot be focused and ignores pointer events. Use `closedLabel` to customize its legend entry (default: `"No data"`).
 
 ## Titles and descriptions
 
@@ -194,10 +194,13 @@ See the *Custom tooltip* example for a full comparison card.
 
 ## Accessibility
 
-- The `<svg>` element gets `role="img"` and the `aria-label` prop
+- The `<svg>` element is a `role="grid"` labelled by the `aria-label` or `aria-labelledby` prop, with one `row` per y category
 - Add `desc` for a longer screen-reader description: a `<desc>` element with a unique id is injected and `aria-describedby` points to it
-- Each colored cell has `role="img"` and an `aria-label` of `"{row}, {column}: {value}"`
+- Each cell is a `gridcell` with an `aria-label` of `"{row}, {column}: {value}"`, built with `yTickFormat`, `xTickFormat` and `tooltipValueFormatter` so it matches what is shown
 - The legend is a `role="list"` labelled by `colorLegendLabel`, falling back to `"Heatmap legend"`
+- The grid is a single tab stop (roving tabindex): <kbd>Tab</kbd> enters it on the last focused cell, or the first one with a value
+- <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> move between cells and skip cells with no value; left and right follow the visual direction in right-to-left layouts
+- <kbd>Home</kbd> and <kbd>End</kbd> jump to the first and last cell in the row, and <kbd>Ctrl</kbd>+<kbd>Home</kbd> and <kbd>Ctrl</kbd>+<kbd>End</kbd> to the first and last cell in the grid
 - Focusing a cell with the keyboard shows its tooltip
 
 ## Props

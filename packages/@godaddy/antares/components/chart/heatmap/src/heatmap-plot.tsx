@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { AxisBottom, AxisLeft, AxisRight } from '@visx/axis';
 import { Group } from '@visx/group';
 import { cx } from 'cva';
@@ -10,6 +10,12 @@ import styles from './index.module.css';
 
 /** Space between the axis labels and the cells (px). */
 const LABEL_GAP = 8;
+
+/** A cell's position in the grid, as zero-based column and row indexes. */
+interface GridPosition {
+  col: number;
+  row: number;
+}
 
 /** Font, size and color come from the stylesheet; only anchoring and the hover emphasis are set here. */
 function getTickLabelProps(isHovered: boolean, textAnchor: 'start' | 'middle' | 'end') {
@@ -58,7 +64,7 @@ export function HeatmapPlot(props: HeatmapPlotProps) {
   } = useHeatmapContext<object>('HeatmapPlot');
   const descId = useId();
   const svgRef = useRef<SVGSVGElement>(null);
-  const [activeCell, setActiveCell] = useState<{ col: number; row: number } | null>(null);
+  const [activeCell, setActiveCell] = useState<GridPosition | null>(null);
 
   const { parentRef, chartWidth, margin, xAxisRef, yAxisRef } = layout;
   const {
@@ -77,63 +83,6 @@ export function HeatmapPlot(props: HeatmapPlotProps) {
     handleCellLeave
   } = heatmap;
 
-  // The tooltip is `position: fixed`, so it is anchored to the hovered cell's on-screen rect rather than a
-  // position computed once at hover time. Scrolling the plot (or the page) moves the cell under a still
-  // pointer, so the rect is re-read on every scroll; a cell scrolled out of the plot closes the tooltip.
-  const activeCellRef = useRef<{
-    el: SVGRectElement;
-    datum: object;
-    xVal: string | Date;
-    yVal: string | Date;
-  } | null>(null);
-
-  const anchorTooltip = useCallback(
-    function anchorTooltip() {
-      const active = activeCellRef.current;
-      const area = parentRef.current;
-      if (!active || !area) return;
-      const cell = active.el.getBoundingClientRect();
-      const view = area.getBoundingClientRect();
-      // The pinned axes cover the plot's edges, so a cell scrolled under them counts as out of view.
-      const left = view.left + (!rtl && yLabels ? margin.left : 0);
-      const right = view.right - (rtl && yLabels ? margin.right : 0);
-      const bottom = view.bottom - (xLabels ? margin.bottom : 0);
-      const centerX = cell.left + cell.width / 2;
-      const outside = centerX < left || centerX > right || cell.bottom < view.top || cell.top > bottom;
-      if (outside) {
-        activeCellRef.current = null;
-        handleCellLeave();
-        return;
-      }
-      handleCellEnter(active.datum, active.xVal, active.yVal, centerX, cell.top, cell.bottom);
-    },
-    [parentRef, handleCellEnter, handleCellLeave, rtl, yLabels, xLabels, margin.left, margin.right, margin.bottom]
-  );
-
-  const leaveCell = useCallback(
-    function leaveCell() {
-      activeCellRef.current = null;
-      handleCellLeave();
-    },
-    [handleCellLeave]
-  );
-
-  useEffect(
-    function followCellOnScroll() {
-      const area = parentRef.current;
-      function onScroll() {
-        if (activeCellRef.current) anchorTooltip();
-      }
-      area?.addEventListener('scroll', onScroll, { passive: true });
-      window.addEventListener('scroll', onScroll, { passive: true, capture: true });
-      return function stopFollowing() {
-        area?.removeEventListener('scroll', onScroll);
-        window.removeEventListener('scroll', onScroll, { capture: true });
-      };
-    },
-    [parentRef, anchorTooltip]
-  );
-
   const formatXTick = useMemo(() => makeTickFormat(xValues, xTickFormat), [xValues, xTickFormat]);
   const formatYTick = useMemo(() => makeTickFormat(yValues, yTickFormat), [yValues, yTickFormat]);
 
@@ -141,10 +90,29 @@ export function HeatmapPlot(props: HeatmapPlotProps) {
     return datumIndex.get(String(xValues[col]))?.get(String(yValues[row]));
   }
 
-  function isOpen(col: number, row: number) {
-    const datum = datumAt(col, row);
-    return datum !== undefined && resolveColor(valueAccessor(datum), colorBuckets) !== null;
-  }
+  // Cells that have a value, in reading order. Closed cells are skipped by the keyboard and cannot be focused.
+  const { openCells, isOpen } = useMemo(
+    function indexOpenCells() {
+      const cells: GridPosition[] = [];
+      const keys = new Set<string>();
+      yValues.forEach(function eachRow(yVal, row) {
+        xValues.forEach(function eachColumn(xVal, col) {
+          const datum = datumIndex.get(String(xVal))?.get(String(yVal));
+          if (datum !== undefined && resolveColor(valueAccessor(datum), colorBuckets) !== null) {
+            cells.push({ col, row });
+            keys.add(`${col}:${row}`);
+          }
+        });
+      });
+      return {
+        openCells: cells,
+        isOpen: function isOpen(col: number, row: number) {
+          return keys.has(`${col}:${row}`);
+        }
+      };
+    },
+    [xValues, yValues, datumIndex, valueAccessor, colorBuckets]
+  );
 
   /** The next open cell from `(col, row)` stepping by `(dCol, dRow)`, skipping closed cells. */
   function findOpen(col: number, row: number, dCol: number, dRow: number) {
@@ -158,37 +126,24 @@ export function HeatmapPlot(props: HeatmapPlotProps) {
     return null;
   }
 
-  function firstOpenInGrid() {
-    for (let row = 0; row < yValues.length; row++) {
-      for (let col = 0; col < xValues.length; col++) if (isOpen(col, row)) return { col, row };
-    }
-    return null;
-  }
-
-  function lastOpenInGrid() {
-    for (let row = yValues.length - 1; row >= 0; row--) {
-      for (let col = xValues.length - 1; col >= 0; col--) if (isOpen(col, row)) return { col, row };
-    }
-    return null;
-  }
-
   // Roving tabindex: only one cell is a tab stop. It is the last focused cell, or the first open one.
-  const tabStop = activeCell && isOpen(activeCell.col, activeCell.row) ? activeCell : firstOpenInGrid();
+  const tabStop = activeCell && isOpen(activeCell.col, activeCell.row) ? activeCell : (openCells[0] ?? null);
 
-  function moveFocus(target: { col: number; row: number } | null) {
+  function moveFocus(target: GridPosition | null | undefined) {
     if (!target) return;
     setActiveCell(target);
     svgRef.current?.querySelector<SVGRectElement>(`[data-col="${target.col}"][data-row="${target.row}"]`)?.focus();
   }
 
   function onGridKeyDown(event: KeyboardEvent<SVGSVGElement>) {
+    // Only the cells are focusable, so the key event always comes from one of them.
     const target = event.target as SVGElement;
     const col = Number(target.getAttribute('data-col'));
     const row = Number(target.getAttribute('data-row'));
-    if (!target.hasAttribute('data-col')) return;
     // Left and right are visual: in RTL the first column is on the right.
     const inline = rtl ? -1 : 1;
-    let next: { col: number; row: number } | null;
+    const inRow = openCells.filter((cell) => cell.row === row);
+    let next: GridPosition | null | undefined;
     switch (event.key) {
       case 'ArrowRight':
         next = findOpen(col, row, inline, 0);
@@ -203,10 +158,10 @@ export function HeatmapPlot(props: HeatmapPlotProps) {
         next = findOpen(col, row, 0, -1);
         break;
       case 'Home':
-        next = event.ctrlKey ? firstOpenInGrid() : findOpen(-1, row, 1, 0);
+        next = event.ctrlKey ? openCells[0] : inRow[0];
         break;
       case 'End':
-        next = event.ctrlKey ? lastOpenInGrid() : findOpen(xValues.length, row, -1, 0);
+        next = event.ctrlKey ? openCells[openCells.length - 1] : inRow[inRow.length - 1];
         break;
       default:
         return;
@@ -262,8 +217,6 @@ export function HeatmapPlot(props: HeatmapPlotProps) {
             aria-label={ariaLabel}
             aria-labelledby={ariaLabelledBy}
             role="grid"
-            aria-rowcount={yValues.length}
-            aria-colcount={xValues.length}
             onKeyDown={onGridKeyDown}
             {...(desc ? { 'aria-describedby': descId } : {})}
           >
@@ -273,7 +226,7 @@ export function HeatmapPlot(props: HeatmapPlotProps) {
               {yValues.map(function renderRow(yVal, row) {
                 const yKey = String(yVal);
                 return (
-                  <g key={`row-${row}`} role="row" aria-rowindex={row + 1}>
+                  <g key={`row-${row}`} role="row">
                     {xValues.map(function renderCell(xVal, col) {
                       const xKey = String(xVal);
                       const datum = datumAt(col, row);
@@ -282,15 +235,12 @@ export function HeatmapPlot(props: HeatmapPlotProps) {
                       const closed = color === null;
                       const highlighted = !closed && (String(hoveredX) === xKey || String(hoveredY) === yKey);
                       const isTabStop = tabStop?.col === col && tabStop.row === row;
-                      const shownValue = closed
-                        ? closedLabel
-                        : tooltipValueFormatter
-                          ? tooltipValueFormatter(datum as object)
-                          : String(value);
+                      let shownValue = closedLabel;
+                      if (!closed)
+                        shownValue = tooltipValueFormatter ? tooltipValueFormatter(datum as object) : String(value);
 
                       function showCell(event: SyntheticEvent<SVGRectElement>) {
-                        activeCellRef.current = { el: event.currentTarget, datum: datum as object, xVal, yVal };
-                        anchorTooltip();
+                        handleCellEnter(datum as object, xVal, yVal, event.currentTarget);
                       }
 
                       function focusCell(event: SyntheticEvent<SVGRectElement>) {
@@ -304,8 +254,8 @@ export function HeatmapPlot(props: HeatmapPlotProps) {
                           data-col={col}
                           data-row={row}
                           // Each cell is inset by half the gap on every side.
-                          x={(xScale(xKey) ?? 0) + cellPadding / 2}
-                          y={(yScale(yKey) ?? 0) + cellPadding / 2}
+                          x={(xScale(xKey) as number) + cellPadding / 2}
+                          y={(yScale(yKey) as number) + cellPadding / 2}
                           width={Math.max(bandWidth - cellPadding, 0)}
                           height={Math.max(bandHeight - cellPadding, 0)}
                           rx={cellRounding}
@@ -317,12 +267,11 @@ export function HeatmapPlot(props: HeatmapPlotProps) {
                           )}
                           tabIndex={closed ? undefined : isTabStop ? 0 : -1}
                           role="gridcell"
-                          aria-colindex={col + 1}
                           aria-label={`${formatYTick(yKey)}, ${formatXTick(xKey)}: ${shownValue}`}
                           onPointerEnter={!closed ? showCell : undefined}
-                          onPointerLeave={!closed ? leaveCell : undefined}
+                          onPointerLeave={!closed ? handleCellLeave : undefined}
                           onFocus={!closed ? focusCell : undefined}
-                          onBlur={!closed ? leaveCell : undefined}
+                          onBlur={!closed ? handleCellLeave : undefined}
                         />
                       );
                     })}

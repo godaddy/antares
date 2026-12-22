@@ -100,13 +100,12 @@
 }
 
 /*
- * Tooltip portal container. `HeatmapTooltip` measures it and sets `top` and `left` (viewport coordinates), so
- * it opens above the cell, flips below when there is no room, and stays inside the viewport. It is added to
- * `document.body` after the chart, so it paints over the chart's pinned axes without a z-index.
+ * Tooltip portal container. `HeatmapTooltip` places it with `useOverlayPosition`, so it opens above the cell,
+ * flips below when there is no room, and stays inside the viewport. It is added to `document.body` after the
+ * chart and has its own `z-index`, so it paints over the chart's pinned axes.
  */
 .tooltipContainer {
   pointer-events: none;
-  position: fixed;
   width: max-content;
 }
 

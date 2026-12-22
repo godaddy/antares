@@ -64,12 +64,8 @@ export interface HeatmapTooltipData<T extends object> {
   y: string | Date;
   value: number | null;
   bucket: ColorBucket | undefined;
-  /** Horizontal center of the cell, in viewport coordinates. */
-  tooltipX: number;
-  /** Top edge of the cell, in viewport coordinates. */
-  tooltipY: number;
-  /** Bottom edge of the cell, in viewport coordinates. */
-  tooltipBottom: number;
+  /** The hovered or focused cell element the tooltip is placed against. */
+  cell: Element;
 }
 
 interface UseHeatmapOptions<T extends object> {
@@ -188,29 +184,12 @@ export function useHeatmap<T extends object>({
   );
 
   const handleCellEnter = useCallback(
-    function enter(
-      datum: T,
-      xVal: string | Date,
-      yVal: string | Date,
-      cellX: number,
-      cellY: number,
-      cellBottom: number
-    ) {
+    function enter(datum: T, xVal: string | Date, yVal: string | Date, cell: Element) {
       setHoveredX(xVal);
       setHoveredY(yVal);
       const value = valueAccessor(datum);
-      const bucket = resolveBucket(value, colorBuckets);
       showTooltip({
-        tooltipData: {
-          datum,
-          x: xVal,
-          y: yVal,
-          value,
-          bucket,
-          tooltipX: cellX,
-          tooltipY: cellY,
-          tooltipBottom: cellBottom
-        }
+        tooltipData: { datum, x: xVal, y: yVal, value, bucket: resolveBucket(value, colorBuckets), cell }
       });
     },
     [valueAccessor, colorBuckets, showTooltip]
