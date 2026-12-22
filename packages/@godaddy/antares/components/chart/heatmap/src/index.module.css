@@ -1,12 +1,4 @@
 .chart {
-  --chart-font-family: var(--ux-1067ph9);
-  --chart-font-size: 0.794rem;
-  --chart-font-color: var(--ux-145pjib);
-  --chart-gridline-color: var(--ux-97h3vl);
-  --chart-baseline-color: var(--ux-by6mab);
-  --chart-canvas-background: var(--ux-cao06b);
-  --chart-content-gap: var(--ux-a2dzk8);
-
   gap: var(--chart-content-gap);
   width: var(--chart-width, 100%);
   height: var(--chart-height, 100%);
@@ -28,21 +20,19 @@
   display: block;
 }
 
-/* Heatmap cells */
 .cell {
   cursor: pointer;
   outline: none;
 }
 
-/* Row/column emphasis while a cell is hovered or focused */
 .cellHighlighted {
   stroke: color-mix(in oklch, transparent, var(--chart-font-color) 25%);
   stroke-width: 1;
 }
 
 .cell:where(:focus-visible) {
-  outline: 2px solid var(--chart-baseline-color);
-  outline-offset: -2px;
+  outline: 2px solid Highlight;
+  outline-offset: 2px;
 }
 
 /* Closed / null cell: dashed border, no fill */
@@ -55,7 +45,6 @@
   pointer-events: none;
 }
 
-/* Axis labels */
 .axisX :where(text),
 .axisY :where(text) {
   font-family: var(--chart-font-family);
@@ -89,7 +78,7 @@
 }
 
 .legendLabel {
-  font-weight: 600;
+  font-weight: bolder;
 }
 
 .legendSwatch {

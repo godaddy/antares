@@ -1,28 +1,15 @@
-import { useCallback, useEffect, useId, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AxisBottom, AxisLeft, AxisRight } from '@visx/axis';
 import { Group } from '@visx/group';
-import { HeatmapRect } from '@visx/heatmap';
 import { cx } from 'cva';
 import { Box } from '#components/layout/box';
-import type { SyntheticEvent } from 'react';
+import type { KeyboardEvent, SyntheticEvent } from 'react';
 import { useHeatmapContext } from './context.ts';
-import { resolveColor } from './use-heatmap.ts';
+import { makeTickFormat, resolveColor } from './use-heatmap.ts';
 import styles from './index.module.css';
 
 /** Space between the axis labels and the cells (px). */
 const LABEL_GAP = 8;
-
-/** One bin of the dense grid handed to `HeatmapRect`: a row of one column, present or not. */
-interface GridBin<T> {
-  xVal: string | Date;
-  yVal: string | Date;
-  datum: T | undefined;
-}
-
-/** One column of the dense grid: exactly one bin per row, in `yValues` order. */
-interface GridColumn<T> {
-  bins: GridBin<T>[];
-}
 
 /** Font, size and color come from the stylesheet; only anchoring and the hover emphasis are set here. */
 function getTickLabelProps(isHovered: boolean, textAnchor: 'start' | 'middle' | 'end') {
@@ -63,19 +50,20 @@ export function HeatmapPlot(props: HeatmapPlotProps) {
     yTickFormat,
     cellPadding,
     cellRounding,
+    closedLabel,
+    tooltipValueFormatter,
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledBy,
     desc
   } = useHeatmapContext<object>('HeatmapPlot');
   const descId = useId();
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [activeCell, setActiveCell] = useState<{ col: number; row: number } | null>(null);
 
   const { parentRef, chartWidth, margin, xAxisRef, yAxisRef } = layout;
   const {
-    svgRef,
     xValues,
     yValues,
-    xByKey,
-    yByKey,
     datumIndex,
     xScale,
     yScale,
@@ -146,31 +134,85 @@ export function HeatmapPlot(props: HeatmapPlotProps) {
     [parentRef, anchorTooltip]
   );
 
-  // `HeatmapRect` walks columns of bins by index, so a missing cell would shift every later cell into the
-  // wrong row. Normalize to a dense grid: every column has one bin per row, with `datum` undefined when the
-  // data has no cell there.
-  const grid = useMemo(
-    function buildGrid(): GridColumn<object>[] {
-      return xValues.map(function buildColumn(xVal) {
-        const column = datumIndex.get(String(xVal));
-        return {
-          bins: yValues.map(function buildBin(yVal) {
-            return { xVal, yVal, datum: column?.get(String(yVal)) };
-          })
-        };
-      });
-    },
-    [xValues, yValues, datumIndex]
-  );
+  const formatXTick = useMemo(() => makeTickFormat(xValues, xTickFormat), [xValues, xTickFormat]);
+  const formatYTick = useMemo(() => makeTickFormat(yValues, yTickFormat), [yValues, yTickFormat]);
 
-  // Band scales key on strings, so recover the original category (e.g. a Date) before formatting.
-  function formatXTick(v: unknown) {
-    const original = xByKey.get(String(v)) as string | Date;
-    return xTickFormat ? xTickFormat(original) : String(original);
+  function datumAt(col: number, row: number) {
+    return datumIndex.get(String(xValues[col]))?.get(String(yValues[row]));
   }
-  function formatYTick(v: unknown) {
-    const original = yByKey.get(String(v)) as string | Date;
-    return yTickFormat ? yTickFormat(original) : String(original);
+
+  function isOpen(col: number, row: number) {
+    const datum = datumAt(col, row);
+    return datum !== undefined && resolveColor(valueAccessor(datum), colorBuckets) !== null;
+  }
+
+  /** The next open cell from `(col, row)` stepping by `(dCol, dRow)`, skipping closed cells. */
+  function findOpen(col: number, row: number, dCol: number, dRow: number) {
+    let c = col + dCol;
+    let r = row + dRow;
+    while (c >= 0 && c < xValues.length && r >= 0 && r < yValues.length) {
+      if (isOpen(c, r)) return { col: c, row: r };
+      c += dCol;
+      r += dRow;
+    }
+    return null;
+  }
+
+  function firstOpenInGrid() {
+    for (let row = 0; row < yValues.length; row++) {
+      for (let col = 0; col < xValues.length; col++) if (isOpen(col, row)) return { col, row };
+    }
+    return null;
+  }
+
+  function lastOpenInGrid() {
+    for (let row = yValues.length - 1; row >= 0; row--) {
+      for (let col = xValues.length - 1; col >= 0; col--) if (isOpen(col, row)) return { col, row };
+    }
+    return null;
+  }
+
+  // Roving tabindex: only one cell is a tab stop. It is the last focused cell, or the first open one.
+  const tabStop = activeCell && isOpen(activeCell.col, activeCell.row) ? activeCell : firstOpenInGrid();
+
+  function moveFocus(target: { col: number; row: number } | null) {
+    if (!target) return;
+    setActiveCell(target);
+    svgRef.current?.querySelector<SVGRectElement>(`[data-col="${target.col}"][data-row="${target.row}"]`)?.focus();
+  }
+
+  function onGridKeyDown(event: KeyboardEvent<SVGSVGElement>) {
+    const target = event.target as SVGElement;
+    const col = Number(target.getAttribute('data-col'));
+    const row = Number(target.getAttribute('data-row'));
+    if (!target.hasAttribute('data-col')) return;
+    // Left and right are visual: in RTL the first column is on the right.
+    const inline = rtl ? -1 : 1;
+    let next: { col: number; row: number } | null;
+    switch (event.key) {
+      case 'ArrowRight':
+        next = findOpen(col, row, inline, 0);
+        break;
+      case 'ArrowLeft':
+        next = findOpen(col, row, -inline, 0);
+        break;
+      case 'ArrowDown':
+        next = findOpen(col, row, 0, 1);
+        break;
+      case 'ArrowUp':
+        next = findOpen(col, row, 0, -1);
+        break;
+      case 'Home':
+        next = event.ctrlKey ? firstOpenInGrid() : findOpen(-1, row, 1, 0);
+        break;
+      case 'End':
+        next = event.ctrlKey ? lastOpenInGrid() : findOpen(xValues.length, row, -1, 0);
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    moveFocus(next);
   }
 
   // Tick marks are hidden through CSS (transparent stroke via `tickClassName`), not `hideTicks`: with
@@ -219,49 +261,53 @@ export function HeatmapPlot(props: HeatmapPlotProps) {
             className={styles.cells}
             aria-label={ariaLabel}
             aria-labelledby={ariaLabelledBy}
-            role="img"
+            role="grid"
+            aria-rowcount={yValues.length}
+            aria-colcount={xValues.length}
+            onKeyDown={onGridKeyDown}
             {...(desc ? { 'aria-describedby': descId } : {})}
           >
             {desc && <desc id={descId}>{desc}</desc>}
 
             <Group top={margin.top} left={margin.left}>
-              {/* Cells. `HeatmapRect` places a cell at `x0 + xScale(column)` and `yScale(row) + gap`, with a
-                  width of `binWidth - gap`; the offsets below inset each cell by half the gap on every side. */}
-              <HeatmapRect<GridColumn<object>, GridBin<object>>
-                data={grid}
-                binWidth={bandWidth}
-                binHeight={bandHeight}
-                gap={cellPadding}
-                x0={cellPadding / 2}
-                xScale={(column) => xScale(String(xValues[column])) as number}
-                yScale={(row) => (yScale(String(yValues[row])) as number) - cellPadding / 2}
-              >
-                {(columns) =>
-                  columns.flatMap(function renderColumn(cells) {
-                    return cells.map(function renderCell(cell) {
-                      const { xVal, yVal, datum } = cell.bin;
+              {yValues.map(function renderRow(yVal, row) {
+                const yKey = String(yVal);
+                return (
+                  <g key={`row-${row}`} role="row" aria-rowindex={row + 1}>
+                    {xValues.map(function renderCell(xVal, col) {
                       const xKey = String(xVal);
-                      const yKey = String(yVal);
+                      const datum = datumAt(col, row);
                       const value = datum ? valueAccessor(datum) : null;
                       const color = resolveColor(value, colorBuckets);
                       const closed = color === null;
-                      const cellW = Math.max(cell.width, 0);
-                      const cellH = Math.max(cell.height, 0);
                       const highlighted = !closed && (String(hoveredX) === xKey || String(hoveredY) === yKey);
+                      const isTabStop = tabStop?.col === col && tabStop.row === row;
+                      const shownValue = closed
+                        ? closedLabel
+                        : tooltipValueFormatter
+                          ? tooltipValueFormatter(datum as object)
+                          : String(value);
 
                       function showCell(event: SyntheticEvent<SVGRectElement>) {
                         activeCellRef.current = { el: event.currentTarget, datum: datum as object, xVal, yVal };
                         anchorTooltip();
                       }
 
+                      function focusCell(event: SyntheticEvent<SVGRectElement>) {
+                        setActiveCell({ col, row });
+                        showCell(event);
+                      }
+
                       return (
                         <rect
-                          // Index-based: category labels can contain '-' (e.g. "2024-01"), which would collide.
-                          key={`cell-${cell.column}-${cell.row}`}
-                          x={cell.x}
-                          y={cell.y}
-                          width={cellW}
-                          height={cellH}
+                          key={`cell-${col}-${row}`}
+                          data-col={col}
+                          data-row={row}
+                          // Each cell is inset by half the gap on every side.
+                          x={(xScale(xKey) ?? 0) + cellPadding / 2}
+                          y={(yScale(yKey) ?? 0) + cellPadding / 2}
+                          width={Math.max(bandWidth - cellPadding, 0)}
+                          height={Math.max(bandHeight - cellPadding, 0)}
                           rx={cellRounding}
                           fill={color ?? 'none'}
                           className={cx(
@@ -269,23 +315,23 @@ export function HeatmapPlot(props: HeatmapPlotProps) {
                             closed && styles.cellClosed,
                             highlighted && styles.cellHighlighted
                           )}
-                          tabIndex={closed ? -1 : 0}
-                          role={closed ? 'presentation' : 'img'}
-                          aria-label={closed ? undefined : `${String(yVal)}, ${String(xVal)}: ${String(value)}`}
+                          tabIndex={closed ? undefined : isTabStop ? 0 : -1}
+                          role="gridcell"
+                          aria-colindex={col + 1}
+                          aria-label={`${formatYTick(yKey)}, ${formatXTick(xKey)}: ${shownValue}`}
                           onPointerEnter={!closed ? showCell : undefined}
                           onPointerLeave={!closed ? leaveCell : undefined}
-                          onFocus={!closed ? showCell : undefined}
+                          onFocus={!closed ? focusCell : undefined}
                           onBlur={!closed ? leaveCell : undefined}
                         />
                       );
-                    });
-                  })
-                }
-              </HeatmapRect>
+                    })}
+                  </g>
+                );
+              })}
             </Group>
           </svg>
 
-          {/* Row labels, pinned to the inline start edge. They scroll up and down with the cells. */}
           {yLabels && (
             <div className={styles.yAxisLayer} style={{ width: yAxisWidth }}>
               {/* Laid out left to right even in RTL: SVG `text-anchor="start"` follows the text direction, so in
@@ -321,7 +367,6 @@ export function HeatmapPlot(props: HeatmapPlotProps) {
             </div>
           )}
 
-          {/* Column labels, pinned to the bottom edge. They scroll sideways with the cells. */}
           {xLabels && (
             <div className={styles.xAxisLayer} style={{ height: margin.bottom }}>
               <svg width={svgWidth} height={margin.bottom} aria-hidden="true">

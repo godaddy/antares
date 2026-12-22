@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo } from 'react';
+import type { ReactNode } from 'react';
 import { useLocale } from 'react-aria-components';
 import { cx } from 'cva';
 import { Flex } from '#components/layout/flex';
@@ -9,28 +9,42 @@ import { HeatmapLegend } from './heatmap-legend.tsx';
 import { HeatmapPlot } from './heatmap-plot.tsx';
 import { HeatmapTooltip, type HeatmapTooltipRenderProps } from './heatmap-tooltip.tsx';
 import { useHeatmap, defaultXAccessor, defaultYAccessor, defaultValueAccessor } from './use-heatmap.ts';
+import { chartTheme } from '#components/chart/_internal/chart-theme';
 import styles from './index.module.css';
 
-export type { ColorBucket, HeatmapTooltipRenderProps };
+export type { HeatmapTooltipRenderProps };
 export { HeatmapPlot, type HeatmapPlotProps } from './heatmap-plot.tsx';
 export { HeatmapLegend, type HeatmapLegendProps } from './heatmap-legend.tsx';
 export { HeatmapTooltip, type HeatmapTooltipProps } from './heatmap-tooltip.tsx';
 
 /**
- * Props for HeatmapChart.
+ * Accessors that map a datum to its column, row and value.
+ * @template T - The data point type.
+ */
+export interface HeatmapAccessors<T> {
+  /** Extract the column category (x) from a datum. */
+  xAccessor: (d: T) => string | Date;
+  /** Extract the row category (y) from a datum. */
+  yAccessor: (d: T) => string | Date;
+  /** Extract the numeric value from a datum. null renders a closed cell. */
+  valueAccessor: (d: T) => number | null;
+}
+
+/** Accessors are optional for `HeatmapCell` data and required for any other data shape. */
+type HeatmapAccessorRequirement<T> = T extends HeatmapCell ? Partial<HeatmapAccessors<T>> : HeatmapAccessors<T>;
+
+/**
+ * Props for HeatmapChart. `xAccessor`, `yAccessor` and `valueAccessor` are optional for `HeatmapCell` data
+ * and required for any other data shape.
  * @template T - The data point type. Defaults to HeatmapCell.
  * @public
  */
-export interface HeatmapChartProps<T extends object = HeatmapCell> {
+export type HeatmapChartProps<T extends object = HeatmapCell> = HeatmapChartPropsBase<T> &
+  HeatmapAccessorRequirement<T>;
+
+export interface HeatmapChartPropsBase<T extends object> {
   /** Flat array of cells to display. */
   data: T[];
-
-  /** Extract the column category (x) from a datum. Required when T ≠ HeatmapCell. */
-  xAccessor?: (d: T) => string | Date;
-  /** Extract the row category (y) from a datum. Required when T ≠ HeatmapCell. */
-  yAccessor?: (d: T) => string | Date;
-  /** Extract the numeric value from a datum. null renders a closed cell. */
-  valueAccessor?: (d: T) => number | null;
 
   /** Explicit ordered list of X categories (columns). Derived from data when omitted. */
   xDomain?: (string | Date)[];
@@ -159,9 +173,9 @@ const ALIGN_TO_JUSTIFY = { start: 'flex-start', center: 'center', end: 'flex-end
 export function HeatmapChart<T extends object = HeatmapCell>(props: HeatmapChartProps<T>) {
   const {
     data,
-    xAccessor = defaultXAccessor as unknown as (d: T) => string | Date,
-    yAccessor = defaultYAccessor as unknown as (d: T) => string | Date,
-    valueAccessor = defaultValueAccessor as unknown as (d: T) => number | null,
+    xAccessor = defaultXAccessor,
+    yAccessor = defaultYAccessor,
+    valueAccessor = defaultValueAccessor,
     xDomain,
     yDomain,
     xTickFormat,
@@ -188,7 +202,7 @@ export function HeatmapChart<T extends object = HeatmapCell>(props: HeatmapChart
     'aria-labelledby': ariaLabelledBy,
     desc,
     className
-  } = props;
+  } = props as HeatmapChartPropsBase<T> & Partial<HeatmapAccessors<T>>;
 
   const { direction } = useLocale();
   const rtl = direction === 'rtl';
@@ -201,7 +215,7 @@ export function HeatmapChart<T extends object = HeatmapCell>(props: HeatmapChart
   const layout = useScrollableXYChart();
   const { chartWidth, chartHeight, minHeight: minChartHeight, margin } = layout;
 
-  const heatmap = useHeatmap({
+  const heatmap = useHeatmap<T>({
     data,
     xAccessor,
     yAccessor,
@@ -242,18 +256,12 @@ export function HeatmapChart<T extends object = HeatmapCell>(props: HeatmapChart
     desc
   };
 
-  const content = useMemo(
-    function resolveContent() {
-      if (children !== undefined) return children;
-      return (
-        <>
-          <HeatmapPlot />
-          {colorLegend && <HeatmapLegend />}
-          <HeatmapTooltip<T>>{renderTooltip}</HeatmapTooltip>
-        </>
-      );
-    },
-    [children, colorLegend, renderTooltip]
+  const content = children ?? (
+    <>
+      <HeatmapPlot />
+      {colorLegend && <HeatmapLegend />}
+      <HeatmapTooltip<T>>{renderTooltip}</HeatmapTooltip>
+    </>
   );
 
   return (
@@ -262,7 +270,7 @@ export function HeatmapChart<T extends object = HeatmapCell>(props: HeatmapChart
         direction="column"
         dir={direction}
         justifyContent={ALIGN_TO_JUSTIFY[align]}
-        className={cx(styles.chart, className)}
+        className={cx(chartTheme, styles.chart, className)}
         style={{
           ['--chart-width' as string]: width !== undefined ? `${width}px` : undefined,
           ['--chart-height' as string]: height !== undefined ? `${height}px` : undefined

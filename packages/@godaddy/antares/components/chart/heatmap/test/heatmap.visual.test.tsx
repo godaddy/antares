@@ -5,6 +5,7 @@ import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 import { RTLProvider } from '#utils/rtl-locale-provider.tsx';
 import { waitForSelector } from '#test/utils/wait-for-selector.ts';
+import { layoutSettled } from '#test/utils/wait-for-layout.ts';
 import { resetPointer } from '#test/utils/test-helpers.tsx';
 import { ComposedLegendHeaderExample } from '../examples/composed-legend-header';
 import { ComposedTitleFooterExample } from '../examples/composed-title-footer';
@@ -34,7 +35,7 @@ async function renderExampleAndWait(children: ReactNode, width = 800) {
   const result = await render(<div style={{ width: `${width}px` }}>{children}</div>);
   await waitForSelector(result.container, 'svg');
   // Margins are measured after mount (resize debounce plus a frame), so wait for the layout to settle.
-  await new Promise((resolve) => setTimeout(resolve, 600));
+  await layoutSettled(result.container);
 
   return result;
 }

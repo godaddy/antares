@@ -34,11 +34,6 @@ const SSR_EXAMPLES: Array<[string, React.ComponentType]> = [
 
 describe('@godaddy/antares', function antares() {
   describe('#HeatmapChart', function heatmapTests() {
-    it('does not render SVG on SSR (dimensions from parent ResizeObserver)', function noSvgOnSsr() {
-      const result = renderToString(<DefaultExample />);
-      expect(result).not.toContain('<svg');
-    });
-
     it.each(SSR_EXAMPLES)('renders %s example without error', function ssrSnapshot(_name, Example) {
       const result = renderToString(<Example />);
       expect(result).toMatchSnapshot();

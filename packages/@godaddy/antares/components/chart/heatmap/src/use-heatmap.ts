@@ -1,10 +1,8 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { scaleBand } from '@visx/scale';
 import { useTooltip } from '@visx/tooltip';
 import type { ScaleBand } from 'd3-scale';
 import type { ColorBucket, HeatmapCell } from '../../types.ts';
-
-export type { ColorBucket };
 
 /**
  * Resolves the bucket for a cell value using a discrete threshold bucket list: the first bucket whose
@@ -25,6 +23,39 @@ function resolveBucket(value: number | null | undefined, buckets: ColorBucket[])
  */
 export function resolveColor(value: number | null | undefined, buckets: ColorBucket[]): string | null {
   return resolveBucket(value, buckets)?.color ?? null;
+}
+
+/**
+ * The distinct categories of `data` in first-seen order. Two categories are the same when their string forms
+ * match, because the band scales work on string keys.
+ */
+function uniqueCategories<T>(data: T[], accessor: (d: T) => string | Date): (string | Date)[] {
+  const seen = new Set<string>();
+  const result: (string | Date)[] = [];
+  for (const d of data) {
+    const category = accessor(d);
+    const key = String(category);
+    if (!seen.has(key)) {
+      seen.add(key);
+      result.push(category);
+    }
+  }
+  return result;
+}
+
+/**
+ * Builds a label formatter for a band-scale axis. The scale hands back string keys, so the formatter looks up
+ * the original category (for example a `Date`) before calling `format`, so it receives what the types promise.
+ */
+export function makeTickFormat(
+  categories: (string | Date)[],
+  format?: (v: string | Date) => string
+): (key: unknown) => string {
+  const byKey = new Map(categories.map((v) => [String(v), v] as const));
+  return function formatTick(key: unknown) {
+    const original = byKey.get(String(key)) ?? String(key);
+    return format ? format(original) : String(original);
+  };
 }
 
 export interface HeatmapTooltipData<T extends object> {
@@ -80,62 +111,24 @@ export function useHeatmap<T extends object>({
   margin,
   rtl = false
 }: UseHeatmapOptions<T>) {
-  const svgRef = useRef<SVGSVGElement>(null);
   const [hoveredX, setHoveredX] = useState<string | Date | null>(null);
   const [hoveredY, setHoveredY] = useState<string | Date | null>(null);
-  const { tooltipData, tooltipLeft, tooltipTop, tooltipOpen, showTooltip, hideTooltip } =
-    useTooltip<HeatmapTooltipData<T>>();
+  const { tooltipData, tooltipOpen, showTooltip, hideTooltip } = useTooltip<HeatmapTooltipData<T>>();
 
   const xValues = useMemo(
     function deriveXValues() {
-      if (xDomain) return xDomain;
-      const seen = new Set<string>();
-      const result: (string | Date)[] = [];
-      for (const d of data) {
-        const key = String(xAccessor(d));
-        if (!seen.has(key)) {
-          seen.add(key);
-          result.push(xAccessor(d));
-        }
-      }
-      return result;
+      return xDomain ?? uniqueCategories(data, xAccessor);
     },
     [data, xAccessor, xDomain]
   );
 
   const yValues = useMemo(
     function deriveYValues() {
-      if (yDomain) return yDomain;
-      const seen = new Set<string>();
-      const result: (string | Date)[] = [];
-      for (const d of data) {
-        const key = String(yAccessor(d));
-        if (!seen.has(key)) {
-          seen.add(key);
-          result.push(yAccessor(d));
-        }
-      }
-      return result;
+      return yDomain ?? uniqueCategories(data, yAccessor);
     },
     [data, yAccessor, yDomain]
   );
 
-  // The band scales work on string keys, so tick values come back as strings. These maps recover the
-  // original category (e.g. a Date) so custom tick formatters receive what the types promise.
-  const xByKey = useMemo(
-    function buildXByKey() {
-      return new Map(xValues.map((v) => [String(v), v] as const));
-    },
-    [xValues]
-  );
-  const yByKey = useMemo(
-    function buildYByKey() {
-      return new Map(yValues.map((v) => [String(v), v] as const));
-    },
-    [yValues]
-  );
-
-  // Two-level index: xKey -> yKey -> datum
   const datumIndex = useMemo(
     function buildIndex() {
       const index = new Map<string, Map<string, T>>();
@@ -208,8 +201,6 @@ export function useHeatmap<T extends object>({
       const value = valueAccessor(datum);
       const bucket = resolveBucket(value, colorBuckets);
       showTooltip({
-        tooltipLeft: cellX,
-        tooltipTop: cellY,
         tooltipData: {
           datum,
           x: xVal,
@@ -235,7 +226,6 @@ export function useHeatmap<T extends object>({
   );
 
   return {
-    svgRef,
     xValues,
     yValues,
     datumIndex,
@@ -245,26 +235,23 @@ export function useHeatmap<T extends object>({
     svgHeight,
     naturalHeight,
     maxHeight,
-    effectiveInnerWidth,
-    effectiveInnerHeight,
-    xByKey,
-    yByKey,
     hoveredX,
     hoveredY,
     handleCellEnter,
     handleCellLeave,
-    tooltip: { tooltipData, tooltipLeft, tooltipTop, tooltipOpen }
+    tooltip: { tooltipData, tooltipOpen }
   };
 }
 
-export function defaultXAccessor(d: HeatmapCell): string | Date {
-  return d.x;
+/** Default accessors for `HeatmapCell` data. Generic so they fit any `T` the chart is typed with. */
+export function defaultXAccessor<T extends object>(d: T): string | Date {
+  return (d as unknown as HeatmapCell).x;
 }
 
-export function defaultYAccessor(d: HeatmapCell): string | Date {
-  return d.y;
+export function defaultYAccessor<T extends object>(d: T): string | Date {
+  return (d as unknown as HeatmapCell).y;
 }
 
-export function defaultValueAccessor(d: HeatmapCell): number | null {
-  return d.value;
+export function defaultValueAccessor<T extends object>(d: T): number | null {
+  return (d as unknown as HeatmapCell).value;
 }

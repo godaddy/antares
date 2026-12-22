@@ -1,19 +1,14 @@
 import type React from 'react';
 import { useState } from 'react';
-import {
-  HeatmapChart,
-  HeatmapLegend,
-  HeatmapPlot,
-  HeatmapTooltip,
-  type HeatmapChartProps,
-  type ColorBucket
-} from '../src';
+import type { ColorBucket, HeatmapChartProps } from '@godaddy/antares';
+import { OutsideChartExample, TestbedExample, TestbedPartsExample } from '../examples/testbed.tsx';
 import { render } from 'vitest-browser-react';
 import { page, userEvent } from 'vitest/browser';
 import { describe, it, vi } from 'vitest';
 import assume from 'assume';
 import { RTLProvider } from '#utils/rtl-locale-provider.tsx';
 import { waitForSelector } from '#test/utils/wait-for-selector.ts';
+import { layoutSettled, nextFrame } from '#test/utils/wait-for-layout.ts';
 
 const COLOR_BUCKETS: ColorBucket[] = [
   { min: 0, max: 100, color: '#dbeafe', label: '0–100' },
@@ -36,46 +31,15 @@ async function renderAndWait(component: React.ReactElement) {
   return result;
 }
 
-/**
- * Waits until the chart's layout has settled: the first margin measurement happens after mount (resize
- * debounce plus a frame), so the plot is only stable once its size has stopped changing for a few frames.
- */
-async function layoutSettled(container: Element) {
-  function readSize() {
-    const svg = container.querySelector('svg');
-    if (!svg) return '';
-    return `${svg.getAttribute('width')}x${svg.getAttribute('height')}:${container.querySelector('g')?.getAttribute('transform')}`;
-  }
-  let last = '';
-  let stable = 0;
-  await vi.waitFor(
-    async function sizeStopsChanging() {
-      await nextFrame();
-      const now = readSize();
-      stable = now === last ? stable + 1 : 0;
-      last = now;
-      // The shared scroll hook debounces its parent measurement by 150ms (about 9 frames), so the size has to
-      // hold for longer than that before it can be trusted.
-      if (stable < 20) throw new Error(`layout still changing: ${now}`);
-    },
-    { timeout: 4000, interval: 16 }
-  );
-}
-
 /** Waits for several frames, for checks that something does NOT happen and so have no condition to await. */
 async function frames(count: number) {
   for (let i = 0; i < count; i++) await nextFrame();
 }
 
-/** Waits for a frame, so a layout or scroll change that was just made has been applied. */
-function nextFrame() {
-  return new Promise((r) => requestAnimationFrame(() => r(null)));
-}
-
 async function renderHeatmap(args: Partial<HeatmapChartProps> = {}, options?: { useRtlI18n?: boolean }) {
   const chart = (
     <div style={{ width: '800px', height: '400px' }}>
-      <HeatmapChart data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS} {...args} />
+      <TestbedExample data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS} {...args} />
     </div>
   );
 
@@ -90,22 +54,137 @@ describe('@godaddy/antares', function antares() {
       assume(svg).exists();
     });
 
-    it('renders cells for data points', async function rendersCells() {
-      const { container } = await renderHeatmap();
+    it('renders every cell as a grid cell inside a labelled grid', async function rendersGrid() {
+      const { container } = await renderHeatmap({ 'aria-label': 'Busiest hours' });
       const svg = container.querySelector('svg');
-      assume(svg).exists();
-
-      const cells = svg?.querySelectorAll('rect[role="img"]');
-      assume(cells!.length).is.at.least(1);
+      assume(svg?.getAttribute('role')).equals('grid');
+      assume(svg?.getAttribute('aria-label')).equals('Busiest hours');
+      assume(svg?.querySelectorAll('[role="row"]').length).equals(3);
+      assume(svg?.querySelectorAll('rect[role="gridcell"]').length).equals(6);
     });
 
-    it('renders closed cells with dashed style for null values', async function rendersClosed() {
+    it('renders a colored, focusable cell for each value', async function rendersCells() {
       const { container } = await renderHeatmap();
-      const svg = container.querySelector('svg');
-      assume(svg).exists();
+      const cells = container.querySelectorAll('rect[role="gridcell"][tabindex]');
+      assume(cells.length).equals(5);
+    });
 
-      const closedCells = svg?.querySelectorAll('rect[role="presentation"]');
-      assume(closedCells!.length).is.at.least(1);
+    it('renders a labelled, unfocusable closed cell for a null value', async function rendersClosed() {
+      const { container } = await renderHeatmap();
+      const closedCells = container.querySelectorAll('rect[role="gridcell"]:not([tabindex])');
+      assume(closedCells.length).equals(1);
+      assume(closedCells[0].getAttribute('aria-label')).equals('Evening, Mon: No data');
+    });
+
+    describe('#keyboard', function keyboardTests() {
+      function activeLabel() {
+        return document.activeElement?.getAttribute('aria-label');
+      }
+
+      it('has a single tab stop for the whole grid', async function singleTabStop() {
+        const { container } = await renderHeatmap();
+        const stops = container.querySelectorAll('rect[tabindex="0"]');
+        assume(stops.length).equals(1);
+        assume(stops[0].getAttribute('aria-label')).equals('Morning, Mon: 50');
+      });
+
+      it('moves between cells with the arrow keys', async function arrows() {
+        const { container } = await renderHeatmap();
+        (container.querySelector('rect[tabindex="0"]') as SVGElement).focus();
+        assume(activeLabel()).equals('Morning, Mon: 50');
+
+        await userEvent.keyboard('{ArrowRight}');
+        assume(activeLabel()).equals('Morning, Tue: 120');
+        await userEvent.keyboard('{ArrowDown}');
+        assume(activeLabel()).equals('Afternoon, Tue: 380');
+        await userEvent.keyboard('{ArrowLeft}');
+        assume(activeLabel()).equals('Afternoon, Mon: 200');
+        await userEvent.keyboard('{ArrowUp}');
+        assume(activeLabel()).equals('Morning, Mon: 50');
+      });
+
+      it('skips closed cells and stays put at the edge', async function skipsClosed() {
+        const { container } = await renderHeatmap();
+        (container.querySelector('rect[tabindex="0"]') as SVGElement).focus();
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        // The cell below "Afternoon, Mon" is closed, so there is nowhere further to go.
+        assume(activeLabel()).equals('Afternoon, Mon: 200');
+        await userEvent.keyboard('{ArrowLeft}');
+        assume(activeLabel()).equals('Afternoon, Mon: 200');
+      });
+
+      it('jumps with Home, End, Ctrl+Home and Ctrl+End', async function homeEnd() {
+        const { container } = await renderHeatmap();
+        (container.querySelector('rect[tabindex="0"]') as SVGElement).focus();
+        await userEvent.keyboard('{End}');
+        assume(activeLabel()).equals('Morning, Tue: 120');
+        await userEvent.keyboard('{Home}');
+        assume(activeLabel()).equals('Morning, Mon: 50');
+        await userEvent.keyboard('{Control>}{End}{/Control}');
+        assume(activeLabel()).equals('Evening, Tue: 80');
+        await userEvent.keyboard('{Control>}{Home}{/Control}');
+        assume(activeLabel()).equals('Morning, Mon: 50');
+      });
+
+      it('makes the last focused cell the tab stop', async function rovingTabStop() {
+        const { container } = await renderHeatmap();
+        (container.querySelector('rect[tabindex="0"]') as SVGElement).focus();
+        await userEvent.keyboard('{ArrowRight}');
+        const stops = container.querySelectorAll('rect[tabindex="0"]');
+        assume(stops.length).equals(1);
+        assume(stops[0].getAttribute('aria-label')).equals('Morning, Tue: 120');
+      });
+
+      it('ignores other keys', async function otherKeys() {
+        const { container } = await renderHeatmap();
+        (container.querySelector('rect[tabindex="0"]') as SVGElement).focus();
+        await userEvent.keyboard('a');
+        assume(activeLabel()).equals('Morning, Mon: 50');
+      });
+
+      it('follows the visual direction in RTL', async function rtlArrows() {
+        const { container } = await renderHeatmap({}, { useRtlI18n: true });
+        (container.querySelector('rect[tabindex="0"]') as SVGElement).focus();
+        // The first column is on the right, so moving left reaches the second column.
+        await userEvent.keyboard('{ArrowLeft}');
+        assume(activeLabel()).equals('Morning, Tue: 120');
+        await userEvent.keyboard('{ArrowRight}');
+        assume(activeLabel()).equals('Morning, Mon: 50');
+      });
+
+      it('opens the tooltip for the focused cell', async function tooltipOnArrow() {
+        const { container } = await renderHeatmap();
+        (container.querySelector('rect[tabindex="0"]') as SVGElement).focus();
+        await userEvent.keyboard('{ArrowRight}');
+        await waitForSelector(document.body, '[class*="tooltipContainer"]');
+        assume(document.body.querySelector('[class*="tooltipContainer"]')?.textContent).contains('120');
+      });
+    });
+
+    describe('#cell labels', function cellLabelTests() {
+      it('names each cell with the axis and tooltip formatters', async function formatted() {
+        const { container } = await renderHeatmap({
+          xTickFormat: (v) => `col-${String(v)}`,
+          yTickFormat: (v) => `row-${String(v)}`,
+          tooltipValueFormatter: (d) => `${d.value} visitors`
+        });
+        const labels = [...container.querySelectorAll('rect[role="gridcell"]')].map((c) =>
+          c.getAttribute('aria-label')
+        );
+        assume(labels).includes('row-Morning, col-Mon: 50 visitors');
+        assume(labels).includes('row-Evening, col-Mon: No data');
+      });
+
+      it('reads Date categories the way the axis shows them', async function dates() {
+        const jan5 = new Date(2026, 0, 5);
+        const { container } = await renderHeatmap({
+          data: [{ x: jan5, y: 'Morning', value: 10 }],
+          xTickFormat: (v) => (v instanceof Date ? `${v.getMonth() + 1}/${v.getDate()}` : String(v))
+        });
+        const label = container.querySelector('rect[role="gridcell"]')?.getAttribute('aria-label');
+        assume(label).equals('Morning, 1/5: 10');
+      });
     });
 
     it('renders X-axis when xLabels is true', async function xLabels() {
@@ -146,7 +225,7 @@ describe('@godaddy/antares', function antares() {
 
     describe('#tap target size', function tapTargetTests() {
       function cellBox(container: Element) {
-        return container.querySelector('rect[role="img"]')!.getBoundingClientRect();
+        return container.querySelector('rect[role="gridcell"][tabindex]')!.getBoundingClientRect();
       }
 
       async function renderWide(args: Partial<HeatmapChartProps> = {}, width = 800) {
@@ -154,7 +233,7 @@ describe('@godaddy/antares', function antares() {
         const data = ['Mon', 'Tue', 'Wed'].flatMap((y) => columns.map((x, j) => ({ x, y, value: j * 10 })));
         const result = await renderAndWait(
           <div style={{ width: `${width}px` }}>
-            <HeatmapChart data={data} colorBuckets={COLOR_BUCKETS} {...args} />
+            <TestbedExample data={data} colorBuckets={COLOR_BUCKETS} {...args} />
           </div>
         );
         await layoutSettled(result.container);
@@ -196,7 +275,7 @@ describe('@godaddy/antares', function antares() {
     describe('#optional parts and formatters', function optionalPartsTests() {
       it('opens the tooltip with both axes hidden', async function tooltipWithoutAxes() {
         const { container } = await renderHeatmap({ xLabels: false, yLabels: false });
-        const cell = container.querySelector('rect[role="img"]') as SVGElement;
+        const cell = container.querySelector('rect[role="gridcell"][tabindex]') as SVGElement;
         cell.focus({ preventScroll: true });
         await waitForSelector(document.body, '[class*="tooltipContainer"]');
         assume(document.body.querySelector('[class*="tooltipContainer"]')).exists();
@@ -212,14 +291,14 @@ describe('@godaddy/antares', function antares() {
 
       it('shows no tooltip when the render function returns null', async function nullTooltip() {
         const { container } = await renderHeatmap({ renderTooltip: () => null });
-        (container.querySelector('rect[role="img"]') as SVGElement).focus({ preventScroll: true });
+        (container.querySelector('rect[role="gridcell"][tabindex]') as SVGElement).focus({ preventScroll: true });
         await frames(6);
         assume(document.body.querySelector('[class*="tooltipContainer"]')).is.a('null');
       });
 
       it('shows no tooltip when the render function returns false', async function falseTooltip() {
         const { container } = await renderHeatmap({ renderTooltip: () => false });
-        (container.querySelector('rect[role="img"]') as SVGElement).focus({ preventScroll: true });
+        (container.querySelector('rect[role="gridcell"][tabindex]') as SVGElement).focus({ preventScroll: true });
         await frames(6);
         assume(document.body.querySelector('[class*="tooltipContainer"]')).is.a('null');
       });
@@ -243,7 +322,7 @@ describe('@godaddy/antares', function antares() {
         const label = container.querySelector('.visx-axis-bottom text') as SVGTextElement;
         const before = getComputedStyle(label);
         assume(before.strokeWidth === '0px' || before.stroke === 'none').is.true();
-        await userEvent.hover(container.querySelector('rect[role="img"]') as Element);
+        await userEvent.hover(container.querySelector('rect[role="gridcell"][tabindex]') as Element);
         await nextFrame();
         const hovered = [...container.querySelectorAll('.visx-axis-bottom text')].find(
           (t) => getComputedStyle(t).strokeWidth !== '0px' && getComputedStyle(t).stroke !== 'none'
@@ -261,7 +340,7 @@ describe('@godaddy/antares', function antares() {
         const { container } = await renderHeatmap({ data });
         await layoutSettled(container);
         const svg = container.querySelector('svg') as SVGSVGElement;
-        const cells = [...container.querySelectorAll('rect[role="img"]')] as SVGElement[];
+        const cells = [...container.querySelectorAll('rect[role="gridcell"][tabindex]')] as SVGElement[];
         // Measured in the SVG's own coordinates: hovering can scroll the page in a small viewport, which
         // moves everything on screen without the grid itself changing.
         function layout() {
@@ -287,11 +366,11 @@ describe('@godaddy/antares', function antares() {
         const data = days.flatMap((y, i) => hours.map((x, j) => ({ x, y, value: (i * 7 + j * 13) % 400 })));
         const { container } = await renderAndWait(
           <div style={{ width: '500px', height: '260px' }}>
-            <HeatmapChart data={data} colorBuckets={COLOR_BUCKETS} colorLegend={false} />
+            <TestbedExample data={data} colorBuckets={COLOR_BUCKETS} colorLegend={false} />
           </div>
         );
         await layoutSettled(container);
-        const cell = [...container.querySelectorAll('rect[role="img"]')][30] as SVGElement;
+        const cell = [...container.querySelectorAll('rect[role="gridcell"][tabindex]')][30] as SVGElement;
         const area = container.querySelector('svg')!.closest('[class*="area"]') as HTMLElement;
         // Keyboard focus has no pointer to re-target after a scroll, so only the tooltip's own anchoring can
         // keep it on the cell (a hovered cell is re-targeted by the browser's own pointer events).
@@ -319,11 +398,11 @@ describe('@godaddy/antares', function antares() {
         const data = ['Mon', 'Tue'].flatMap((y, i) => hours.map((x, j) => ({ x, y, value: i * 50 + j })));
         const { container } = await renderAndWait(
           <div style={{ width: '400px', height: '200px' }}>
-            <HeatmapChart data={data} colorBuckets={COLOR_BUCKETS} colorLegend={false} />
+            <TestbedExample data={data} colorBuckets={COLOR_BUCKETS} colorLegend={false} />
           </div>
         );
         await layoutSettled(container);
-        const cells = [...container.querySelectorAll('rect[role="img"]')] as SVGElement[];
+        const cells = [...container.querySelectorAll('rect[role="gridcell"][tabindex]')] as SVGElement[];
         const area = container.querySelector('svg')!.closest('[class*="area"]') as HTMLElement;
         cells[0].focus({ preventScroll: true });
         await waitForSelector(document.body, '[class*="tooltipContainer"]');
@@ -344,12 +423,12 @@ describe('@godaddy/antares', function antares() {
       it('draws the tooltip over the row labels when a first-column cell is hovered', async function tooltipOverLabels() {
         const { container } = await renderAndWait(
           <div style={{ width: '500px', paddingTop: '120px' }}>
-            <HeatmapChart data={WIDE_DATA} colorBuckets={COLOR_BUCKETS} />
+            <TestbedExample data={WIDE_DATA} colorBuckets={COLOR_BUCKETS} />
           </div>
         );
         await layoutSettled(container);
         // A second-row cell in the first column: its tooltip sits above it, over the first row's label.
-        const cell = container.querySelectorAll('rect[role="img"]')[1] as SVGElement;
+        const cell = container.querySelector('rect[data-col="0"][data-row="1"]') as SVGElement;
         cell.focus({ preventScroll: true });
         await waitForSelector(document.body, tipSelector);
         const tip = document.body.querySelector(tipSelector) as HTMLElement;
@@ -368,7 +447,7 @@ describe('@godaddy/antares', function antares() {
       it('does not give the pinned axes a z-index that lifts them over page content', async function noAxisZIndex() {
         const { container } = await renderAndWait(
           <div style={{ width: '500px', position: 'relative' }}>
-            <HeatmapChart data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS} />
+            <TestbedExample data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS} />
             <div
               data-testid="sticky-header"
               style={{ position: 'absolute', inset: 0, zIndex: 1, pointerEvents: 'none' }}
@@ -389,11 +468,11 @@ describe('@godaddy/antares', function antares() {
       it('opens above the cell when there is room', async function opensAbove() {
         const { container } = await renderAndWait(
           <div style={{ width: '500px', paddingTop: '200px' }}>
-            <HeatmapChart data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS} />
+            <TestbedExample data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS} />
           </div>
         );
         await layoutSettled(container);
-        const cell = container.querySelector('rect[role="img"]') as SVGElement;
+        const cell = container.querySelector('rect[role="gridcell"][tabindex]') as SVGElement;
         cell.focus({ preventScroll: true });
         await waitForSelector(document.body, tipSelector);
         const tip = document.body.querySelector(tipSelector) as HTMLElement;
@@ -406,12 +485,12 @@ describe('@godaddy/antares', function antares() {
       it('opens below a top-row cell near the top of the viewport and stays on screen', async function flipsBelow() {
         const { container } = await renderAndWait(
           <div style={{ width: '500px' }}>
-            <HeatmapChart data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS} />
+            <TestbedExample data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS} />
           </div>
         );
         await layoutSettled(container);
         window.scrollTo(0, 0);
-        const cell = container.querySelector('rect[role="img"]') as SVGElement;
+        const cell = container.querySelector('rect[role="gridcell"][tabindex]') as SVGElement;
         cell.focus({ preventScroll: true });
         await waitForSelector(document.body, tipSelector);
         const tip = document.body.querySelector(tipSelector) as HTMLElement;
@@ -426,11 +505,11 @@ describe('@godaddy/antares', function antares() {
       it('keeps the tooltip inside the viewport horizontally', async function clampsHorizontally() {
         const { container } = await renderAndWait(
           <div style={{ width: '500px', paddingTop: '200px' }}>
-            <HeatmapChart data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS} />
+            <TestbedExample data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS} />
           </div>
         );
         await layoutSettled(container);
-        const cells = [...container.querySelectorAll('rect[role="img"]')] as SVGElement[];
+        const cells = [...container.querySelectorAll('rect[role="gridcell"][tabindex]')] as SVGElement[];
         for (const cell of [cells[0], cells[cells.length - 1]]) {
           cell.focus({ preventScroll: true });
           await vi.waitFor(function onScreen() {
@@ -454,10 +533,7 @@ describe('@godaddy/antares', function antares() {
       function tapChart(content?: (props: { value: number | null }) => React.ReactNode) {
         return (
           <div style={{ width: '600px', height: '300px' }}>
-            <HeatmapChart data={tapData} colorBuckets={COLOR_BUCKETS}>
-              <HeatmapPlot />
-              <HeatmapTooltip>{content}</HeatmapTooltip>
-            </HeatmapChart>
+            <TestbedPartsExample data={tapData} tooltipContent={content} />
           </div>
         );
       }
@@ -486,7 +562,7 @@ describe('@godaddy/antares', function antares() {
 
       it('keeps the built-in tooltip open after a tap, once the finger lifts', async function builtInTap() {
         const { container } = await renderAndWait(tapChart());
-        tap(container.querySelector('rect[role="img"]') as Element);
+        tap(container.querySelector('rect[role="gridcell"][tabindex]') as Element);
         await frames(8);
         assume(document.body.querySelector(tipSelector)).exists();
       });
@@ -495,14 +571,14 @@ describe('@godaddy/antares', function antares() {
         const { container } = await renderAndWait(
           tapChart(({ value }) => <span data-testid="tap-tip">{value} visitors</span>)
         );
-        tap(container.querySelector('rect[role="img"]') as Element);
+        tap(container.querySelector('rect[role="gridcell"][tabindex]') as Element);
         await frames(8);
         assume(document.body.querySelector('[data-testid="tap-tip"]')?.textContent).contains('visitors');
       });
 
       it('moves the tooltip to the next tapped cell', async function tapNext() {
         const { container } = await renderAndWait(tapChart(({ value }) => <span data-testid="tap-tip">{value}</span>));
-        const cells = container.querySelectorAll('rect[role="img"]');
+        const cells = container.querySelectorAll('rect[role="gridcell"][tabindex]');
         tap(cells[0]);
         await frames(6);
         tap(cells[1]);
@@ -514,7 +590,7 @@ describe('@godaddy/antares', function antares() {
 
       it('dismisses the tooltip when the tap lands outside the chart', async function tapOutside() {
         const { container } = await renderAndWait(tapChart());
-        tap(container.querySelector('rect[role="img"]') as Element);
+        tap(container.querySelector('rect[role="gridcell"][tabindex]') as Element);
         await frames(6);
         (document.activeElement as HTMLElement).blur();
         await vi.waitFor(function dismissed() {
@@ -527,7 +603,7 @@ describe('@godaddy/antares', function antares() {
         const { container } = await renderAndWait(
           tapChart(({ value }) => <span data-testid="focus-tip">{value}</span>)
         );
-        const cell = container.querySelector('rect[role="img"]') as SVGElement;
+        const cell = container.querySelector('rect[role="gridcell"][tabindex]') as SVGElement;
         cell.focus({ preventScroll: true });
         await waitForSelector(document.body, '[data-testid="focus-tip"]');
         assume(document.body.querySelector('[data-testid="focus-tip"]')?.textContent).equals('50');
@@ -564,11 +640,13 @@ describe('@godaddy/antares', function antares() {
       function composedLegend(width: number, rtl = false) {
         const chart = (
           <div style={{ width: `${width}px`, height: '300px' }}>
-            <HeatmapChart data={data} colorBuckets={wide} colorLegendLabel="Visitors per two-hour window">
-              <HeatmapPlot />
-              <HeatmapLegend />
-              <HeatmapTooltip>{({ value }) => <span data-testid="rtl-tip">{value} visitors</span>}</HeatmapTooltip>
-            </HeatmapChart>
+            <TestbedPartsExample
+              data={data}
+              colorBuckets={wide}
+              colorLegendLabel="Visitors per two-hour window"
+              legend="after"
+              tooltipContent={({ value }) => <span data-testid="rtl-tip">{value} visitors</span>}
+            />
           </div>
         );
         return rtl ? <RTLProvider>{chart}</RTLProvider> : chart;
@@ -618,7 +696,7 @@ describe('@godaddy/antares', function antares() {
         // The legend stays inside the chart.
         assume(legend.getBoundingClientRect().left).is.at.least(chart.getBoundingClientRect().left - 1);
         assume(legend.getBoundingClientRect().right).is.at.most(chart.getBoundingClientRect().right + 1);
-        const cell = container.querySelector('rect[role="img"]') as SVGElement;
+        const cell = container.querySelector('rect[role="gridcell"][tabindex]') as SVGElement;
         cell.focus({ preventScroll: true });
         await waitForSelector(document.body, '[data-testid="rtl-tip"]');
         const tip = document.body.querySelector('[data-testid="rtl-tip"]')!.getBoundingClientRect();
@@ -634,7 +712,7 @@ describe('@godaddy/antares', function antares() {
         const data = days.flatMap((y, i) => hours.map((x, j) => ({ x, y, value: (i * 7 + j * 13) % 400 })));
         const chart = (
           <div style={{ width: '500px', height: '260px' }}>
-            <HeatmapChart data={data} colorBuckets={COLOR_BUCKETS} colorLegend={false} />
+            <TestbedExample data={data} colorBuckets={COLOR_BUCKETS} colorLegend={false} />
           </div>
         );
         return renderAndWait(rtl ? <RTLProvider>{chart}</RTLProvider> : chart);
@@ -682,7 +760,7 @@ describe('@godaddy/antares', function antares() {
         // Whatever is on top at a point just past the label column is a cell, never the axis layer.
         const probeY = area.getBoundingClientRect().top + 40;
         const pointBesideLabels = document.elementFromPoint(yRect.right + 4, probeY);
-        assume(pointBesideLabels?.getAttribute('role')).equals('img');
+        assume(pointBesideLabels?.getAttribute('role')).equals('gridcell');
         const pointInLabels = document.elementFromPoint(yRect.left + 4, probeY);
         assume(pointInLabels?.closest('[class*="yAxisLayer"]')).exists();
         const pointBelowCells = document.elementFromPoint(area.getBoundingClientRect().left + 200, xRect.top + 4);
@@ -750,7 +828,7 @@ describe('@godaddy/antares', function antares() {
     describe('#rtl column order', function rtlOrderTests() {
       it('runs columns right to left, starting beside the row labels', async function rtlColumns() {
         const { container } = await renderHeatmap({}, { useRtlI18n: true });
-        const first = container.querySelector('rect[role="img"]') as SVGElement;
+        const first = container.querySelector('rect[role="gridcell"][tabindex]') as SVGElement;
         const ticks = [...container.querySelector('.visx-axis-bottom')!.querySelectorAll('.visx-axis-tick text')];
         const monX = ticks.find((t) => t.textContent === 'Mon')!.getBoundingClientRect().x;
         const tueX = ticks.find((t) => t.textContent === 'Tue')!.getBoundingClientRect().x;
@@ -786,15 +864,13 @@ describe('@godaddy/antares', function antares() {
       function composed(args: Partial<HeatmapChartProps> = {}) {
         return (
           <div style={{ width: '100%', height: '400px' }}>
-            <HeatmapChart data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS} {...args}>
-              <header data-testid="title">
-                <h2 id="composed-title">Weekly activity</h2>
-                <HeatmapLegend label="Visitors" />
-              </header>
-              <HeatmapPlot />
-              <footer data-testid="footer">Visitors per window</footer>
-              <HeatmapTooltip>{({ value }) => <span data-testid="composed-tip">{value} visitors</span>}</HeatmapTooltip>
-            </HeatmapChart>
+            <TestbedPartsExample
+              {...args}
+              header
+              footer
+              legend="header"
+              tooltipContent={({ value }) => <span data-testid="composed-tip">{value} visitors</span>}
+            />
           </div>
         );
       }
@@ -820,15 +896,12 @@ describe('@godaddy/antares', function antares() {
       it('falls back to the chart color legend label and closed label', async function legendFallback() {
         const { container } = await renderAndWait(
           <div style={{ width: '800px', height: '400px' }}>
-            <HeatmapChart
-              data={DEFAULT_DATA}
-              colorBuckets={COLOR_BUCKETS}
+            <TestbedPartsExample
               colorLegendLabel="From chart"
               closedLabel="Nothing"
-            >
-              <HeatmapPlot />
-              <HeatmapLegend />
-            </HeatmapChart>
+              legend="after"
+              tooltipPart={false}
+            />
           </div>
         );
         const legend = container.querySelector('[role="list"]') as HTMLElement;
@@ -838,7 +911,7 @@ describe('@godaddy/antares', function antares() {
 
       it('shows the tooltip render function content on hover', async function composedTooltip() {
         const { container } = await renderAndWait(composed());
-        const cells = container.querySelectorAll('rect[role="img"]');
+        const cells = container.querySelectorAll('rect[role="gridcell"][tabindex]');
         await userEvent.hover(cells[0] as Element);
         await waitForSelector(document.body, '[data-testid="composed-tip"]');
         assume(document.body.querySelector('[data-testid="composed-tip"]')?.textContent).contains('visitors');
@@ -847,13 +920,10 @@ describe('@godaddy/antares', function antares() {
       it('shows the built-in tooltip on keyboard focus when no render function is given', async function builtInOnFocus() {
         const { container } = await renderAndWait(
           <div style={{ width: '800px', height: '400px' }}>
-            <HeatmapChart data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS}>
-              <HeatmapPlot />
-              <HeatmapTooltip />
-            </HeatmapChart>
+            <TestbedPartsExample />
           </div>
         );
-        (container.querySelector('rect[role="img"]') as SVGElement).focus();
+        (container.querySelector('rect[role="gridcell"][tabindex]') as SVGElement).focus();
         await waitForSelector(document.body, '[class*="tooltipContainer"]');
         assume(document.body.querySelector('[class*="tooltipContainer"]')).exists();
       });
@@ -861,12 +931,10 @@ describe('@godaddy/antares', function antares() {
       it('shows no tooltip without a HeatmapTooltip part', async function noTooltipPart() {
         const { container } = await renderAndWait(
           <div style={{ width: '800px', height: '400px' }}>
-            <HeatmapChart data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS}>
-              <HeatmapPlot />
-            </HeatmapChart>
+            <TestbedPartsExample tooltipPart={false} />
           </div>
         );
-        await userEvent.hover(container.querySelector('rect[role="img"]') as Element);
+        await userEvent.hover(container.querySelector('rect[role="gridcell"][tabindex]') as Element);
         assume(document.body.querySelector('[class*="tooltipContainer"]')).is.a('null');
       });
 
@@ -882,7 +950,7 @@ describe('@godaddy/antares', function antares() {
         };
         let message = '';
         try {
-          await render(<HeatmapPlot />);
+          await render(<OutsideChartExample />);
         } catch (error) {
           message = (error as Error).message;
         } finally {
@@ -968,9 +1036,9 @@ describe('@godaddy/antares', function antares() {
       it('uses cellPadding as the gap between cells in px', async function cellPaddingGap() {
         const { container } = await renderHeatmap({ cellPadding: 10 });
         await layoutSettled(container);
-        const rects = Array.from(
-          container.querySelectorAll('svg rect[role="img"], svg rect[role="presentation"]')
-        ).filter((rect) => rect.getAttribute('rx') !== null);
+        const rects = Array.from(container.querySelectorAll('svg rect[role="gridcell"]')).filter(
+          (rect) => rect.getAttribute('rx') !== null
+        );
         const xs = Array.from(new Set(rects.map((rect) => Number(rect.getAttribute('x'))))).sort((a, b) => a - b);
         const widths = Number(rects[0].getAttribute('width'));
         assume(xs.length).is.above(1);
@@ -1006,8 +1074,8 @@ describe('@godaddy/antares', function antares() {
           ]
         });
         await layoutSettled(container);
-        assume(container.querySelectorAll('svg rect[role="presentation"]').length).equals(2);
-        assume(container.querySelectorAll('svg rect[role="img"]').length).equals(1);
+        assume(container.querySelectorAll('svg rect[role="gridcell"]:not([tabindex])').length).equals(2);
+        assume(container.querySelectorAll('svg rect[role="gridcell"][tabindex]').length).equals(1);
       });
 
       it('colors values above every bucket max with the last bucket and reports it to the tooltip', async function aboveMax() {
@@ -1024,7 +1092,7 @@ describe('@godaddy/antares', function antares() {
             return <div data-testid="custom-tip">tip</div>;
           }
         });
-        const cell = container.querySelector('rect[role="img"]') as Element;
+        const cell = container.querySelector('rect[role="gridcell"][tabindex]') as Element;
         assume(cell.getAttribute('fill')).equals('#1e3a8a');
         await userEvent.hover(cell);
         await waitForSelector(document.body, '[data-testid="custom-tip"]');
@@ -1037,7 +1105,7 @@ describe('@godaddy/antares', function antares() {
         // Earlier tests leave the pointer resting where this chart renders; park it elsewhere so only focus drives the tooltip.
         await userEvent.unhover(document.body);
         const { container } = await renderHeatmap();
-        const cell = container.querySelector('rect[role="img"]') as SVGRectElement;
+        const cell = container.querySelector('rect[role="gridcell"][tabindex]') as SVGRectElement;
         cell.focus();
         await waitForSelector(document.body, '[aria-label="Tooltip data"]');
         assume(document.body.querySelector('[aria-label="Tooltip data"]')).exists();
@@ -1066,8 +1134,8 @@ describe('@godaddy/antares', function antares() {
       it('gives each chart its own description id', async function uniqueDescIds() {
         const { container } = await render(
           <div style={{ width: '400px', height: '300px' }}>
-            <HeatmapChart data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS} desc="first" />
-            <HeatmapChart data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS} desc="second" />
+            <TestbedExample data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS} desc="first" />
+            <TestbedExample data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS} desc="second" />
           </div>
         );
         await waitForSelector(container, 'svg desc');
@@ -1100,7 +1168,7 @@ describe('@godaddy/antares', function antares() {
       async function renderSized(args: Partial<HeatmapChartProps> = {}, rows = 7) {
         const result = await renderAndWait(
           <div style={{ width: '800px' }}>
-            <HeatmapChart data={gridData(rows)} colorBuckets={COLOR_BUCKETS} {...args} />
+            <TestbedExample data={gridData(rows)} colorBuckets={COLOR_BUCKETS} {...args} />
           </div>
         );
         await layoutSettled(result.container);
@@ -1165,7 +1233,7 @@ describe('@godaddy/antares', function antares() {
                 <button type="button" data-testid="more" onClick={() => setRows(6)}>
                   more
                 </button>
-                <HeatmapChart data={gridData(rows)} colorBuckets={COLOR_BUCKETS} />
+                <TestbedExample data={gridData(rows)} colorBuckets={COLOR_BUCKETS} />
               </div>
             );
           }
@@ -1231,7 +1299,7 @@ describe('@godaddy/antares', function antares() {
                 <button type="button" data-testid="shorter" onClick={() => setHeight(330)}>
                   shorter
                 </button>
-                <HeatmapChart data={gridData(7)} colorBuckets={COLOR_BUCKETS} height={height} />
+                <TestbedExample data={gridData(7)} colorBuckets={COLOR_BUCKETS} height={height} />
               </div>
             );
           }
@@ -1333,7 +1401,7 @@ describe('@godaddy/antares', function antares() {
           const { container } = await renderAndWait(
             <RTLProvider>
               <div style={{ width: '800px' }}>
-                <HeatmapChart data={gridData(7)} colorBuckets={COLOR_BUCKETS} />
+                <TestbedExample data={gridData(7)} colorBuckets={COLOR_BUCKETS} />
               </div>
             </RTLProvider>
           );
@@ -1346,7 +1414,7 @@ describe('@godaddy/antares', function antares() {
           const columns = Array.from({ length: 40 }, (_, i) => `col${i}`);
           const { container } = await renderAndWait(
             <div style={{ width: '500px' }}>
-              <HeatmapChart data={gridData(2, columns)} colorBuckets={COLOR_BUCKETS} />
+              <TestbedExample data={gridData(2, columns)} colorBuckets={COLOR_BUCKETS} />
             </div>
           );
           await layoutSettled(container);
@@ -1361,7 +1429,7 @@ describe('@godaddy/antares', function antares() {
       async function measureSpacing(args: Partial<HeatmapChartProps> = {}) {
         const { container } = await renderAndWait(
           <div style={{ width: '800px' }}>
-            <HeatmapChart data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS} {...args} />
+            <TestbedExample data={DEFAULT_DATA} colorBuckets={COLOR_BUCKETS} {...args} />
           </div>
         );
         await layoutSettled(container);
@@ -1419,7 +1487,7 @@ describe('@godaddy/antares', function antares() {
       it('shows tooltip on cell hover', async function tooltipOnHover() {
         const { container } = await renderHeatmap({ tooltip: true });
 
-        const cells = container.querySelectorAll('rect[role="img"]');
+        const cells = container.querySelectorAll('rect[role="gridcell"][tabindex]');
         assume(cells.length).is.above(0);
 
         await userEvent.hover(cells[0] as Element);
@@ -1432,7 +1500,7 @@ describe('@godaddy/antares', function antares() {
       it('does not show tooltip when tooltip is false', async function noTooltip() {
         const { container } = await renderHeatmap({ tooltip: false });
 
-        const cells = container.querySelectorAll('rect[role="img"]');
+        const cells = container.querySelectorAll('rect[role="gridcell"][tabindex]');
         assume(cells.length).is.above(0);
 
         await userEvent.hover(cells[0] as Element);
@@ -1445,7 +1513,7 @@ describe('@godaddy/antares', function antares() {
       it('shows the row and column label and value in the tooltip', async function tooltipRow() {
         const { container } = await renderHeatmap({ tooltip: true });
 
-        const cells = container.querySelectorAll('rect[role="img"]');
+        const cells = container.querySelectorAll('rect[role="gridcell"][tabindex]');
         assume(cells.length).is.above(0);
 
         await userEvent.hover(cells[0] as Element);
@@ -1463,7 +1531,7 @@ describe('@godaddy/antares', function antares() {
           tooltipValueFormatter: (d) => `${d.value} visitors`
         });
 
-        const cells = container.querySelectorAll('rect[role="img"]');
+        const cells = container.querySelectorAll('rect[role="gridcell"][tabindex]');
         await userEvent.hover(cells[0] as Element);
         await waitForSelector(document.body, '[aria-label="Tooltip data"]');
 
@@ -1474,7 +1542,7 @@ describe('@godaddy/antares', function antares() {
       it('shows the tooltip arrow for the built-in tooltip', async function tooltipArrow() {
         const { container } = await renderHeatmap();
 
-        const cells = container.querySelectorAll('rect[role="img"]');
+        const cells = container.querySelectorAll('rect[role="gridcell"][tabindex]');
         await userEvent.hover(cells[0] as Element);
         await waitForSelector(document.body, '[aria-label="Tooltip data"]');
 
@@ -1533,7 +1601,7 @@ describe('@godaddy/antares', function antares() {
           )
         });
 
-        const cells = container.querySelectorAll('rect[role="img"]');
+        const cells = container.querySelectorAll('rect[role="gridcell"][tabindex]');
         assume(cells.length).is.above(0);
 
         await userEvent.hover(cells[0] as Element);
@@ -1548,7 +1616,7 @@ describe('@godaddy/antares', function antares() {
           renderTooltip: () => <div data-testid="custom-tip">custom</div>
         });
 
-        const cells = container.querySelectorAll('rect[role="img"]');
+        const cells = container.querySelectorAll('rect[role="gridcell"][tabindex]');
         await userEvent.hover(cells[0] as Element);
         await waitForSelector(document.body, '[data-testid="custom-tip"]');
 
