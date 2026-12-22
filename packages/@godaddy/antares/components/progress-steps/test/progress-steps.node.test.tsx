@@ -7,6 +7,7 @@ import { InteractiveExample } from '../examples/interactive.tsx';
 import { DisabledExample } from '../examples/disabled.tsx';
 import { HideStepNumbersExample } from '../examples/hide-step-numbers.tsx';
 import { RTLExample } from '../examples/rtl.tsx';
+import { OverflowExample } from '../examples/overflow.tsx';
 import { ProgressStepsPlaygroundExample } from '../examples/progress-steps-playground.tsx';
 
 describe('@godaddy/antares', function antares() {
@@ -41,6 +42,10 @@ describe('@godaddy/antares', function antares() {
 
     it('renders ProgressStepsPlaygroundExample with default props', function playgroundExample() {
       expect(renderToString(<ProgressStepsPlaygroundExample />)).toMatchSnapshot();
+    });
+
+    it('renders OverflowExample', function overflowExample() {
+      expect(renderToString(<OverflowExample />)).toMatchSnapshot();
     });
   });
 });

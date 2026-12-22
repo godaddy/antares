@@ -2,6 +2,7 @@
   "$schema": "../node_modules/@changesets/config/schema.json",
   "changelog": "./changelog-config.mjs",
   "commit": false,
+  "format": false,
   "fixed": [],
   "linked": [],
   "access": "public",

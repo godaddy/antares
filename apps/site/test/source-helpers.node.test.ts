@@ -17,6 +17,7 @@ vi.mock('fumadocs-mdx:collections/server', async function mockCollections() {
       toFumadocsSource: () => ({
         files: [
           { path: 'text-field/README.mdx', type: 'page', data: { title: 'TextField' } },
+          { path: 'structure/README.mdx', type: 'page', data: { title: 'Structure primitives' } },
           { path: 'meta.json', type: 'meta', data: metadata('../../../packages/@godaddy/antares/components/meta.json') }
         ]
       })
@@ -41,6 +42,8 @@ describe('site', function siteTests() {
       expect(source.getPage(['blocks'])?.url).toBe('/docs/blocks');
       expect(source.getPage(['blocks', 'sign-in-form'])?.url).toBe('/docs/blocks/sign-in-form');
       expect(source.getPage(['components', 'text-field'])?.url).toBe('/docs/components/text-field');
+      expect(source.getPage(['guidance', 'structure'])?.url).toBe('/docs/guidance/structure');
+      expect(source.getPage(['components', 'structure'])).toBeUndefined();
       expect(source.getPage(['blocks', 'missing'])).toBeUndefined();
     });
 
@@ -53,10 +56,20 @@ describe('site', function siteTests() {
       );
     });
 
+    it('places Guidance before Components, titled and open, with its concept pages', function buildsGuidance() {
+      const tree = source.getPageTree();
+      expect(tree.children[1]).toMatchObject({
+        type: 'folder',
+        name: 'Guidance',
+        defaultOpen: true,
+        children: [{ type: 'page', name: 'Structure primitives', url: '/docs/guidance/structure' }]
+      });
+    });
+
     it('places the Blocks folder after Components, with a catalog index and discovered children', function buildsNavigation() {
       const tree = source.getPageTree();
-      expect(tree.children.map((node) => node.name)).toEqual(['Welcome', 'Components', 'Blocks']);
-      expect(tree.children[2]).toMatchObject({
+      expect(tree.children.map((node) => node.name)).toEqual(['Welcome', 'Guidance', 'Components', 'Blocks']);
+      expect(tree.children[3]).toMatchObject({
         type: 'folder',
         name: 'Blocks',
         defaultOpen: true,

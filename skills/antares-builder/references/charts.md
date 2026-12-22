@@ -70,51 +70,65 @@ Check `xDomain`/`yDomain`, tick formatting/values and `xZero`/`yZero` when the s
 
 ## DonutChart: parts of a whole
 
-Pass `data` containing `{ id, name, value }`, with numeric non-negative values, and a required center `label`; `subLabel` is optional. This is not the Bar/Line `series` API. Prefer a small set of categories that actually form a whole.
+Pass `data` containing `{ id, name, value }` with numeric non-negative values. Prefer a small set of categories that form a whole.
 
 ```tsx
-import { DonutChart } from '@godaddy/antares/Chart';
+import { ChartLegend, DonutChart, DonutChartCenter } from '@godaddy/antares/Chart';
+import { Text } from '@godaddy/antares/Text';
 
 export function TrafficSources() {
   return (
     <DonutChart
       data={[{ id: 'organic', name: 'Organic', value: 70 }, { id: 'direct', name: 'Direct', value: 30 }]}
-      label="100%"
-      subLabel="Traffic"
-      legend="bottom"
-      legendLabel="Source"
       aria-label="Traffic sources: 70 percent organic, 30 percent direct"
-    />
+    >
+      <DonutChartCenter>
+        <Text slot="value" size="2xl">100%</Text>
+        <Text slot="description">Traffic</Text>
+      </DonutChartCenter>
+      <ChartLegend label="Source" />
+    </DonutChart>
   );
 }
 ```
 
-`legend` accepts `"bottom"` or `"right"`; `formatValue` formats slice values. Zero/negative slices are omitted from the ring. Handle an empty/all-zero total explicitly. `smallSliceThreshold` groups adjacent small slices in hover feedback; it does not aggregate or rewrite the application's dataset.
+Compose the optional center and legend in either order. Use `Text` in the `value` and `description` slots and set `size` to override the responsive default.
+
+`legendPosition` defaults to `"bottom"` and accepts `"end"` for a legend beside the ring. `formatValue` formats slice values in the tooltip. Only positive slices appear in the ring. Handle an empty or all-zero total explicitly. `smallSliceThreshold` groups adjacent small slices in the tooltip.
 
 ## GaugeChart: one value on a known scale
 
-Provide numeric `value`, visible `label` and an accessible name. Continuous mode uses 0–100. Segmented mode uses 0–`segments`; `segments` must be a finite positive integer or the component throws. Values are clamped, so keep the displayed label consistent with the intended scale.
+Provide a numeric `value` and an accessible name. Continuous mode clamps to 0–100. To use a segmented scale, pass a positive integer as `segments`.
+The `min` and `max` slots label the ends of the scale. They don't change its numeric bounds.
 
 ```tsx
-import { GaugeChart } from '@godaddy/antares/Chart';
+import { GaugeChart, GaugeChartCenter, GaugeChartRange } from '@godaddy/antares/Chart';
+import { Text } from '@godaddy/antares/Text';
 
 export function HealthScore() {
   return (
     <GaugeChart
       value={3}
       segments={5}
-      label="3/5"
-      subLabel="Site health"
-      rangeLabel={{ min: '0', max: '5' }}
+      valueLabel="3 of 5"
       variant="warning"
       aria-label="Site health score"
       style={{ maxWidth: '16rem' }}
-    />
+    >
+      <GaugeChartCenter>
+        <Text slot="value" size="2xl">3/5</Text>
+        <Text slot="description">Site health</Text>
+      </GaugeChartCenter>
+      <GaugeChartRange>
+        <Text slot="min">0</Text>
+        <Text slot="max">5</Text>
+      </GaugeChartRange>
+    </GaugeChart>
   );
 }
 ```
 
-Omit `segments` for continuous mode. Normalize a different measurement range in application code rather than inventing min/max props. `rangeLabel` requires both min/max display labels; it does not change the numeric scale. Use `labelType="text"` for a short textual center label. Gauge exposes meter semantics; task completion belongs to ProgressBar/CircularProgress.
+Place `GaugeChartCenter` before `GaugeChartRange` when using both so keyboard focus follows the visual order. Use `Text` in the `value` and `description` slots and set `size` to override the responsive default. Set `valueLabel` for accessible value text. Use ProgressBar or CircularProgress for task completion.
 
 ## Dimensions, legends and tooltips
 

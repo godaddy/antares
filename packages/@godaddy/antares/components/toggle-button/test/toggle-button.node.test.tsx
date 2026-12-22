@@ -9,6 +9,7 @@ import { IconAndTextExample } from '../examples/icon-and-text.tsx';
 import { DisabledExample } from '../examples/disabled.tsx';
 import { RTLExample } from '../examples/rtl.tsx';
 import { WithDropdownExample } from '../examples/with-dropdown.tsx';
+import { OverflowExample } from '../examples/overflow.tsx';
 import { PlaygroundExample } from '../examples/toggle-button-playground.tsx';
 
 describe('@godaddy/antares', function antares() {
@@ -51,6 +52,10 @@ describe('@godaddy/antares', function antares() {
 
     it('renders PlaygroundExample with default props', function playgroundExample() {
       expect(renderToString(<PlaygroundExample />)).toMatchSnapshot();
+    });
+
+    it('renders OverflowExample', function overflowExample() {
+      expect(renderToString(<OverflowExample />)).toMatchSnapshot();
     });
   });
 });

@@ -15,7 +15,7 @@ export const Playground = getStory(PlaygroundExample, {
   args: {
     title: 'Total Revenue',
     titleInfo: 'Additional information about this metric.',
-    data: '$1,234.56',
+    value: '$1,234.56',
     description: 'vs. last month',
     compact: false,
     trend: undefined
@@ -29,7 +29,7 @@ export const Playground = getStory(PlaygroundExample, {
       control: 'text',
       description: 'Tooltip content shown when the info icon is hovered or focused'
     },
-    data: {
+    value: {
       control: 'text',
       description: 'The metric value to display'
     },
@@ -39,7 +39,7 @@ export const Playground = getStory(PlaygroundExample, {
     },
     compact: {
       control: 'boolean',
-      description: 'Renders the metric value and description inline rather than stacked'
+      description: 'Places the value and description side by side in a Flex row'
     },
     trend: {
       control: 'select',

@@ -40,7 +40,7 @@
   ],
   "devDependencies": {
     "vitest": "catalog:",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "yaml": "^2.9.1",
     "ajv": "^8.20.0",
     "@upft/schemas": "^0.0.6",

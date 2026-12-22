@@ -1,5 +1,120 @@
-import { page } from 'vitest/browser';
+import { expect, vi } from 'vitest';
+import { cdp, page } from 'vitest/browser';
 import { set } from '#components/icon';
+
+type CdpSession = { send: (method: string, params?: unknown) => Promise<unknown> };
+
+/**
+ * Upper bound for an overlay to finish sliding in. Pass it to `vi.waitFor` and `expect.poll`, whose
+ * 1s default is shorter than a drawer's slide-in on a loaded CI runner.
+ */
+export const ENTER_TIMEOUT = 5000;
+
+/**
+ * Wait for overlays to finish entering or exiting, for running time-based animations to finish,
+ * and for the next paint. Use before a screenshot instead of a fixed delay: the Visual project
+ * turns CSS motion off, so this resolves as soon as the UI is at rest, however slow the machine.
+ *
+ * @example
+ * ```tsx
+ * import { waitForSettled } from '#test/utils/test-helpers.tsx';
+ *
+ * await getByRole('button', { name: 'Open drawer' }).click();
+ * await waitForSettled();
+ * await expect(document.body).toMatchScreenshot('open');
+ * ```
+ */
+export async function waitForSettled() {
+  await vi.waitFor(
+    function settled() {
+      if (document.querySelector('[data-entering], [data-exiting]')) {
+        throw new Error('Expected overlays to finish entering and exiting');
+      }
+    },
+    { timeout: ENTER_TIMEOUT }
+  );
+  await Promise.all(
+    document
+      .getAnimations()
+      .filter(function willFinish(animation) {
+        // Scroll-driven animations follow scroll position and never finish on their own.
+        const isTimeBased = animation.timeline instanceof DocumentTimeline;
+        return isTimeBased && animation.effect?.getComputedTiming().endTime !== Infinity;
+      })
+      .map((animation) => animation.finished.catch(() => undefined))
+  );
+  await document.fonts.ready;
+  await new Promise(function nextPaint(resolve) {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  });
+}
+
+/**
+ * Wait for focus to move into the dialog named `name`, or into any dialog. Sheet moves focus into a
+ * drawer and handles Escape only once its slide settles.
+ */
+export async function waitForEntered(name?: string) {
+  await vi.waitFor(
+    function entered() {
+      const dialog = name ? page.getByRole('dialog', { name }).query() : document.querySelector('[role="dialog"]');
+      if (!dialog?.contains(document.activeElement)) throw new Error('Expected focus inside the dialog');
+    },
+    { timeout: ENTER_TIMEOUT }
+  );
+}
+
+/** Wait until `element` lies entirely inside the viewport, as a drawer does once it has slid in. */
+export async function waitForOnScreen(element: Element) {
+  await expect
+    .poll(
+      function onScreen() {
+        const box = element.getBoundingClientRect();
+        return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+      },
+      { timeout: ENTER_TIMEOUT }
+    )
+    .toBe(true);
+}
+
+/** Run `run` at a `width` by `height` viewport, then restore the previous size. */
+export async function withViewport(width: number, height: number, run: () => Promise<void>) {
+  const viewport = { width: innerWidth, height: innerHeight };
+  await page.viewport(width, height);
+  try {
+    await run();
+  } finally {
+    await page.viewport(viewport.width, viewport.height);
+  }
+}
+
+/** Turn on a touch screen as the primary pointer, so `(pointer: coarse)` matches, or turn it off. */
+export function setTouchEmulation(enabled: boolean) {
+  return (cdp() as unknown as CdpSession).send('Emulation.setTouchEmulationEnabled', { enabled, maxTouchPoints: 1 });
+}
+
+/** Run `run` with a touch screen as the primary pointer. */
+export async function withTouchEmulation(run: () => Promise<void>) {
+  await setTouchEmulation(true);
+  try {
+    await run();
+  } finally {
+    await setTouchEmulation(false);
+  }
+}
+
+/** Run `run` with the safe-area insets, in px, overridden. */
+export async function withSafeAreaInsets(
+  insets: { top?: number; right?: number; bottom?: number; left?: number },
+  run: () => Promise<void>
+) {
+  const session = cdp() as unknown as CdpSession;
+  await session.send('Emulation.setSafeAreaInsetsOverride', { insets });
+  try {
+    await run();
+  } finally {
+    await session.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
+  }
+}
 
 /**
  * Move the pointer near the top-left corner of the page to take it off whatever
@@ -47,6 +162,25 @@ export async function resetHover() {
  */
 export function resetPointer() {
   return page.getByRole('document').hover({ position: { x: -1, y: -1 }, force: true });
+}
+
+/**
+ * Resolve a CSS color, including `var()` and `color-mix()` values, to the color
+ * the browser computes for it in this document, so it can be compared with an
+ * element's computed color.
+ *
+ * @example
+ * ```tsx
+ * expect(getComputedStyle(icon).color).toBe(resolveColor('var(--color-feedback-critical-text, #db1802)'));
+ * ```
+ */
+export function resolveColor(color: string) {
+  const probe = document.createElement('span');
+  probe.style.color = color;
+  document.body.append(probe);
+  const resolved = getComputedStyle(probe).color;
+  probe.remove();
+  return resolved;
 }
 
 /**
@@ -161,22 +295,28 @@ export function preloadTestIcons() {
         <path d="M20 12.75H4a.75.75 0 1 1 0-1.5h16a.75.75 0 1 1 0 1.5z" fill="currentColor" />
       </svg>
     ),
+    'arrow-up': (
+      <svg fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path
+          d="M18.53 9.47l-6-6a.75.75 0 0 0-1.06 0l-6 6a.75.75 0 0 0 1.06 1.06l4.72-4.72V20a.75.75 0 0 0 1.5 0V5.81l4.72 4.72a.75.75 0 0 0 1.06-1.06z"
+          fill="currentColor"
+        />
+      </svg>
+    ),
+    'arrow-down': (
+      <svg fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path
+          d="M18.53 14.53l-6 6a.75.75 0 0 1-1.06 0l-6-6a.75.75 0 0 1 1.06-1.06l4.72 4.72V4a.75.75 0 0 1 1.5 0v14.19l4.72-4.72a.75.75 0 0 1 1.06 1.06z"
+          fill="currentColor"
+        />
+      </svg>
+    ),
     plus: (
       <svg fill="none" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
         <path
           d="M20 11.25h-7.25V4a.75.75 0 1 0-1.5 0v7.25H4a.75.75 0 1 0 0 1.5h7.25V20a.75.75 0 1 0 1.5 0v-7.25H20a.75.75 0 1 0 0-1.5z"
           fill="currentColor"
         />
-      </svg>
-    ),
-    'arrow-up': (
-      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12.756 18.989V6.805l4.726 4.726a.75.75 0 001.06-1.06l-5.994-5.994a.75.75 0 00-.542-.238H12a.75.75 0 00-.53.22L5.459 10.47a.757.757 0 00-.22.53.755.755 0 00.75.75c.197 0 .391-.08.53-.22l4.737-4.737v12.195a.75.75 0 001.5 0z" />
-      </svg>
-    ),
-    'arrow-down': (
-      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-        <path d="M11.244 4.989v12.184l-4.726-4.726a.75.75 0 00-1.06 1.06l5.994 5.994a.75.75 0 00.542.238H12a.75.75 0 00.53-.22l6.011-6.011c.14-.14.22-.334.22-.53a.757.757 0 00-.22-.531.756.756 0 00-.53-.22.757.757 0 00-.53.22l-4.737 4.737V4.99a.75.75 0 00-1.5 0z" />
       </svg>
     ),
     'chevron-left': (

@@ -107,8 +107,8 @@
   }
 
   &:where(.chipButton, [data-selection-mode], [data-allows-removing], [data-href]):where([data-hovered]):where(
-      :not([data-disabled])
-    ) {
+    :not([data-disabled])
+  ) {
     --_chip-foreground: var(--ux-1e4ese5, #111);
     --_chip-background: var(--ux-11rtwg8, #f5f5f5);
     --_chip-border: var(--ux-bg7olm, #d6d6d6);

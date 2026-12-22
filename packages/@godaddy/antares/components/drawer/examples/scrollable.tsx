@@ -4,7 +4,7 @@ import { Button, CloseButton, Content, Drawer, DrawerTrigger, Heading, Text } fr
  * When the content is taller than the drawer, the `Content` region scrolls while the title row
  * stays pinned.
  * @title Scrollable content
- * @order 6
+ * @order 7
  */
 export function ScrollableExample() {
   return (

@@ -3,17 +3,27 @@ import { type InferPageType, loader, multiple } from 'fumadocs-core/source';
 import { lucideIconsPlugin } from 'fumadocs-core/source/lucide-icons';
 
 /**
- * Prefix component paths with `components/` and map `…/README.mdx` → `…/<folder>.mdx`
- * so fumadocs serves them at /docs/components/* URLs.
+ * Component folders whose README documents a concept rather than a component. They keep their
+ * source beside the components that consume it but are published under `/docs/guidance`.
+ */
+const GUIDANCE_FOLDERS = ['structure', 'responsive'];
+const isGuidance = (path: string) => GUIDANCE_FOLDERS.some((folder) => path.startsWith(`${folder}/`));
+
+/**
+ * Prefix component paths with `components/` (or `guidance/` for concept pages) and map
+ * `…/README.mdx` → `…/<folder>.mdx` so fumadocs serves them at /docs/components/* and /docs/guidance/*.
  */
 function toComponentsSource() {
   const raw = components.toFumadocsSource();
   return {
     ...raw,
-    files: raw.files.map((file) => ({
-      ...file,
-      path: `components/${file.path.replace(/\/README\.mdx$/, '.mdx')}`
-    })) as ReturnType<typeof components.toFumadocsSource>['files']
+    files: [
+      ...raw.files.map((file) => ({
+        ...file,
+        path: `${isGuidance(file.path) ? 'guidance' : 'components'}/${file.path.replace(/\/README\.mdx$/, '.mdx')}`
+      })),
+      { type: 'meta', path: 'guidance/meta.json', data: { title: 'Guidance', defaultOpen: true, pages: ['...'] } }
+    ] as ReturnType<typeof components.toFumadocsSource>['files']
   };
 }
 

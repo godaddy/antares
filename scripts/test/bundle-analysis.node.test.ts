@@ -704,8 +704,16 @@ describe('bundle measurement contracts', function bundleMeasurementTests() {
     expect(rootEntry.exports).toContain('FocusScope');
     expect(surface.find((entry) => entry.from === '@godaddy/antares/Chart')?.exports).toEqual([
       'BarChart',
+      'ChartLegend',
+      'ChartLegendContext',
       'DonutChart',
+      'DonutChartCenter',
+      'DonutChartCenterContext',
       'GaugeChart',
+      'GaugeChartCenter',
+      'GaugeChartCenterContext',
+      'GaugeChartRange',
+      'GaugeChartRangeContext',
       'LineChart'
     ]);
     expect(surface.find((entry) => entry.from === '@godaddy/antares/date')?.exports).toContain('parseDate');

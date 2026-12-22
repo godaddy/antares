@@ -4,6 +4,13 @@
     "enabled": false,
     "autoExit": true
   },
+  "namedInputs": {
+    "vitest": [
+      "{workspaceRoot}/configs/vitest.config.mts",
+      "{workspaceRoot}/configs/vitest.setup.mts",
+      "{workspaceRoot}/apps/docs/.storybook/legacy-tokens.css"
+    ]
+  },
   "targetDefaults": {
     "typecheck": {
       "dependsOn": ["^build"]
@@ -16,13 +23,11 @@
     },
     "test": {
       "dependsOn": ["build"],
-      "inputs": [
-        "default",
-        "^default",
-        "{workspaceRoot}/configs/vitest.config.mts",
-        "{workspaceRoot}/configs/vitest.setup.mts"
-      ],
+      "inputs": ["default", "^default", "vitest"],
       "cache": true
+    },
+    "test:visual": {
+      "dependsOn": ["build"]
     },
     "lint": {
       "dependsOn": ["build"],

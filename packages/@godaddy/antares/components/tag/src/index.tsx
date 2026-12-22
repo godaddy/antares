@@ -7,15 +7,7 @@ import styles from './index.module.css';
  * Controls the visual color scheme and semantic meaning of the tag.
  */
 export type TagEmphasis =
-  | 'passive'
-  | 'critical'
-  | 'warning'
-  | 'success'
-  | 'info'
-  | 'highlight'
-  | 'premium'
-  | 'internal'
-  | 'neutral';
+  'passive' | 'critical' | 'warning' | 'success' | 'info' | 'highlight' | 'premium' | 'internal' | 'neutral';
 
 /**
  * Controls the visual design mode of the tag.

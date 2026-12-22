@@ -4,10 +4,23 @@ import { DisabledExample } from '../examples/disabled.tsx';
 import { IconOnlyExample } from '../examples/icon-only.tsx';
 import { OverflowExample } from '../examples/overflow.tsx';
 import { RTLExample } from '../examples/rtl.tsx';
+import { SizesExample } from '../examples/sizes.tsx';
 import { render } from 'vitest-browser-react';
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import assume from 'assume';
+
+function getContainer(): HTMLElement {
+  const container = page.getByRole('radiogroup').element().parentElement?.parentElement;
+  if (!(container instanceof HTMLElement)) throw new Error('Container not found');
+  return container;
+}
+
+function getScrollArea(): HTMLElement {
+  const scrollArea = page.getByRole('radiogroup').element().parentElement;
+  if (!(scrollArea instanceof HTMLElement)) throw new Error('Scroll area not found');
+  return scrollArea;
+}
 
 describe('@godaddy/antares', function antares() {
   describe('#SegmentedController', function segmentedControllerTests() {
@@ -208,9 +221,7 @@ describe('@godaddy/antares', function antares() {
 
       const prev = page.getByLabelText('Scroll previous');
       const next = page.getByLabelText('Scroll next');
-      const scrollArea = page.getByRole('radiogroup').element().firstElementChild;
-
-      if (!scrollArea) throw new Error('Scroll area not found');
+      const scrollArea = getScrollArea();
 
       scrollArea.scrollLeft = scrollArea.scrollWidth;
 
@@ -223,7 +234,7 @@ describe('@godaddy/antares', function antares() {
 
       assume(page.getByLabelText('Scroll next').query()).equals(null);
 
-      const container = page.getByRole('radiogroup').element();
+      const container = getContainer();
       container.style.maxWidth = '300px';
 
       await expect.element(page.getByLabelText('Scroll next')).toBeVisible();
@@ -235,7 +246,7 @@ describe('@godaddy/antares', function antares() {
 
       await expect.element(page.getByLabelText('Scroll next')).toBeVisible();
 
-      const container = page.getByRole('radiogroup').element();
+      const container = getContainer();
       container.style.maxWidth = '1000px';
 
       await expect.element(page.getByLabelText('Scroll next')).not.toBeInTheDocument();
@@ -263,8 +274,7 @@ describe('@godaddy/antares', function antares() {
       const user = userEvent.setup();
       await render(<RTLExample />);
 
-      const scrollArea = page.getByRole('radiogroup').element().firstElementChild;
-      if (!scrollArea) throw new Error('Scroll area not found');
+      const scrollArea = getScrollArea();
 
       const initialScrollLeft = scrollArea.scrollLeft;
 
@@ -295,15 +305,49 @@ describe('@godaddy/antares', function antares() {
     it('flips scroll button icons via CSS transform in RTLExample', async function rtlIconTransform() {
       await render(<RTLExample />);
 
-      const prevBtn = page.getByLabelText('Scroll previous').element();
-      const nextBtn = page.getByLabelText('Scroll next').element();
+      const prevIcon = page.getByLabelText('Scroll previous').element().querySelector('svg');
+      const nextIcon = page.getByLabelText('Scroll next').element().querySelector('svg');
+      if (!prevIcon || !nextIcon) throw new Error('Scroll icons not found');
 
-      const prevTransform = getComputedStyle(prevBtn).transform;
-      const nextTransform = getComputedStyle(nextBtn).transform;
+      const prevTransform = getComputedStyle(prevIcon).transform;
+      const nextTransform = getComputedStyle(nextIcon).transform;
 
       // scaleX(-1) is represented as matrix(-1, 0, 0, 1, 0, 0) in computed styles
       assume(prevTransform).includes('-1');
       assume(nextTransform).includes('-1');
+    });
+
+    it('keeps each size the same height when its scroll controls appear', async function sizeParity() {
+      await render(<SizesExample />);
+
+      for (const radiogroup of page.getByRole('radiogroup').elements()) {
+        const group = radiogroup.parentElement?.parentElement;
+        if (!group) throw new Error('Group container not found');
+        const fitHeight = group.getBoundingClientRect().height;
+        group.style.maxWidth = '120px';
+        await expect.element(page.elementLocator(group).getByLabelText('Scroll next')).toBeVisible();
+        assume(group.getBoundingClientRect().height).equals(fitHeight);
+      }
+    });
+    it('keeps arrow keys on the segments when the controller overflows', async function arrowKeysStayOnItems() {
+      const user = userEvent.setup();
+      await render(<OverflowExample />);
+      await expect.element(page.getByLabelText('Scroll next')).toBeVisible();
+
+      await user.click(page.getByRole('radio', { name: 'Toys' }));
+      await user.keyboard('{ArrowRight}');
+      assume(document.activeElement?.getAttribute('role')).equals('radio');
+
+      await user.click(page.getByRole('radio', { name: 'Electronics' }));
+      await user.keyboard('{ArrowLeft}');
+      assume(document.activeElement?.getAttribute('role')).equals('radio');
+    });
+
+    it('names its scroll controls with overflowLabels', async function customOverflowLabels() {
+      await render(<OverflowExample overflowLabels={{ previous: 'Anterior', next: 'Siguiente' }} />);
+
+      await expect.element(page.getByLabelText('Siguiente')).toBeVisible();
+      await expect.element(page.getByLabelText('Anterior')).toBeVisible();
     });
   });
 });

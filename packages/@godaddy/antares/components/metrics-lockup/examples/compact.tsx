@@ -1,9 +1,20 @@
-import { MetricsLockup } from '@godaddy/antares';
+import { Flex, Heading, Icon, MetricsLockup, Text } from '@godaddy/antares';
 
 /**
- * Use the `compact` prop to render the metric value and description inline rather than stacked.
- * @order 3
+ * Put the value and description in a `Flex` row to show them side by side.
+ * @order 4
  */
 export function CompactExample() {
-  return <MetricsLockup title="Sessions" data="8,021" description="-12% vs. last week" trend="negative" compact />;
+  return (
+    <MetricsLockup>
+      <Heading slot="title">Sessions</Heading>
+      <Flex alignItems="center" gap="sm">
+        <Text slot="value">8,021</Text>
+        <Flex alignItems="center" gap="sm">
+          <Icon slot="negative" icon="arrow-down" />
+          <Text slot="description">-12% vs. last week</Text>
+        </Flex>
+      </Flex>
+    </MetricsLockup>
+  );
 }
