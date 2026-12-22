@@ -39,6 +39,7 @@ import {
 import { useNormalizedSeries } from '#components/chart/_internal/use-normalized-series';
 import { buildScaleConfig } from './scale-config.ts';
 import { useScrollableXYChart } from '#components/chart/_internal/use-scrollable-xy-chart';
+import { chartTheme } from '#components/chart/_internal/chart-theme';
 import styles from './index.module.css';
 
 /** Scale types supported by LineChart (subset of @visx/scale ScaleType). */
@@ -513,7 +514,7 @@ export function LineChart<
     <Flex
       direction="row"
       dir={direction}
-      className={cx(styles.chart, className)}
+      className={cx(chartTheme, styles.chart, className)}
       style={chartStyle}
       data-legend-position={effectiveLegendPosition ? effectiveLegendPosition : undefined}
       data-x-labels={xLabels ? 'true' : undefined}
