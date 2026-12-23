@@ -31,10 +31,13 @@ export async function csfTransformer(input: {
   filePath?: string;
   code?: string;
   defaults?: DocsDefaults;
+  /** Called with each example file the output embeds, so callers can re-transform when it changes. */
+  onDependency?: (filePath: string) => void;
 }): Promise<string> {
   const filePath = input.filePath ?? '';
   const code = input.filePath ? await readFile(input.filePath, 'utf8') : (input.code ?? '');
   const examples = await scanExamples(filePath, code);
+  for (const example of examples) input.onDependency?.(example.filePath);
   const resolver = createResolver(filePath || 'inline.tsx', code, {
     isolated: !code.includes(GET_COMPONENT_DOCS) && !code.includes(GET_TYPE_DOCS)
   });
@@ -238,7 +241,7 @@ function getExamplesGetterCall(statement: ts.Node): ts.CallExpression | undefine
  *
  * // transformed to:
  * import { PrimaryExample as __example_Primary } from './examples/primary.tsx';
- * export const Primary = __example_Primary;
+ * export const Primary = { render: __example_Primary, parameters: { docs: { source: { code: '...' } } } };
  * ```
  */
 function transformExamples(
@@ -251,7 +254,7 @@ function transformExamples(
   const body = statements.flatMap(function expandExamples(statement) {
     if (!getExamplesGetterCall(statement)) return [statement];
     found = true;
-    const stories = examples.map((example) => createStoryExport(example.storyName, exampleLocalName(example)));
+    const stories = examples.map((example) => createExampleStoryExport(example));
     return stories.length
       ? stories.map((story, index) => (index === 0 ? retainSourceRange(story, statement) : story))
       : [omitStatement(statement)];
@@ -469,19 +472,37 @@ function createNamedImport(exportName: string, localName: string, modulePath: st
   );
 }
 
-/** Builds `export const <storyName> = <componentName>;` */
-function createStoryExport(storyName: string, componentName: string): ts.VariableStatement {
+/**
+ * Builds `export const <storyName> = { render: <localName>, parameters: { docs: { source: ... } } };`.
+ *
+ * The example file's source is pinned as the story's `docs.source.code`, so the Code
+ * panel shows what the story renders instead of a snippet generated at runtime.
+ */
+function createExampleStoryExport(example: ExampleDescriptor): ts.VariableStatement {
+  const story = factory.createObjectLiteralExpression(
+    [
+      factory.createPropertyAssignment(
+        undefined,
+        factory.createIdentifier(RENDER_STR),
+        undefined,
+        undefined!,
+        factory.createIdentifier(exampleLocalName(example))
+      ),
+      factory.createPropertyAssignment(
+        undefined,
+        factory.createIdentifier('parameters'),
+        undefined,
+        undefined!,
+        toTsExpression({ docs: { source: { code: example.source, language: 'tsx' } } })
+      )
+    ],
+    true
+  );
+
   return factory.createVariableStatement(
     [factory.createToken(ts.SyntaxKind.ExportKeyword)],
     factory.createVariableDeclarationList(
-      [
-        factory.createVariableDeclaration(
-          factory.createIdentifier(storyName),
-          undefined,
-          undefined,
-          factory.createIdentifier(componentName)
-        )
-      ],
+      [factory.createVariableDeclaration(factory.createIdentifier(example.storyName), undefined, undefined, story)],
       ts.NodeFlags.Const
     )
   );
