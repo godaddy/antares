@@ -12,7 +12,7 @@ const config: KnipConfig = {
       ignore: ['lib/use-client-loader.cjs', 'lib/storybook-bridge/**/*']
     },
     'apps/docs': {
-      ignore: ['.storybook/addons/why-did-you-render/**/*', '.storybook/why-did-you-render.ts'],
+      ignore: ['.storybook/addons/why-did-you-render/**/*', '.storybook/addons/agent-panel/**/*', '.storybook/why-did-you-render.ts'],
       ignoreDependencies: [
         '@vitejs/plugin-react',
         '@welldone-software/why-did-you-render',

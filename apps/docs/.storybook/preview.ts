@@ -9,6 +9,7 @@ import type { Preview } from '@storybook/react-vite';
 import React from 'react';
 import { MermaidDiagram } from './components/MermaidDiagram';
 import { withThemeTokens } from './addons/theme-tokens/decorator.tsx';
+import { withAgentSnapshot } from './addons/agent-panel/decorator.tsx';
 import { RECIPES } from './addons/theme-tokens/recipes.ts';
 
 function Pre(props: React.ComponentProps<'pre'>) {
@@ -30,7 +31,7 @@ function Pre(props: React.ComponentProps<'pre'>) {
 }
 
 const preview: Preview = {
-  decorators: [withThemeTokens({ themes: RECIPES, defaultTheme: 'Legacy' })],
+  decorators: [withAgentSnapshot, withThemeTokens({ themes: RECIPES, defaultTheme: 'Legacy' })],
   parameters: {
     options: {
       storySort: {

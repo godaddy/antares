@@ -1,5 +1,6 @@
-import React, { type Context, forwardRef } from 'react';
+import React, { type Context, forwardRef, useRef, useMemo } from 'react';
 import { cva, type VariantProps } from 'cva';
+import { mergeRefs } from '@react-aria/utils';
 import {
   Button as RACButton,
   ButtonContext as RACButtonContext,
@@ -11,6 +12,7 @@ import {
   TextContext as RACTextContext,
   useSlottedContext
 } from 'react-aria-components';
+import { getAccessibleName, useAgentRegistration } from '#components/_internal/agent';
 import { textTreatmentClassName } from '#components/_internal/typography';
 import { Icon } from '#components/icon';
 import { useDeclaredSize } from '#components/size-provider';
@@ -87,10 +89,27 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   const isFieldPart = resolvedVariant === 'trigger' || inherited?.variant === 'control';
   const resolvedSize = size ?? inherited?.size ?? (isFieldPart ? undefined : declared);
 
+  const internalRef = useRef<HTMLButtonElement>(null);
+  const composedRef = useMemo(() => mergeRefs(ref, internalRef), [ref]);
+  useAgentRegistration(
+    internalRef,
+    {
+      kind: 'button',
+      label: () => (internalRef.current ? getAccessibleName(internalRef.current) : null),
+      actions: {
+        press: () => rest.onPress?.({} as never)
+      },
+      state: () => ({
+        disabled: rest.isDisabled === true
+      })
+    },
+    !isFieldPart
+  );
+
   return (
     <RACButton
       {...rest}
-      ref={ref}
+      ref={composedRef}
       slot={slot}
       className={composeClassName(className, buttonVariants({ variant: resolvedVariant, size: resolvedSize }))}
     >
