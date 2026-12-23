@@ -59,7 +59,7 @@ describe('generateCSFPlugin', function pluginTests() {
       moduleGraph: { getModulesByFile: (file: string) => (file === storiesFile ? new Set([storiesModule]) : undefined) }
     };
     const hotUpdate = (file: string, modules: object[] = []) =>
-      (plugin.hotUpdate as Function).call({ environment }, { file, modules });
+      (plugin.hotUpdate as Function).call({ environment }, { file: file.replaceAll('\\', '/'), modules });
 
     const exampleModule = { id: path.join(fixture, 'examples/primary.tsx') };
     expect(hotUpdate(exampleModule.id, [exampleModule])).toEqual([exampleModule, storiesModule]);
