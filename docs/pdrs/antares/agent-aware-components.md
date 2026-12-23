@@ -137,7 +137,7 @@ interface AgentComponentMeta {
 An agent interacting with a component chooses between two levels:
 
 - **Actions** are the primary interface — the recommended way to operate the component. Call
-  `confirmSelection("United States")` on a Select, or `setValue("2027-01-15")` on a DatePicker. The
+  `confirmSelection("us")` on a Select, or `setValue("2027-01-15")` on a DatePicker. The
   component handles all internal interaction.
 - **Controls** are the lower level — the individual elements inside the component that the agent can
   operate directly for finer-grained interaction. Open the trigger button, navigate options, type into
@@ -298,7 +298,7 @@ action. Mapping the RFC's categories to agent verbs:
 | RFC callback | Agent action | Argument |
 | --- | --- | --- |
 | `onInputChange` | `setInputValue` | The new text |
-| `onSelectionConfirm` | `confirmSelection` | The accessible name (label) of the selected option |
+| `onSelectionConfirm` | `confirmSelection` | The key (or keys) of the selected option |
 | `onOpenChange` | `setOpen` | `true` or `false` |
 | `onPageChange` | `setPage` | The new page value |
 | `onClose` (existence) | `close` | — |
@@ -324,9 +324,10 @@ A TextField might declare `setInputValue`, `clear`, and `focus`.
 
 #### Controls and serialization
 
-Since every entry is an `AgentComponentMeta`, the agent refers to an option by its `label` (accessible
-name) when calling `confirmSelection`. The action handler resolves the label to the React Aria collection
-`Key` (`string | number`) internally — the agent never needs to know the key.
+The agent refers to an option by its key when calling `confirmSelection`. The key matches what the
+developer set as the item's `id` (React Aria's `Key` type, `string | number`). The agent discovers
+available keys from the controls list in the snapshot, or via the `query()` function (future) for
+closed lists whose options are not yet rendered.
 
 ARIA already provides the display text (the accessible name of each option), disabled state
 (`aria-disabled`), grouping (`role="group"` with a labeled section), and position in the list
@@ -530,7 +531,7 @@ Agent calls snapshot().
 
 Agent calls act([
   { ref: "r1", action: "setInputValue", args: ["user@example.com"] },
-  { ref: "r2", action: "confirmSelection", args: ["United States"] },
+  { ref: "r2", action: "confirmSelection", args: ["us"] },
   { ref: "r3", action: "press" },
 ]).
   → Each step runs, waits for render, and confirms the state changed.

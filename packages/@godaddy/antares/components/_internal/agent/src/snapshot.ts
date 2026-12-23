@@ -32,8 +32,8 @@ export function snapshot(): AgentSnapshotEntry[] {
   const visible: { el: HTMLElement; meta: AgentComponentMeta; ref: string }[] = [];
 
   for (const [el, meta] of entries) {
-    if (!el.isConnected) {
-      manager.unregister(el);
+    if (!el.isConnected || !el.checkVisibility()) {
+      if (!el.isConnected) manager.unregister(el);
       continue;
     }
     const ref = manager.getRef(el);

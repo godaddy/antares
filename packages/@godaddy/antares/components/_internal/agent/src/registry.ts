@@ -56,3 +56,8 @@ export function getAgentManager(): AgentManager {
   }
   return g[MANAGER_KEY];
 }
+
+export function hasAgentManager(): boolean {
+  const g = globalThis as unknown as Record<symbol, AgentManager>;
+  return g[MANAGER_KEY] != null;
+}

@@ -1,16 +1,14 @@
 /**
- * Registers a component with the agent manager. Registers once on mount with
- * a stable wrapper that delegates to the latest meta via a ref, so snapshot()
- * always reads current state without re-registration on every render.
- * Subsequent renders call notify() to signal that state may have changed.
+ * Registers a component with the agent manager. Does nothing if the agent
+ * entry point has not been imported (hasAgentManager() is false), so apps
+ * that never import '@godaddy/antares/agent' pay zero cost.
  *
- * The Proxy on actions ensures Object.keys() returns the current action names
- * and property access returns the current handler, even though the wrapper
- * object reference is stable.
+ * Registers once on mount with a stable getter that always returns the
+ * latest meta via a ref. Unregisters on unmount or when enabled flips.
  */
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import type { AgentComponentMeta } from './types.ts';
-import { getAgentManager } from './registry.ts';
+import { getAgentManager, hasAgentManager } from './registry.ts';
 
 const canUseDOM = typeof window !== 'undefined' && typeof window.document !== 'undefined';
 const useIsomorphicLayoutEffect = canUseDOM ? useLayoutEffect : useEffect;
@@ -21,36 +19,21 @@ export function useAgentRegistration(
   enabled = true
 ): void {
   const metaRef = useRef(meta);
-  const registeredRef = useRef(false);
-
   metaRef.current = meta;
 
-  useIsomorphicLayoutEffect(function registerAgent() {
-    const el = ref.current;
-    if (!el || !enabled) return;
+  useIsomorphicLayoutEffect(
+    function registerAgent() {
+      if (!hasAgentManager()) return;
+      const el = ref.current;
+      if (!el || !enabled) return;
 
-    const manager = getAgentManager();
-
-    if (!registeredRef.current) {
+      const manager = getAgentManager();
       const stable: AgentComponentMeta = {
         kind: meta.kind,
         label() {
           return metaRef.current.label();
         },
-        actions: new Proxy({} as AgentComponentMeta['actions'], {
-          get(_, key: string) {
-            return metaRef.current.actions[key];
-          },
-          ownKeys() {
-            return Object.keys(metaRef.current.actions);
-          },
-          getOwnPropertyDescriptor(_, key: string) {
-            if (key in metaRef.current.actions) {
-              return { configurable: true, enumerable: true, value: metaRef.current.actions[key] };
-            }
-            return undefined;
-          }
-        }),
+        actions: metaRef.current.actions,
         state() {
           return metaRef.current.state();
         },
@@ -61,15 +44,33 @@ export function useAgentRegistration(
           : undefined
       };
 
-      manager.register(el, stable);
-      registeredRef.current = true;
-    } else {
-      manager.notify();
-    }
+      Object.defineProperty(stable, 'actions', {
+        get() {
+          const current = metaRef.current;
+          const disabled = current.state().disabled;
+          if (disabled) {
+            return Object.fromEntries(
+              Object.keys(current.actions).map(function guardAction(key) {
+                return [
+                  key,
+                  function noop() {
+                    /* disabled */
+                  }
+                ];
+              })
+            );
+          }
+          return current.actions;
+        },
+        enumerable: true
+      });
 
-    return function unregisterAgent() {
-      manager.unregister(el);
-      registeredRef.current = false;
-    };
-  });
+      manager.register(el, stable);
+
+      return function unregisterAgent() {
+        manager.unregister(el);
+      };
+    },
+    [enabled]
+  );
 }

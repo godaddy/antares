@@ -67,10 +67,16 @@ function TextFieldBody({ isDisabled, rootRef, value, onChange, children }: TextF
       setInputValue: (v: unknown) => onChange?.(String(v)),
       clear: () => onChange?.('')
     },
-    state: () => ({
-      value: value ?? '',
-      disabled: isDisabled === true
-    })
+    state() {
+      const inputEl = rootRef.current?.querySelector('input, textarea') as
+        | HTMLInputElement
+        | HTMLTextAreaElement
+        | null;
+      return {
+        value: value ?? inputEl?.value ?? '',
+        disabled: isDisabled === true
+      };
+    }
   });
   const input = useSlottedContext(InputContext) ?? {};
   const textArea = useSlottedContext(TextAreaContext) ?? {};

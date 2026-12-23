@@ -83,11 +83,11 @@ function SelectBody({ trigger, group, isDisabled, rootRef, children }: SelectBod
     kind: 'combobox',
     label: () => (rootRef.current ? getFieldLabel(rootRef.current, 'button[aria-haspopup]') : null),
     actions: {
-      confirmSelection: (key: unknown) => selectState?.setSelectedKey(key as never),
+      confirmSelection: (key: unknown) => selectState?.setValue(key as never),
       setOpen: (open: unknown) => (open ? selectState?.open() : selectState?.close())
     },
     state: () => ({
-      value: selectState?.selectedKey ?? null,
+      value: selectState?.value ?? null,
       open: selectState?.isOpen ?? false,
       disabled: isDisabled === true
     })
