@@ -109,12 +109,21 @@ describe('csf-transformer', function csfTransformerTests() {
     expect(actual).not.toContain('getExamples()');
     expect(actual).not.toContain('export const examples');
     expect(actual).toContain('import { DefaultExample as __example_Default } from "./examples/default.tsx"');
-    expect(actual).toContain('export const Default = __example_Default');
-    expect(actual).toContain('export const IconOnly = __example_IconOnly');
+    expect(actual).toMatch(/export const Default = \{\s*render: __example_Default,/);
+    expect(actual).toMatch(/export const IconOnly = \{\s*render: __example_IconOnly,/);
     expect(actual).not.toContain('IgnoredExample');
     expect(actual).not.toContain('WidgetPlaygroundExample');
     // getMeta on the same file is still transformed to its object literal.
     expect(actual).toContain("title: 'components/Widget'");
+  });
+
+  it('pins each example file source as the story docs.source.code', async function pinsExampleSource() {
+    const actual = await csfTransformer({ filePath: path.join(fixturesPath, 'examples-fixture/widget.stories.tsx') });
+
+    expect(actual).toMatch(
+      /export const Primary = \{\s*render: __example_Primary,\s*parameters: \{\s*"docs": \{\s*"source": \{\s*"code": "export function PrimaryExample\(\) \{\\n {2}return null;\\n\}",\s*"language": "tsx"/
+    );
+    expect(actual).not.toContain('@order');
   });
 
   it('leaves getExamples untouched when transforming from a code string (no folder to resolve)', async function examplesNoPath() {
@@ -166,7 +175,7 @@ describe('csf-transformer', function csfTransformerTests() {
       filePath: path.join(fixturesPath, 'collision-fixture/collision.stories.tsx')
     });
 
-    expect(actual).toContain('export const Default = __example_Default');
+    expect(actual).toMatch(/export const Default = \{\s*render: __example_Default,/);
     // The import that fed getComponentDocs is gone, so the story export is the only `Default`.
     expect(actual).not.toContain('collision-comp.tsx');
     expect(actual).toContain('"volume"');
