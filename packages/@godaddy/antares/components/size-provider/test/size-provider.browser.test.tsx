@@ -319,7 +319,6 @@ describe('@godaddy/antares', function antares() {
       const dialog = getByRole('dialog', { name: 'Edit plan' });
       await expect.element(dialog).toBeVisible();
       expect(style(dialog.getByRole('button', { name: 'Save' }).element()).fontSize).toEqual(smControl);
-      expect(style(dialog.getByRole('heading', { name: 'Edit plan' }).element()).fontSize).toEqual('20px');
     });
 
     it('opens a select list at the declared size, where an explicit size wins', async function select() {

@@ -6,4 +6,4 @@ export {
   LinkButton,
   type LinkButtonProps
 } from './button.tsx';
-export { CloseButton, type CloseButtonProps } from './close-button.tsx';
+export { CloseButton, CloseButtonContext, type CloseButtonProps } from './close-button.tsx';

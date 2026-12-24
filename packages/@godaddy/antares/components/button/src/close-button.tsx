@@ -1,8 +1,12 @@
-import { forwardRef } from 'react';
+import { createContext, forwardRef } from 'react';
+import { useContextProps, type ContextValue } from 'react-aria-components';
 import { Icon } from '#components/icon';
 import { Button, type ButtonProps } from './button.tsx';
 
 export interface CloseButtonProps extends Omit<ButtonProps, 'children'> {}
+
+/** Lets an overlay restyle the `CloseButton` it renders, such as a `Modal`'s corner control. Optional. */
+export const CloseButtonContext = createContext<ContextValue<CloseButtonProps, HTMLButtonElement>>(null);
 
 /**
  * A Button preset for dismissing an overlay (Modal, Popover, ...).
@@ -20,6 +24,8 @@ export interface CloseButtonProps extends Omit<ButtonProps, 'children'> {}
  * ```
  */
 export const CloseButton = forwardRef<HTMLButtonElement, CloseButtonProps>(function CloseButton(props, ref) {
+  [props, ref] = useContextProps(props, ref, CloseButtonContext);
+
   return (
     <Button slot="close" aria-label="Close" {...props} ref={ref}>
       <Icon icon="x" />
