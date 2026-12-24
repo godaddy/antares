@@ -4,9 +4,11 @@ import {
   type ModalOverlayProps as RACModalOverlayProps,
   Modal as RACModal,
   type DialogProps as RACDialogProps,
+  Provider as RACProvider,
   DialogTrigger as RACDialogTrigger,
   type DialogTriggerProps as RACDialogTriggerProps
 } from 'react-aria-components';
+import { CloseButtonContext } from '#components/button';
 import { Flex } from '#components/layout/flex';
 import { OverlayDialog } from '#components/_internal/overlay-dialog';
 import type { ScaleSize } from '#components/size-provider';
@@ -81,12 +83,11 @@ export const Modal = forwardRef<HTMLElement, ModalProps>(function Modal(props, r
       <Flex as={RACModal} {...containerProps} className={composeClassName(containerProps?.className, styles.modal)}>
         <OverlayDialog
           elevation="overlay"
-          rounding="xl"
           {...dialogProps}
           ref={ref}
           className={composeClassName(className, styles.dialog)}
         >
-          {children}
+          <RACProvider values={[[CloseButtonContext, { variant: 'control', size: 'sm' }]]}>{children}</RACProvider>
         </OverlayDialog>
       </Flex>
     </Flex>

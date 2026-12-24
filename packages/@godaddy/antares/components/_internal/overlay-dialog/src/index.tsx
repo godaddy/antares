@@ -26,8 +26,10 @@ export interface OverlayDialogProps
   children?: ReactNode;
 }
 
-const padding = 'var(--_size-padding)';
-const gap = 'var(--_size-gap)';
+// An overlay may set `--_overlay-*` on the dialog to retune the shell. Unset, every region keeps the
+// size scale's `--_size-*` values.
+const padding = 'var(--_overlay-padding, var(--_size-padding))';
+const gap = 'var(--_overlay-gap, var(--_size-gap))';
 
 type HeadingSlots = { slots: Record<string | symbol, RACHeadingProps> };
 
@@ -41,9 +43,15 @@ function OverlayRegions({ children }: { children?: ReactNode }) {
       values={[
         [RACHeadingContext, { slots: { ...slots, title } }],
         [HeaderContext, { padding, gap, className: styles.header }],
-        [ContentContext, { gap: padding, inlinePadding: padding, blockPadding: gap, className: styles.content }],
-        [FooterContext, { gap: padding, inlinePadding: padding, blockPadding: gap, className: styles.footer }],
-        [ButtonGroupContext, { gap, className: styles.buttons }]
+        [
+          ContentContext,
+          { gap: 'var(--_size-padding)', inlinePadding: padding, blockPadding: gap, className: styles.content }
+        ],
+        [
+          FooterContext,
+          { gap: 'var(--_size-padding)', inlinePadding: padding, blockPadding: gap, className: styles.footer }
+        ],
+        [ButtonGroupContext, { gap: 'var(--_overlay-buttons-gap, var(--_size-gap))', className: styles.buttons }]
       ]}
     >
       {children}
