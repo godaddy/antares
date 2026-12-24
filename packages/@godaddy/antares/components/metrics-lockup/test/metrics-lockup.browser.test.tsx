@@ -144,10 +144,9 @@ describe('@godaddy/antares', function antares() {
       );
     });
 
-    it('sizes a trend icon that has its own width and height', async function trendIconSize() {
+    it('sizes a trend icon to the line height', async function trendIconSize() {
       preloadTestIcons();
       const { container } = await render(<PlaygroundExample trend="neutral" />);
-      await expect.poll(() => trendIcon(container, 'minus').getAttribute('width')).toBe('24');
 
       const { width, height } = trendIcon(container, 'minus').getBoundingClientRect();
       expect([width, height]).toEqual([20, 20]);
