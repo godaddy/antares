@@ -1,0 +1,64 @@
+---
+title: ComboBox
+description: ComboBox combines a text input with a filterable list of options. Users type to narrow down options and pick one from the list. Built on React Aria ComboBox for accessibility, keyboard navigation, and typeahead.
+---
+
+import { ArgTypes, Meta } from '@storybook/addon-docs/blocks';
+import { Examples } from '@bento/storybook-addon-helpers/runtime';
+import * as Stories from './combo-box.stories.tsx';
+
+<Meta of={Stories} name="Overview" />
+
+## Features
+
+- **Floating label**: The label sits inside the field, centered while it is empty and moving to the top once the field is focused or filled
+- **Type to filter**: The input narrows the option list as the user types, and the first match is highlighted so Enter accepts it. Moving through the list with the arrow keys puts the highlighted option in the input, while the list stays filtered by what was typed
+- **Clear button**: `ComboBoxControl` shows a clear button while the user is typing. The field has no chevron
+- **Options in a popover**: `ComboBoxOptions` renders the list in a popover the width of the field. Pass `items` with a render function for dynamic collections, or write static `ComboBoxItem`s
+- **Empty state**: Set `allowsEmptyCollection` on the ComboBox and `renderEmptyState` on `ComboBoxOptions` to show a disabled row when nothing matches
+- **Controlled or uncontrolled**: Use `selectedKey` / `onSelectionChange` and `inputValue` / `onInputChange` for controlled state. When you control both, set the input value when the selection changes
+- **Validation states**: Use `isRequired`, `isInvalid` with a `FieldError`, and `isDisabled`
+- **React Aria integration**: Built on React Aria ComboBox for accessibility, keyboard navigation, focus management, and ARIA roles
+
+## Installation
+
+```bash
+npm install --save @godaddy/antares
+```
+
+## Examples
+
+<Examples of={Stories.Examples} />
+
+## Props
+
+```tsx
+<ComboBox>
+  <Label />
+  <Group>
+    <Input />
+    <ComboBoxControl />
+  </Group>
+  <Text slot="description" />
+  <ComboBoxOptions>
+    <ComboBoxItem />
+  </ComboBoxOptions>
+  <FieldError />
+</ComboBox>
+```
+
+### ComboBox
+
+<ArgTypes of={Stories.Props} />
+
+### ComboBoxControl
+
+<ArgTypes of={Stories.ComboBoxControlProps} />
+
+### ComboBoxOptions
+
+<ArgTypes of={Stories.ComboBoxOptionsProps} />
+
+### ComboBoxItem
+
+<ArgTypes of={Stories.ComboBoxItemProps} />
