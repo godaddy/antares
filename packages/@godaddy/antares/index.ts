@@ -16,6 +16,7 @@ export * from './exports/Structure';
 export * from './exports/ListBox';
 export * from './exports/Virtualizer';
 export * from './exports/Select';
+export * from './exports/ComboBox';
 export * from './exports/Menu';
 export * from './exports/Chart';
 export * from './exports/Checkbox';

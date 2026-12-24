@@ -1,0 +1,188 @@
+.comboBox {
+  --_cb-border: var(--ux-1m9ys0v, #767676);
+  --_cb-focus: #1976d2;
+  --_cb-critical: var(--color-feedback-critical-strong, var(--ux-1fhc073, #db1802));
+  --_cb-fg: var(--ux-1glcx6s, #2b2b2b);
+  --_cb-option-fg: var(--ux-1leynsm, #111);
+  --_cb-option-hover: #e8eaeb;
+  --_cb-font: var(--ux-9wtaa3, sans-serif);
+
+  position: relative;
+  min-inline-size: 0;
+}
+
+.group {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  block-size: 56px;
+  box-sizing: border-box;
+  border: 1px solid var(--_cb-border);
+  border-radius: 6px;
+  background: var(--ux-cao06b, #fff);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.group:where([data-focus-within]) {
+  border-color: var(--_cb-focus);
+  box-shadow: inset 0 0 0 1px var(--_cb-focus);
+}
+
+.group:where([data-invalid]) {
+  border-color: var(--_cb-critical);
+  box-shadow: inset 0 0 0 1px var(--_cb-critical);
+}
+
+.group:where([data-disabled]) {
+  --_cb-border: color-mix(in oklch, transparent, var(--ux-1m9ys0v, #767676) 40%);
+  --_cb-fg: color-mix(in oklch, transparent, var(--ux-1glcx6s, #2b2b2b) 40%);
+  cursor: not-allowed;
+}
+
+/* Sits over the field: centered while empty, floated to the top once focused or filled. */
+.label {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 17px;
+  inset-inline: 17px;
+  overflow: hidden;
+  color: var(--_cb-fg);
+  font-family: var(--_cb-font);
+  font-size: 15.75px;
+  font-weight: 500;
+  line-height: 22px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  transition:
+    inset-block-start 150ms ease,
+    font-size 150ms ease,
+    line-height 150ms ease;
+}
+
+.label:where(.comboBox:focus-within > *, .comboBox:has(input:not([value=""])) > *) {
+  inset-block-start: 9px;
+  font-size: 11.06px;
+  line-height: 15px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .label {
+    transition: none;
+  }
+}
+
+.label:where([data-required] > *)::after {
+  content: "*";
+  margin-inline-start: 2px;
+  color: var(--_cb-critical);
+}
+
+.input {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 24px 16px 8px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--_cb-fg);
+  font-family: var(--_cb-font);
+  font-size: 16px;
+  line-height: 22px;
+  text-overflow: ellipsis;
+}
+
+.input:where(:has(+ .control)) {
+  padding-inline-end: 0;
+}
+
+.input::placeholder {
+  color: transparent;
+}
+
+.input:where(:focus)::placeholder {
+  color: var(--ux-1m9ys0v, #767676);
+}
+
+.control {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0 16px;
+  border: none;
+  border-radius: 0 6px 6px 0;
+  background: transparent;
+  color: var(--_cb-option-fg);
+  cursor: pointer;
+  outline: none;
+}
+
+.control:where([data-focus-visible]) {
+  box-shadow: inset 0 0 0 2px var(--_cb-focus);
+}
+
+.group:where([data-disabled]) .control {
+  display: none;
+}
+
+/* Portaled outside the field, so it carries its own copies of the field's custom properties. */
+.overlay {
+  --_cb-option-fg: var(--ux-1leynsm, #111);
+  --_cb-option-hover: #e8eaeb;
+  --_cb-font: var(--ux-9wtaa3, sans-serif);
+
+  inline-size: var(--trigger-width);
+  box-sizing: border-box;
+  border-radius: 6px;
+  background: var(--ux-cao06b, #fff);
+  box-shadow:
+    0 6px 8px rgb(0 0 0 / 0.07),
+    0 4px 18px rgb(0 0 0 / 0.1),
+    0 0 1px rgb(0 0 0 / 0.2);
+  outline: none;
+  transition: opacity 125ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.overlay:where([data-entering], [data-exiting]) {
+  opacity: 0;
+}
+
+.listBox {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding-block: 8px;
+  overflow-y: auto;
+  border-radius: inherit;
+  outline: none;
+}
+
+.item {
+  display: flex;
+  flex: none;
+  align-items: center;
+  block-size: 40px;
+  box-sizing: border-box;
+  padding-inline: 16px;
+  color: var(--_cb-option-fg);
+  font-family: var(--_cb-font);
+  font-size: 16px;
+  line-height: 22px;
+  cursor: pointer;
+  outline: none;
+}
+
+.item:where([data-hovered], [data-focused]) {
+  background: var(--_cb-option-hover);
+}
+
+.item:where([data-disabled]) {
+  color: var(--ux-1m9ys0v, #767676);
+  background: transparent;
+  cursor: default;
+}
