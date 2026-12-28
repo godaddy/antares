@@ -7,6 +7,7 @@ import {
   type HeadingProps as RACHeadingProps,
   Provider as RACProvider
 } from 'react-aria-components';
+import { CloseButtonContext } from '#components/button';
 import { Grid, type GridOwnProps } from '#components/layout/grid';
 import { SizeProvider, sizeScaleClassName, useDeclaredSize, type ScaleSize } from '#components/size-provider';
 import { HeaderContext, ContentContext, FooterContext, ButtonGroupContext } from '#components/structure';
@@ -41,6 +42,8 @@ function OverlayRegions({ children }: { children?: ReactNode }) {
   return (
     <RACProvider
       values={[
+        // An overlay owns its close control, so one opened inside a Modal does not inherit the Modal's preset.
+        [CloseButtonContext, null],
         [RACHeadingContext, { slots: { ...slots, title } }],
         [HeaderContext, { padding, gap, className: styles.header }],
         [

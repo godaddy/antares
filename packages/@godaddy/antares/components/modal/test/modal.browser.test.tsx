@@ -1,6 +1,20 @@
+import type { ReactNode } from 'react';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page, userEvent } from 'vitest/browser';
+import {
+  Alert,
+  Button,
+  CloseButton,
+  Content,
+  Drawer,
+  DrawerTrigger,
+  Modal,
+  ModalTrigger,
+  Popover,
+  PopoverTrigger,
+  Text
+} from '@godaddy/antares';
 import { preloadTestIcons } from '#test/utils/test-helpers.tsx';
 import { DefaultExample } from '../examples/default.tsx';
 import { ControlledExample } from '../examples/controlled.tsx';
@@ -22,6 +36,65 @@ function interactOutside(dialog: Element) {
   if (!overlay) throw new Error('Expected overlay element to exist');
   overlay.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
   overlay.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
+}
+
+/** What a button's styling resolves to: its classes and data attributes. */
+function appearanceOf(button: Element) {
+  return {
+    className: button.className,
+    data: Object.fromEntries(
+      Array.from(button.attributes)
+        .filter(({ name }) => name.startsWith('data-'))
+        .map(({ name, value }) => [name, value])
+    )
+  };
+}
+
+function NestedDrawer() {
+  return (
+    <DrawerTrigger>
+      <Button>Open nested</Button>
+      <Drawer placement="right" aria-label="Nested">
+        <CloseButton />
+        <Content>Nested content</Content>
+      </Drawer>
+    </DrawerTrigger>
+  );
+}
+
+function NestedPopover() {
+  return (
+    <PopoverTrigger>
+      <Button>Open nested</Button>
+      <Popover aria-label="Nested">
+        <CloseButton />
+        <Content>Nested content</Content>
+      </Popover>
+    </PopoverTrigger>
+  );
+}
+
+function NestedAlert() {
+  return (
+    <Alert aria-label="Nested">
+      <CloseButton />
+      <Content>
+        <Text>Nested content</Text>
+      </Content>
+    </Alert>
+  );
+}
+
+function ModalWith({ children }: { children: ReactNode }) {
+  return (
+    <ModalTrigger>
+      <Button>Open modal</Button>
+      <Modal aria-label="Outer">
+        <CloseButton />
+        <Content>{children}</Content>
+      </Modal>
+    </ModalTrigger>
+  );
 }
 
 describe('@godaddy/antares', function packageTests() {
@@ -203,6 +276,90 @@ describe('@godaddy/antares', function packageTests() {
       // Each bag's class is merged with the component's own, never replacing it.
       expect(overlay?.className.split(' ').length).toBeGreaterThan(1);
       expect(container?.className.split(' ').length).toBeGreaterThan(1);
+    });
+
+    describe('close button scope', function closeButtonScope() {
+      async function modalCloseAppearance() {
+        const { unmount } = await render(<ModalWith>{null}</ModalWith>);
+        await userEvent.click(page.getByRole('button', { name: 'Open modal' }));
+        const appearance = appearanceOf(
+          page.getByRole('dialog', { name: 'Outer' }).getByRole('button', { name: 'Close' }).element()
+        );
+        await unmount();
+        return appearance;
+      }
+
+      async function bareCloseAppearance() {
+        const { unmount } = await render(<CloseButton />);
+        const appearance = appearanceOf(page.getByRole('button', { name: 'Close' }).element());
+        await unmount();
+        return appearance;
+      }
+
+      it('gives the modal its own close button a different appearance than a bare one', async function ownClose() {
+        expect(await modalCloseAppearance()).not.toEqual(await bareCloseAppearance());
+      });
+
+      it('leaves a drawer opened inside a modal with its own close button appearance', async function nestedDrawer() {
+        const outside = await render(<NestedDrawer />);
+        await userEvent.click(page.getByRole('button', { name: 'Open nested' }));
+        const expected = appearanceOf(
+          page.getByRole('dialog', { name: 'Nested' }).getByRole('button', { name: 'Close' }).element()
+        );
+        await outside.unmount();
+
+        await render(
+          <ModalWith>
+            <NestedDrawer />
+          </ModalWith>
+        );
+        await userEvent.click(page.getByRole('button', { name: 'Open modal' }));
+        await userEvent.click(page.getByRole('button', { name: 'Open nested' }));
+        const nested = page.getByRole('dialog', { name: 'Nested' }).getByRole('button', { name: 'Close' });
+        await expect.element(nested).toBeVisible();
+
+        expect(appearanceOf(nested.element())).toEqual(expected);
+      });
+
+      it('leaves a popover opened inside a modal with its own close button appearance', async function nestedPopover() {
+        const outside = await render(<NestedPopover />);
+        await userEvent.click(page.getByRole('button', { name: 'Open nested' }));
+        const expected = appearanceOf(
+          page.getByRole('dialog', { name: 'Nested' }).getByRole('button', { name: 'Close' }).element()
+        );
+        await outside.unmount();
+
+        await render(
+          <ModalWith>
+            <NestedPopover />
+          </ModalWith>
+        );
+        await userEvent.click(page.getByRole('button', { name: 'Open modal' }));
+        await userEvent.click(page.getByRole('button', { name: 'Open nested' }));
+        const nested = page.getByRole('dialog', { name: 'Nested' }).getByRole('button', { name: 'Close' });
+        await expect.element(nested).toBeVisible();
+
+        expect(appearanceOf(nested.element())).toEqual(expected);
+      });
+
+      it('leaves an alert inside a modal with its own close button appearance', async function nestedAlert() {
+        const outside = await render(<NestedAlert />);
+        const expected = appearanceOf(
+          page.getByRole('alert', { name: 'Nested' }).getByRole('button', { name: 'Close' }).element()
+        );
+        await outside.unmount();
+
+        await render(
+          <ModalWith>
+            <NestedAlert />
+          </ModalWith>
+        );
+        await userEvent.click(page.getByRole('button', { name: 'Open modal' }));
+        const nested = page.getByRole('alert', { name: 'Nested' }).getByRole('button', { name: 'Close' });
+        await expect.element(nested).toBeVisible();
+
+        expect(appearanceOf(nested.element())).toEqual(expected);
+      });
     });
   });
 });
