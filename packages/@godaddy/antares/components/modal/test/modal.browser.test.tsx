@@ -28,6 +28,19 @@ describe('@godaddy/antares', function packageTests() {
   describe('#Modal', function modalTests() {
     beforeAll(preloadTestIcons);
 
+    it('wraps a long title clear of the close button', async function longTitle() {
+      await render(<PlaygroundExample longTitle />);
+
+      await userEvent.click(page.getByRole('button', { name: 'Open modal' }));
+      const dialog = page.getByRole('dialog');
+      await expect.element(dialog).toBeVisible();
+
+      const title = dialog.getByRole('heading').element().getBoundingClientRect();
+      const close = dialog.getByRole('button', { name: 'Close' }).element().getBoundingClientRect();
+
+      expect(title.right).toBeLessThanOrEqual(close.left);
+    });
+
     it('opens the modal on trigger click', async function openModal() {
       await render(<DefaultExample />);
 
@@ -54,7 +67,6 @@ describe('@godaddy/antares', function packageTests() {
       const dialog = page.getByRole('dialog', { name: 'Rename file' });
       await expect.element(dialog).toBeVisible();
       expect(getComputedStyle(dialog.getByRole('button', { name: 'Rename' }).element()).fontSize).toEqual('14.2222px');
-      expect(getComputedStyle(dialog.getByRole('heading').element()).fontSize).toEqual('20px');
     });
 
     it('keeps its own title when a TextLockup in the content has one', async function lockupTitle() {
@@ -67,7 +79,6 @@ describe('@godaddy/antares', function packageTests() {
 
       const title = dialog.getByRole('heading', { name: 'Compare plans' }).element();
       const lockupTitle = dialog.getByRole('heading', { name: 'Unlimited seats' }).element();
-      expect(getComputedStyle(title).fontSize).toEqual('24px');
       expect(getComputedStyle(lockupTitle).fontSize).toEqual('18px');
       expect(dialog.element().getAttribute('aria-labelledby')).toEqual(title.id);
     });

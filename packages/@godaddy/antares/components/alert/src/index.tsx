@@ -2,7 +2,7 @@ import { forwardRef, type ComponentPropsWithoutRef } from 'react';
 import { cx } from 'cva';
 import { DEFAULT_SLOT, Provider as RACProvider } from 'react-aria-components';
 import { textSlotSizeClassName, textTreatmentClassName } from '#components/_internal/typography';
-import { ButtonContext } from '#components/button';
+import { ButtonContext, CloseButtonContext } from '#components/button';
 import { HeadingContext } from '#components/heading';
 import { IconContext } from '#components/icon';
 import { Box } from '#components/layout/box';
@@ -43,6 +43,8 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(props
     <Box {...rest} ref={ref} role={role} data-emphasis={emphasis} className={composeClassName(className, styles.alert)}>
       <RACProvider
         values={[
+          // The close button here is styled by the `ButtonContext` close slot below, not an enclosing overlay's preset.
+          [CloseButtonContext, null],
           [HeadingContext, { slots: { [DEFAULT_SLOT]: {}, title: { className: styles.title } } }],
           [TextContext, { className: cx(inherit, textSlotSizeClassName('sm')) }],
           [

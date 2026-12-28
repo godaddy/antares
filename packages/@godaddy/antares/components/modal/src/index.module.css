@@ -28,6 +28,16 @@
 .dialog {
   --_modal-viewport-inset: var(--size-space-050, calc(var(--ux-1sbfig8, 0.25rem) * 2));
 
+  /* Wires the shared overlay shell. The content and the actions own the space below the sections. */
+  --_overlay-padding: var(--size-space-xl, calc(var(--ux-1sbfig8, 0.25rem) * 5));
+  --_overlay-gap: var(--size-space-xl, calc(var(--ux-1sbfig8, 0.25rem) * 5));
+  --_overlay-title-size: var(--font-heading-size-xl, 1.875rem);
+  --_overlay-close-inset: var(--size-space-060, calc(var(--ux-1sbfig8, 0.25rem) * 2.5));
+  --_overlay-buttons-gap: var(--size-space-md, calc(var(--ux-1sbfig8, 0.25rem) * 2));
+  --_overlay-buttons-padding-block: 0 var(--_overlay-padding);
+  --_overlay-buttons-shadow: var(--shadow-surface-raised, 0 4px 8px rgb(0 0 0 / 0.12));
+
+  border-radius: var(--size-radius-2xl, 16px);
   max-block-size: calc(100dvh - var(--_modal-viewport-inset) * 2);
   inline-size: calc(100dvw - var(--_modal-viewport-inset) * 2);
   max-inline-size: 80ch;

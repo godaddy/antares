@@ -15,19 +15,22 @@
 
 .dialog > :where([slot="title"]) {
   grid-area: title;
-  padding-block-start: var(--_size-padding);
-  padding-inline-start: var(--_size-padding);
+  padding-block-start: var(--_overlay-padding, var(--_size-padding));
+  padding-inline-start: var(--_overlay-padding, var(--_size-padding));
 }
 
 .titleTier {
-  --_type-slot-size: var(--_size-title);
+  --_type-slot-size: var(--_overlay-title-size, var(--_size-title));
 }
 
 .dialog > :where([slot="close"]) {
   grid-area: close;
   align-self: start;
-  margin-block-start: var(--_size-gap);
-  margin-inline-end: var(--_size-gap);
+  margin-block-start: var(--_overlay-close-inset, var(--_size-gap));
+  margin-inline-end: var(--_overlay-close-inset, var(--_size-gap));
+
+  /* Keeps a wrapping title off the button. Only an overlay that sets the inset asks for it. */
+  margin-inline-start: var(--_overlay-close-inset, 0px);
 }
 
 .dialog > :where(.header) {
@@ -45,6 +48,7 @@
 .dialog > :where(.buttons) {
   grid-area: buttons;
   justify-content: end;
-  padding-inline: var(--_size-padding);
-  padding-block: var(--_size-gap);
+  padding-inline: var(--_overlay-padding, var(--_size-padding));
+  padding-block: var(--_overlay-buttons-padding-block, var(--_size-gap));
+  box-shadow: var(--_overlay-buttons-shadow, none);
 }
