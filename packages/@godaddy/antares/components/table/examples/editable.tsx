@@ -149,7 +149,11 @@ export function EditableExample({ size }: { size?: 'sm' | 'md' | 'lg' }) {
                       <Label>Fee in dollars</Label>
                       <Input required pattern="[0-9]+([.][0-9]{1,2})?" />
                     </TextField>
-                    {saveError && <p role="alert">The fee could not be saved. Try again.</p>}
+                    {saveError && (
+                      <Text as="p" role="alert">
+                        The fee could not be saved. Try again.
+                      </Text>
+                    )}
                     <Flex gap="sm" justifyContent="end">
                       <Button type="button" onPress={() => setOpen(false)}>
                         Cancel

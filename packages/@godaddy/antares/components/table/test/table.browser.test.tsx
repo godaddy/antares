@@ -31,6 +31,7 @@ describe('@godaddy/antares', function packageTests() {
     it('replaces the selected account in single selection mode', async function singleSelection() {
       await render(<SingleSelectionExample />);
       const grid = page.getByRole('grid', { name: 'Choose an account' });
+      await expect.element(grid.getByRole('columnheader', { name: 'Selection' })).toBeVisible();
       const andrea = grid.getByRole('row', { name: 'Andrea' }).getByRole('checkbox');
       const bryan = grid.getByRole('row', { name: 'Bryan' }).getByRole('checkbox');
       await expect.element(andrea).toBeChecked();
@@ -93,6 +94,7 @@ describe('@godaddy/antares', function packageTests() {
     it('keeps the expanded detail navigable and excludes it from bulk selection', async function detailSelection() {
       await render(<ExpandableExample />);
       const grid = page.getByRole('treegrid', { name: 'Account details' });
+      await expect.element(grid.getByRole('columnheader', { name: 'Details' })).toBeVisible();
       const queen = grid.getByRole('row', { name: 'Queen' });
       const zachary = grid.getByRole('row', { name: 'Zachary' });
       const expand = queen.getByRole('button', { name: /Details/ });

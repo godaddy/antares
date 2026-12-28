@@ -1,4 +1,5 @@
 import {
+  Box,
   Checkbox,
   Icon,
   Tag,
@@ -46,7 +47,7 @@ export function PinnedExample({
     sort.column === column && sort.direction === 'descending' ? 'arrow-up' : 'arrow-down';
 
   return (
-    <div style={{ maxWidth: '28rem' }}>
+    <Box style={{ maxWidth: '28rem' }}>
       <Table
         aria-label="Account renewals"
         pinnedColumns={pinnedColumns}
@@ -91,6 +92,6 @@ export function PinnedExample({
           )}
         </TableBody>
       </Table>
-    </div>
+    </Box>
   );
 }

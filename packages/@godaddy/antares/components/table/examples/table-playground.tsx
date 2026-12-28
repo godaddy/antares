@@ -1,4 +1,14 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode
+} from 'react';
 import {
   Button,
   Checkbox,
@@ -408,6 +418,7 @@ export function TablePlaygroundExample({
 interface DraftContextValue {
   name: string;
   setName: (name: string) => void;
+  focusEditor: (input: HTMLInputElement) => void;
   save: () => void;
   cancel: () => void;
 }
@@ -428,11 +439,21 @@ function TablePlaygroundDraft({
 }) {
   const [draft, setDraft] = useState<{ session: typeof session; name: string } | null>(null);
   const name = draft && draft.session === session ? draft.name : (session?.name ?? '');
+  const focusedSession = useRef<typeof session>(null);
+  const focusEditor = useCallback(
+    function focusNewSession(input: HTMLInputElement) {
+      if (!session || focusedSession.current === session) return;
+      focusedSession.current = session;
+      input.focus();
+    },
+    [session]
+  );
 
   return (
     <DraftContext.Provider
       value={{
         name,
+        focusEditor,
         setName: (value) => setDraft({ session, name: value }),
         save() {
           const trimmedName = name.trim();
@@ -448,12 +469,20 @@ function TablePlaygroundDraft({
 
 function NameEditor({ name }: { name: string }) {
   const draft = useContext(DraftContext);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const focusEditor = draft?.focusEditor;
+  useLayoutEffect(
+    function focusNewEditor() {
+      if (inputRef.current) focusEditor?.(inputRef.current);
+    },
+    [focusEditor]
+  );
   if (!draft) return null;
 
   return (
     <Input
       slot="inline-editor"
-      autoFocus
+      ref={inputRef}
       aria-label={`Name for ${name}`}
       value={draft.name}
       onChange={(event) => draft.setName(event.target.value)}

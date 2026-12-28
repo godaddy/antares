@@ -9,6 +9,7 @@ import {
   TableRow,
   TableCell
 } from '@godaddy/antares';
+import { VisuallyHidden } from 'react-aria-components';
 
 /**
  * Use `treeColumn` and a `Button` with `slot="chevron"` to show or hide a row’s details.
@@ -36,7 +37,9 @@ export function ExpandableExample({ expanded = false, size }: { expanded?: boole
         <TableColumn id="fee" align="end">
           Fee
         </TableColumn>
-        <TableColumn id="details" align="end" aria-label="Details" />
+        <TableColumn id="details" align="end">
+          <VisuallyHidden elementType="span">Details</VisuallyHidden>
+        </TableColumn>
       </TableHeader>
       <TableBody>
         <TableRow id="queen" textValue="Queen">

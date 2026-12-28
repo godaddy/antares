@@ -225,6 +225,26 @@ describe('@godaddy/antares', function packageTests() {
       await expect.element(checkbox).toBeChecked();
     });
 
+    it('restores a recycled editor without taking focus away from the header', async function recycledEditor() {
+      await render(<TablePlaygroundExample renderer="virtualized" boundedScroll rowCount={100} sortable={false} />);
+      const grid = page.getByRole('grid', { name: 'Account renewals (virtualized)' });
+      const owner = getTableScrollport(grid.element(), 'virtualized');
+      const edit = grid.getByRole('button', { name: 'Edit Andrea 1' });
+      const input = grid.getByRole('textbox', { name: 'Name for Andrea 1' });
+      owner.scrollLeft = owner.scrollWidth;
+      await expect.poll(() => canClickCenter(edit.element())).toBe(true);
+      await edit.click();
+      await expect.element(input).toHaveFocus();
+      await input.fill('Draft retained');
+      const heading = grid.getByRole('columnheader', { name: 'Name' });
+      heading.element().focus({ preventScroll: true });
+      await scrollToMeasuredEnd(owner);
+      await expect.element(input).not.toBeInTheDocument();
+      owner.scrollTop = 0;
+      await expect.element(input).toHaveValue('Draft retained');
+      await expect.element(heading).toHaveFocus();
+    });
+
     it('keeps the selected record when density and renderer change', async function densityAndRenderer() {
       const name = 'Account renewals (standard)';
       const screen = await render(

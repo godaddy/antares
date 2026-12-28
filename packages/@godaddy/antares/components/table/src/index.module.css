@@ -130,16 +130,24 @@
     --_table-icon: 1.75rem;
   }
 
-  > :where(thead, tbody, tfoot) > :where(tr) > :where(th, td) {
+  > :where(thead, tbody, tfoot) > :where(tr) > :where(th, td),
+  &:where([data-virtualized]) :where(div[data-align]:is([role="columnheader"], [role="gridcell"], [role="rowheader"])) {
     padding: var(--_table-block) var(--_table-inline);
     background: var(--_table-cell-background, var(--_table-bg));
     box-shadow: var(--_table-cell-focus, none);
+  }
+
+  > :where(thead, tbody, tfoot) > :where(tr) > :where(th, td) {
     text-align: start;
     vertical-align: middle;
   }
 
-  > :where(tbody) > :where(tr) > :where(th, td) {
+  > :where(tbody) > :where(tr) > :where(th, td),
+  &:where([data-virtualized]) :where(div[data-align]:is([role="gridcell"], [role="rowheader"])) {
     border-block-start: 1px solid var(--_table-line);
+  }
+
+  > :where(tbody) > :where(tr) > :where(th, td) {
     font-weight: inherit;
   }
 
@@ -190,11 +198,6 @@
   &:where([data-virtualized][data-sticky-header])
     :where([role="presentation"][style*="position: sticky"]:has(> [role="rowgroup"] [role="columnheader"])) {
     translate: var(--_table-pin-release, var(--_table-outer-pin-offset));
-  }
-
-  > :where(thead, tbody, tfoot) > :where(tr) > :where([data-detail]) {
-    border-block-start: 0;
-    padding-block-start: 0;
   }
 
   &:where([data-virtualized]) {
@@ -256,9 +259,6 @@
   &:where([data-virtualized]) :where(div[data-align]:is([role="columnheader"], [role="gridcell"], [role="rowheader"])) {
     box-sizing: border-box;
     min-block-size: 100%;
-    padding: var(--_table-block) var(--_table-inline);
-    background: var(--_table-cell-background, var(--_table-bg));
-    box-shadow: var(--_table-cell-focus, none);
     align-content: center;
   }
 
@@ -357,10 +357,6 @@
     text-align: end;
   }
 
-  &:where([data-virtualized]) :where(div[data-align]:is([role="gridcell"], [role="rowheader"])) {
-    border-block-start: 1px solid var(--_table-line);
-  }
-
   &:where([data-virtualized])
     :where(
       div[data-align]:is([role="columnheader"], [role="gridcell"], [role="rowheader"]):where([data-focus-visible])
@@ -379,6 +375,7 @@
     cursor: not-allowed;
   }
 
+  > :where(thead, tbody, tfoot) > :where(tr) > :where([data-detail]),
   &:where([data-virtualized]) :where(div[data-align][data-detail]) {
     border-block-start: 0;
     padding-block-start: 0;
