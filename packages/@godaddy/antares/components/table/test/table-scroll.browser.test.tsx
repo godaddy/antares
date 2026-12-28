@@ -245,6 +245,95 @@ describe('@godaddy/antares', function packageTests() {
       await expect.element(heading).toHaveFocus();
     });
 
+    it('updates pins and the sticky header on a scrolled virtual table', async function updateVirtualPins() {
+      const props = {
+        renderer: 'virtualized',
+        boundedScroll: true,
+        sortable: false,
+        actions: false,
+        rowCount: 36
+      } as const;
+      const pins = { pinnedColumns: 2, pinnedRows: 2, stickyHeader: true };
+      const screen = await render(<TablePlaygroundExample {...props} {...pins} />);
+      const grid = page.getByRole('grid', { name: 'Account renewals (virtualized)' });
+      const gridElement = grid.element();
+      const owner = getTableScrollport(gridElement, 'virtualized');
+      const name = grid.getByRole('columnheader', { name: 'Name' });
+      const first = grid.getByRole('row', { name: 'Andrea 1' });
+      const second = grid.getByRole('row', { name: 'Bryan 1' });
+      const selectedRow = grid.getByRole('row', { name: 'Tran 1' });
+      const checkbox = selectedRow.getByRole('checkbox');
+      const focusedCell = selectedRow.getByRole('gridcell', { name: 'Standard' });
+      const nameCell = selectedRow.getByRole('rowheader');
+      const headerOrder = () =>
+        Array.from(gridElement.querySelectorAll('[role="columnheader"]'), (header) => header.textContent);
+      const initialOrder = headerOrder();
+      const headerLeft = () => name.element().getBoundingClientRect().left - owner.getBoundingClientRect().left;
+      const headerTop = () => name.element().getBoundingClientRect().top - owner.getBoundingClientRect().top;
+      const cellLeft = () => nameCell.element().getBoundingClientRect().left - owner.getBoundingClientRect().left;
+      const cellShadow = () => getComputedStyle(nameCell.element()).boxShadow;
+      const initialLeft = headerLeft();
+      const initialTop = headerTop();
+      const left = 100;
+      const top = 220;
+
+      owner.scrollTo({ left, top });
+      await expectClose(() => owner.scrollLeft, left);
+      await expectClose(() => owner.scrollTop, top);
+      await clickCheckbox(checkbox.element());
+      await expect.element(checkbox).toBeChecked();
+      owner.scrollTo({ left, top });
+      await expectClose(() => owner.scrollLeft, left);
+      await expectClose(() => owner.scrollTop, top);
+      focusedCell.element().focus({ preventScroll: true });
+      await expect.element(focusedCell).toHaveFocus();
+      await expectClose(headerLeft, initialLeft);
+      await expectClose(cellLeft, initialLeft);
+      await expect.poll(cellShadow).not.toBe('none');
+      await expectClose(headerTop, initialTop);
+      await expectClose(
+        () => first.element().getBoundingClientRect().top,
+        name.element().getBoundingClientRect().bottom
+      );
+
+      await screen.rerender(
+        <TablePlaygroundExample {...props} pinnedColumns={0} pinnedRows={0} stickyHeader={false} />
+      );
+      expect(grid.element()).toBe(gridElement);
+      await expectClose(() => owner.scrollLeft, left);
+      await expectClose(() => owner.scrollTop, top);
+      await expectClose(headerLeft, initialLeft - left);
+      await expectClose(cellLeft, initialLeft - left);
+      await expect.poll(cellShadow).toBe('none');
+      await expectClose(headerTop, initialTop - top);
+      await expect
+        .poll(() => (first.query()?.getBoundingClientRect().bottom ?? -Infinity) - owner.getBoundingClientRect().top)
+        .toBeLessThanOrEqual(1);
+      expect(headerOrder()).toEqual(initialOrder);
+      await expect.element(checkbox).toBeChecked();
+      await expect.element(focusedCell).toHaveFocus();
+
+      await screen.rerender(<TablePlaygroundExample {...props} {...pins} />);
+      expect(grid.element()).toBe(gridElement);
+      await expectClose(() => owner.scrollLeft, left);
+      await expectClose(() => owner.scrollTop, top);
+      await expectClose(headerLeft, initialLeft);
+      await expectClose(cellLeft, initialLeft);
+      await expect.poll(cellShadow).not.toBe('none');
+      await expectClose(headerTop, initialTop);
+      await expectClose(
+        () => first.element().getBoundingClientRect().top,
+        name.element().getBoundingClientRect().bottom
+      );
+      await expectClose(
+        () => second.element().getBoundingClientRect().top,
+        first.element().getBoundingClientRect().bottom
+      );
+      expect(headerOrder()).toEqual(initialOrder);
+      await expect.element(checkbox).toBeChecked();
+      await expect.element(focusedCell).toHaveFocus();
+    });
+
     it('keeps the selected record when density and renderer change', async function densityAndRenderer() {
       const name = 'Account renewals (standard)';
       const screen = await render(
@@ -307,6 +396,28 @@ describe('@godaddy/antares', function packageTests() {
         await expect.element(saved).toHaveFocus();
         await grid.getByRole('button', { name: 'Delete Jordan Rivera 1998* @123' }).click();
         await expect.element(saved).not.toBeInTheDocument();
+        await expect.element(grid.getByRole('button', { name: 'Delete Bryan 1' })).toHaveFocus();
+      }
+    );
+
+    it.each(renderers)(
+      'returns focus to the next %s row in the sorted order after deletion',
+      async function deleteAfterSorting(renderer) {
+        await render(<TablePlaygroundExample renderer={renderer} boundedScroll maxBlockSize={600} rowCount={9} />);
+        const grid = page.getByRole('grid', { name: `Account renewals (${renderer})` });
+        const name = grid.getByRole('columnheader', { name: 'Name' });
+        await name.click();
+        await expect.element(name).toHaveAttribute('aria-sort', 'descending');
+        const owner = getTableScrollport(grid.element(), renderer);
+        owner.scrollLeft = owner.scrollWidth;
+        const remove = grid.getByRole('button', { name: 'Delete Queen 1' });
+        await expect.poll(() => canClickCenter(remove.element())).toBe(true);
+        await remove.click();
+        await expect.element(remove).not.toBeInTheDocument();
+        const next = grid.getByRole('button', { name: 'Delete Kelly 1' });
+        await expect.element(next).toHaveFocus();
+        await next.click();
+        await expect.element(next).not.toBeInTheDocument();
         await expect.element(grid.getByRole('button', { name: 'Delete Bryan 1' })).toHaveFocus();
       }
     );
@@ -382,6 +493,118 @@ describe('@godaddy/antares', function packageTests() {
         container.remove();
       }
     });
+  });
+
+  describe('#Table scrollbar in changing layouts', function scrollbarLayoutTests() {
+    it.each(renderers.flatMap((renderer) => [0.5, 2].map((scale) => ({ renderer, scale }))))(
+      'aligns the $renderer scrollbar at scale $scale without scaling its scroll offset',
+      async function scaledScrollbar({ renderer, scale }) {
+        await render(
+          <div style={{ width: 400, transform: `scale(${scale})`, transformOrigin: 'left top' }}>
+            <TableSSRFixtureExample renderer={renderer} />
+          </div>
+        );
+        const grid = page.getByRole('grid', { name: 'Subscription records' });
+        const owner = getTableScrollport(grid.element(), renderer);
+        const rail = page.getByRole('region', { name: 'Subscription records' });
+        await expect.element(rail).toBeVisible();
+        await expectClose(() => rail.element().getBoundingClientRect().width, owner.clientWidth * scale);
+        await expectClose(() => rail.element().getBoundingClientRect().bottom, owner.getBoundingClientRect().bottom);
+        owner.scrollLeft = 70;
+        await expectClose(() => rail.element().scrollLeft, 70);
+        rail.element().scrollLeft = 100;
+        await expectClose(() => owner.scrollLeft, 100);
+      }
+    );
+
+    it.each(renderers)('follows the %s table when content above it changes height', async function reflow(renderer) {
+      const screen = await render(
+        <div>
+          <div data-testid="banner" />
+          <section>
+            <TableSSRFixtureExample renderer={renderer} />
+          </section>
+        </div>
+      );
+      const grid = page.getByRole('grid', { name: 'Subscription records' });
+      const owner = getTableScrollport(grid.element(), renderer);
+      const rail = page.getByRole('region', { name: 'Subscription records' });
+      await expect.element(rail).toBeVisible();
+      const tableTop = owner.getBoundingClientRect().top;
+      screen.getByTestId('banner').element().style.blockSize = '75px';
+      await expectClose(() => owner.getBoundingClientRect().top, tableTop + 75);
+      await expectClose(() => rail.element().getBoundingClientRect().bottom, owner.getBoundingClientRect().bottom);
+    });
+
+    it.each(renderers)(
+      'synchronizes the %s scrollbar when direction changes on an ancestor',
+      async function inheritedRtl(renderer) {
+        const screen = await render(
+          <div data-testid="direction" dir="ltr" style={{ width: 400 }}>
+            <TableSSRFixtureExample renderer={renderer} />
+          </div>
+        );
+        const grid = page.getByRole('grid', { name: 'Subscription records' });
+        const owner = getTableScrollport(grid.element(), renderer);
+        const rail = page.getByRole('region', { name: 'Subscription records' });
+        await expect.element(rail).toBeVisible();
+        screen.getByTestId('direction').element().setAttribute('dir', 'rtl');
+        await expect.poll(() => getComputedStyle(rail.element()).direction).toBe('rtl');
+        owner.scrollLeft = -70;
+        await expectClose(() => rail.element().scrollLeft, -70);
+        rail.element().scrollLeft = -100;
+        await expectClose(() => owner.scrollLeft, -100);
+      }
+    );
+
+    it.each(renderers)(
+      'keeps the %s scrollbar aligned in a transformed scrolling ancestor',
+      async function transformedScroll(renderer) {
+        const screen = await render(
+          <div data-testid="outer" style={{ transform: 'translateZ(0)', overflow: 'auto', width: 420, height: 205 }}>
+            <div style={{ height: 45 }} />
+            <TableSSRFixtureExample renderer={renderer} />
+            <div style={{ height: 450 }} />
+          </div>
+        );
+        const outer = screen.getByTestId('outer').element();
+        const grid = page.getByRole('grid', { name: 'Subscription records' });
+        const owner = getTableScrollport(grid.element(), renderer);
+        const rail = page.getByRole('region', { name: 'Subscription records' });
+        await expect.element(rail).toBeVisible();
+        outer.scrollTop = 100;
+        await expectClose(() => outer.scrollTop, 100);
+        const clipBottom = outer.getBoundingClientRect().top + outer.clientTop + outer.clientHeight;
+        await expectClose(
+          () => rail.element().getBoundingClientRect().bottom,
+          Math.min(owner.getBoundingClientRect().bottom, clipBottom)
+        );
+      }
+    );
+
+    it.each(renderers)(
+      'updates the %s scrollbar when an ancestor starts and stops clipping',
+      async function clippingChanges(renderer) {
+        const screen = await render(
+          <div data-testid="clip" style={{ width: 270 }}>
+            <div style={{ width: 400 }}>
+              <TableSSRFixtureExample renderer={renderer} />
+            </div>
+          </div>
+        );
+        const clip = screen.getByTestId('clip').element();
+        const grid = page.getByRole('grid', { name: 'Subscription records' });
+        const owner = getTableScrollport(grid.element(), renderer);
+        const rail = page.getByRole('region', { name: 'Subscription records' });
+        await expect.element(rail).toBeVisible();
+        const measure = () => rail.element().getBoundingClientRect().width;
+        await expectClose(measure, owner.clientWidth);
+        clip.style.overflow = 'clip';
+        await expectClose(measure, clip.clientWidth);
+        clip.style.overflow = 'visible';
+        await expectClose(measure, owner.clientWidth);
+      }
+    );
   });
 
   describe('#Table in Modal', function modalTableTests() {

@@ -1,12 +1,11 @@
-import { forwardRef, useContext, type ReactNode, type RefAttributes } from 'react';
+import { forwardRef, useContext, type ContextType, type ReactNode } from 'react';
 import {
   ButtonContext as RACButtonContext,
   Cell as RACCell,
   DEFAULT_SLOT,
   Provider as RACProvider,
   composeRenderProps,
-  type CellProps as RACCellProps,
-  type InputProps
+  type CellProps as RACCellProps
 } from 'react-aria-components';
 import { InputContext } from '#components/input';
 import { composeClassName } from '#utils/render-props.ts';
@@ -36,15 +35,20 @@ interface EditableCellContentProps {
   children: ReactNode;
 }
 
-interface SlotProps extends InputProps, RefAttributes<HTMLInputElement> {}
+type InputValue = NonNullable<ContextType<typeof InputContext>>;
+type SlottedInputValue = Extract<InputValue, { slots?: unknown }>;
+
+function hasInputSlots(value: InputValue): value is SlottedInputValue {
+  return 'slots' in value;
+}
 
 /** Adds inline styling to the editor slot while preserving inherited input props and refs. */
 function EditableCellContent({ children }: EditableCellContentProps) {
   const inputContext = useContext(InputContext);
-  const slots: Record<string | symbol, SlotProps> =
-    inputContext && 'slots' in inputContext
+  const slots: NonNullable<SlottedInputValue['slots']> =
+    inputContext && hasInputSlots(inputContext)
       ? { [DEFAULT_SLOT]: {}, ...(inputContext.slots ?? {}) }
-      : { [DEFAULT_SLOT]: (inputContext as SlotProps | undefined) ?? {} };
+      : { [DEFAULT_SLOT]: inputContext ?? {} };
   const editor = slots['inline-editor'] ?? slots[DEFAULT_SLOT];
 
   return (

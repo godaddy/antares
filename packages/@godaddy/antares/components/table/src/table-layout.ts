@@ -87,7 +87,7 @@ export class TableLayout extends RACTableLayout<unknown, LayoutOptions> {
     );
   }
 
-  /** Rebuilds stale measurements on density and order changes while allowing height-only updates to settle. */
+  /** Invalidates cached cells when their pinning changes and lets height-only updates settle. */
   override update(context: LayoutUpdateContext) {
     const options = context.layoutOptions ?? {};
     const densityChanged = options.density !== this.density;
@@ -95,15 +95,16 @@ export class TableLayout extends RACTableLayout<unknown, LayoutOptions> {
     this.density = options.density;
     this.pinnedBodyRowCount = pinCount(options.pinnedRows ?? 0, Infinity);
     this.stickyHeader = options.stickyHeader ?? true;
-    this.updatePinnedColumns(options.pinnedColumns ?? 0);
+    const pinnedColumnsChanged = this.updatePinnedColumns(options.pinnedColumns ?? 0);
 
     const rowOrderChanged = this.updateRowOrder();
     // Height-only updates in page flow can settle using measured rows. Changes to density or row
-    // order still need to rebuild cached positions so existing measurements cannot mask new sizes.
+    // order still need to rebuild cached positions. A column pin change also invalidates RAC’s cached sticky cells.
     const heightOnlyChanged = context.heightChanged && !context.widthChanged;
     super.update({
       ...context,
-      sizeChanged: densityChanged || rowOrderChanged || (context.sizeChanged && !heightOnlyChanged)
+      sizeChanged:
+        pinnedColumnsChanged || densityChanged || rowOrderChanged || (context.sizeChanged && !heightOnlyChanged)
     });
   }
 
@@ -143,7 +144,15 @@ export class TableLayout extends RACTableLayout<unknown, LayoutOptions> {
 
   private updatePinnedColumns(requestedCount: number) {
     const columnCount = pinCount(requestedCount, this.collection.columns.length);
-    this.pinnedColumnIndices = new Set(this.collection.columns.slice(0, columnCount).map((column) => column.index));
+    const indices = this.collection.columns.slice(0, columnCount).map((column) => column.index);
+    if (
+      indices.length === this.pinnedColumnIndices.size &&
+      indices.every((index) => this.pinnedColumnIndices.has(index))
+    ) {
+      return false;
+    }
+    this.pinnedColumnIndices = new Set(indices);
+    return true;
   }
 
   /**

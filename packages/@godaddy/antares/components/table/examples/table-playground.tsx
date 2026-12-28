@@ -320,7 +320,7 @@ export function TablePlaygroundExample({
           </TableColumn>
         )}
       </TableHeader>
-      <TableBody items={sortedAccounts} dependencies={[canSelect, actions, editingKey, size]}>
+      <TableBody items={sortedAccounts} dependencies={[canSelect, actions, editingKey, size, sortedAccounts]}>
         {(account) => (
           <TableRow id={account.id} textValue={account.name}>
             {canSelect ? (

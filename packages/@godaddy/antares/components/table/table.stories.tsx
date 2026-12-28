@@ -11,7 +11,7 @@ import {
 } from './src/index.tsx';
 import { TablePlaygroundExample } from './examples/table-playground.tsx';
 
-export default getMeta({ title: 'components/Table', globals: { theme: 'Table reference' } });
+export default getMeta({ title: 'components/Table' });
 export const Props = getComponentDocs(Table);
 export const ColumnProps = getComponentDocs(TableColumn);
 export const CellProps = getComponentDocs(TableCell);

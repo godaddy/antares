@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 
-import { scrollClips, visibleScrollbarArea, scrollbarPosition } from './table-scrollbar-geometry.ts';
+import { scrollbarAncestors, scrollbarPosition, visibleScrollbarArea } from './table-scrollbar-geometry.ts';
 
 /** Keeps the horizontal scrollbar in view while the renderer owns both scroll offsets. */
 export function useTableHorizontalScrollbar(
@@ -22,7 +22,8 @@ export function useTableHorizontalScrollbar(
       if (!owner || !grid || !rail || !inset || !strut || !view || !CSS.supports('selector(::-webkit-scrollbar)'))
         return;
 
-      const clips = scrollClips(owner);
+      const { body, documentElement } = owner.ownerDocument;
+      const ancestors = scrollbarAncestors(owner);
       let frame = 0;
       let overflow = false;
       let lastRailOffset = 0;
@@ -55,16 +56,26 @@ export function useTableHorizontalScrollbar(
           return;
         }
 
-        const area = visibleScrollbarArea(owner, view, clips, rail, inset.getBoundingClientRect().height);
+        // Measure the displayed rail in viewport pixels for clipping and in CSS pixels for placement.
+        rail.hidden = false;
+        const area = visibleScrollbarArea(
+          owner,
+          view,
+          ancestors,
+          rail.getBoundingClientRect().height,
+          inset.getBoundingClientRect().height
+        );
         if (!area) {
           hideRail();
           return;
         }
 
-        // A hidden rail has no offset parent, even inside a transformed modal.
-        rail.hidden = false;
         rail.style.direction = getComputedStyle(owner).direction;
-        const { left, top, width } = scrollbarPosition(area, rail.offsetParent as HTMLElement | null);
+        const { left, top, width } = scrollbarPosition(
+          area,
+          rail.offsetParent as HTMLElement | null,
+          rail.offsetHeight
+        );
         rail.style.left = `${left}px`;
         rail.style.top = `${top}px`;
         rail.style.width = `${width}px`;
@@ -106,13 +117,30 @@ export function useTableHorizontalScrollbar(
         grid,
         inset,
         virtualContent,
-        owner.parentElement,
-        ...clips.map(({ element }) => element)
+        ...ancestors.filter((element) => element !== body && element !== documentElement)
       ])) {
         if (element) resize.observe(element);
       }
       const intersection = new IntersectionObserver(schedule);
       intersection.observe(owner);
+
+      // Inherited direction and clipping can change without a size change or a new Table render.
+      const layoutMutation = new MutationObserver(schedule);
+      for (const element of [owner, ...ancestors]) {
+        layoutMutation.observe(element, {
+          attributeFilter: ['class', 'style', 'dir', 'hidden'],
+          childList: element !== owner
+        });
+      }
+
+      // Size and intersection observers can miss a position-only shift of a fully visible table.
+      const layoutShift =
+        typeof PerformanceObserver !== 'undefined' && PerformanceObserver.supportedEntryTypes.includes('layout-shift')
+          ? new PerformanceObserver(function repositionVisibleScrollbar() {
+              if (!rail.hidden) schedule();
+            })
+          : undefined;
+      layoutShift?.observe({ type: 'layout-shift' });
       owner.addEventListener('scroll', onOwnerScroll, { passive: true });
       rail.addEventListener('scroll', onRailScroll, { passive: true });
       view.addEventListener('scroll', onAncestorScroll, { capture: true, passive: true });
@@ -130,6 +158,8 @@ export function useTableHorizontalScrollbar(
         view.cancelAnimationFrame(frame);
         resize.disconnect();
         intersection.disconnect();
+        layoutMutation.disconnect();
+        layoutShift?.disconnect();
         gridIdObserver.disconnect();
         rail.removeAttribute('aria-controls');
         owner.removeEventListener('scroll', onOwnerScroll);

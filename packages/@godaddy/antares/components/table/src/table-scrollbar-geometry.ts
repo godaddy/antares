@@ -1,75 +1,79 @@
 const clipsOverflow = /^(auto|scroll|hidden|clip|overlay)$/;
 
-interface ScrollClip {
-  element: HTMLElement;
-  inline: boolean;
-  block: boolean;
+/** Ancestors that can supply a clipping boundary or the table's reading direction. */
+export function scrollbarAncestors(owner: HTMLElement) {
+  const ancestors: HTMLElement[] = [];
+  for (let element = owner.parentElement; element; element = element.parentElement) ancestors.push(element);
+  return ancestors;
 }
 
-export function scrollClips(owner: HTMLElement) {
-  const clips: ScrollClip[] = [];
-  for (
-    let element = owner.parentElement;
-    element && element !== owner.ownerDocument.body;
-    element = element.parentElement
-  ) {
-    const { overflowX, overflowY } = getComputedStyle(element);
-    const inline = clipsOverflow.test(overflowX);
-    const block = clipsOverflow.test(overflowY);
-    if (inline || block) clips.push({ element, inline, block });
-  }
-  return clips;
+function scaledBounds(element: HTMLElement) {
+  const rect = element.getBoundingClientRect();
+  return {
+    rect,
+    scaleX: element.offsetWidth ? rect.width / element.offsetWidth : 1,
+    scaleY: element.offsetHeight ? rect.height / element.offsetHeight : 1
+  };
 }
 
-/** Intersects the table with the visual viewport and each clipping ancestor. */
+/** Intersects the table with the visual viewport and its current clipping ancestors in viewport pixels. */
 export function visibleScrollbarArea(
   owner: HTMLElement,
   view: Window,
-  clips: ScrollClip[],
-  rail: HTMLElement,
+  ancestors: HTMLElement[],
+  scrollbarHeight: number,
   bottomInset: number
 ) {
   const document = owner.ownerDocument;
-  const bounds = owner.getBoundingClientRect();
+  const { rect: bounds, scaleX } = scaledBounds(owner);
   const viewport = view.visualViewport;
   const viewportLeft = viewport?.offsetLeft ?? 0;
   const viewportTop = viewport?.offsetTop ?? 0;
-  let left = Math.max(viewportLeft, bounds.left + owner.clientLeft);
+  const ownerLeft = bounds.left + owner.clientLeft * scaleX;
+  let left = Math.max(viewportLeft, ownerLeft);
   let right = Math.min(
     viewportLeft + (viewport?.width ?? document.documentElement.clientWidth),
-    bounds.left + owner.clientLeft + owner.clientWidth
+    ownerLeft + owner.clientWidth * scaleX
   );
   let top = Math.max(viewportTop, bounds.top);
   let clipBottom = viewportTop + (viewport?.height ?? document.documentElement.clientHeight);
-  for (const { element, inline, block } of clips) {
-    const rect = element.getBoundingClientRect();
+  for (const element of ancestors) {
+    if (element === document.body || element === document.documentElement) break;
+
+    const { overflowX, overflowY } = getComputedStyle(element);
+    const inline = clipsOverflow.test(overflowX);
+    const block = clipsOverflow.test(overflowY);
+    if (!inline && !block) continue;
+
+    const { rect, scaleX, scaleY } = scaledBounds(element);
     if (inline) {
-      left = Math.max(left, rect.left + element.clientLeft);
-      right = Math.min(right, rect.left + element.clientLeft + element.clientWidth);
+      const clientLeft = rect.left + element.clientLeft * scaleX;
+      left = Math.max(left, clientLeft);
+      right = Math.min(right, clientLeft + element.clientWidth * scaleX);
     }
     if (block) {
-      top = Math.max(top, rect.top + element.clientTop);
-      clipBottom = Math.min(clipBottom, rect.top + element.clientTop + element.clientHeight);
+      const clientTop = rect.top + element.clientTop * scaleY;
+      top = Math.max(top, clientTop);
+      clipBottom = Math.min(clipBottom, clientTop + element.clientHeight * scaleY);
     }
   }
-  const height = Number.parseFloat(getComputedStyle(rail).blockSize);
   const bottom = Math.min(bounds.bottom, clipBottom) - bottomInset;
-  if (right <= left || bottom - top < height) return null;
-  return { left, right, bottom, height };
+  if (right <= left || bottom - top < scrollbarHeight) return null;
+  return { left, right, bottom };
 }
 
-/** Converts viewport coordinates into the local coordinates of a transformed overlay. */
+/** Converts viewport coordinates into the local coordinates of a transformed or scrolled containing block. */
 export function scrollbarPosition(
-  { left, right, bottom, height }: NonNullable<ReturnType<typeof visibleScrollbarArea>>,
-  containingBlock: HTMLElement | null
+  { left, right, bottom }: NonNullable<ReturnType<typeof visibleScrollbarArea>>,
+  containingBlock: HTMLElement | null,
+  scrollbarHeight: number
 ) {
-  const origin = containingBlock?.getBoundingClientRect();
-  const scaleX = origin && containingBlock?.offsetWidth ? origin.width / containingBlock.offsetWidth : 1;
-  const scaleY = origin && containingBlock?.offsetHeight ? origin.height / containingBlock.offsetHeight : 1;
-  const width = (right - left) / scaleX;
+  if (!containingBlock) return { left, top: bottom - scrollbarHeight, width: right - left };
+
+  const { rect, scaleX, scaleY } = scaledBounds(containingBlock);
   return {
-    left: (left - (origin?.left ?? 0)) / scaleX - (containingBlock?.clientLeft ?? 0),
-    top: (bottom - (origin?.top ?? 0)) / scaleY - (containingBlock?.clientTop ?? 0) - height,
-    width
+    left: (left - rect.left) / scaleX - containingBlock.clientLeft + containingBlock.scrollLeft,
+    top: (bottom - rect.top) / scaleY - containingBlock.clientTop + containingBlock.scrollTop - scrollbarHeight,
+    width: (right - left) / scaleX
   };
 }
