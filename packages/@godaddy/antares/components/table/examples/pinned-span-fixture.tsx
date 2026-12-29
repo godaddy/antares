@@ -27,7 +27,7 @@ export function PinnedSpanFixtureExample({
     <Table
       aria-label="Account plans"
       pinnedColumns={2}
-      containerProps={{ style: { blockSize: showCrossingSpan ? 182 : 130 } }}
+      containerProps={{ style: { blockSize: showCrossingSpan ? 182 : 166 } }}
     >
       <TableHeader>
         <TableColumn id="account" isRowHeader minWidth={120} style={{ minInlineSize: 120 }}>
