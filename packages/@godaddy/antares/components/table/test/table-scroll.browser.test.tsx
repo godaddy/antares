@@ -1,13 +1,14 @@
-import { act } from 'react';
+import { act, type CSSProperties } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { getTableScrollport } from '#test/utils/table.ts';
-import { preloadTestIcons, resetHover } from '#test/utils/test-helpers.tsx';
+import { preloadTestIcons, resetHover, waitForSettled } from '#test/utils/test-helpers.tsx';
 import { cleanupBrowserVirtualization, enableBrowserVirtualization } from '#test/utils/virtualization.ts';
 import { RTLProvider } from '#utils/rtl-locale-provider.tsx';
+import { DynamicPinnedSpanFixtureExample } from '../examples/dynamic-pinned-span-fixture.tsx';
 import { ModalWithBoundedTableScrollExample } from '../examples/modal-bounded-scroll.tsx';
 import { OverlayFooterFixtureExample } from '../examples/overlay-footer-fixture.tsx';
 import { PinnedSpanFixtureExample } from '../examples/pinned-span-fixture.tsx';
@@ -149,6 +150,43 @@ describe('@godaddy/antares', function packageTests() {
           await expect.poll(() => getComputedStyle(contained, '::before').content).toBe('""');
         } else {
           await expect.poll(() => getComputedStyle(contained).boxShadow).not.toBe('none');
+        }
+      }
+    );
+
+    it.each(renderers)(
+      'realigns retained %s pinned cells when their column spans change at a fixed table size',
+      async function updatedColumnSpans(renderer) {
+        const screen = await render(<DynamicPinnedSpanFixtureExample renderer={renderer} />);
+        const grid = screen.getByRole('grid', { name: 'Dynamic column spans' });
+        const owner = getTableScrollport(grid.element(), renderer);
+        const first = grid.getByRole('rowheader', { name: 'First' }).element();
+        const second = grid.getByRole('gridcell', { name: 'Second' }).element();
+        const headingB = grid.getByRole('columnheader', { name: 'B' }).element();
+        const headingC = grid.getByRole('columnheader', { name: 'C' }).element();
+        const measuredElements = [owner, grid.element(), ...grid.getByRole('columnheader').elements()];
+        const getDimensions = () =>
+          measuredElements.map(function getSize(element) {
+            const { width, height } = element.getBoundingClientRect();
+            return { width, height };
+          });
+        const left = 215;
+        owner.scrollLeft = left;
+        await expectClose(() => owner.scrollLeft, left);
+        await expectClose(() => second.getBoundingClientRect().left, headingB.getBoundingClientRect().left);
+        await waitForSettled();
+        const initialDimensions = getDimensions();
+
+        for (const updated of [true, false]) {
+          await screen.rerender(<DynamicPinnedSpanFixtureExample renderer={renderer} updated={updated} />);
+
+          const heading = updated ? headingC : headingB;
+          await expectClose(() => second.getBoundingClientRect().left, heading.getBoundingClientRect().left);
+          await expectClose(() => first.getBoundingClientRect().right, second.getBoundingClientRect().left);
+          expect(grid.getByRole('rowheader', { name: 'First' }).element()).toBe(first);
+          expect(grid.getByRole('gridcell', { name: 'Second' }).element()).toBe(second);
+          expect(getDimensions()).toEqual(initialDimensions);
+          expect(owner.scrollLeft).toBe(left);
         }
       }
     );
@@ -401,7 +439,8 @@ describe('@godaddy/antares', function packageTests() {
       owner.scrollTo({ left, top });
       await expectClose(() => owner.scrollLeft, left);
       await expectClose(() => owner.scrollTop, top);
-      await clickCheckbox(checkbox.element());
+      checkbox.element().focus({ preventScroll: true });
+      await userEvent.keyboard(' ');
       await expect.element(checkbox).toBeChecked();
       owner.scrollTo({ left, top });
       await expectClose(() => owner.scrollLeft, left);
@@ -482,6 +521,43 @@ describe('@godaddy/antares', function packageTests() {
       const virtualized = page.getByRole('grid', { name: 'Account renewals (virtualized)' });
       await expect.element(virtualized.getByRole('row', { name: 'Andrea 1' }).getByRole('checkbox')).toBeChecked();
       await expect.element(page.getByRole('region', { name: 'Account renewals (virtualized)' })).toBeVisible();
+    });
+
+    it('matches Playground row and heading heights as density, spacing and actions change', async function heightParity() {
+      function tables(size: 'sm' | 'md' | 'lg', gu: string, actions: boolean) {
+        const props = { size, actions, boundedScroll: true, rowCount: 25, pinnedColumns: 2, pinnedRows: 2 };
+        return (
+          <div style={{ '--ux-1sbfig8': gu } as CSSProperties}>
+            <TablePlaygroundExample {...props} />
+            <TablePlaygroundExample {...props} renderer="virtualized" />
+          </div>
+        );
+      }
+
+      const screen = await render(tables('sm', '0.25rem', true));
+      const standard = screen.getByRole('grid', { name: 'Account renewals (standard)' });
+      const virtualized = screen.getByRole('grid', { name: 'Account renewals (virtualized)' });
+      const heading = (grid: typeof standard) => grid.getByRole('columnheader', { name: 'Monthly fee' }).element();
+      const row = (grid: typeof standard) => grid.getByRole('row', { name: 'Andrea 1' }).element();
+
+      for (const [size, gu, actions] of [
+        ['sm', '0.25rem', true],
+        ['md', '0.25rem', true],
+        ['md', '0.5rem', true],
+        ['md', '0.5rem', false],
+        ['lg', '0.5rem', false],
+        ['lg', '0.25rem', true]
+      ] as const) {
+        await screen.rerender(tables(size, gu, actions));
+        await expectClose(
+          () => row(virtualized).getBoundingClientRect().height,
+          row(standard).getBoundingClientRect().height
+        );
+        await expectClose(
+          () => heading(virtualized).getBoundingClientRect().height,
+          heading(standard).getBoundingClientRect().height
+        );
+      }
     });
 
     it.each(renderers)(

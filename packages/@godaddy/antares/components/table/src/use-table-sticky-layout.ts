@@ -188,11 +188,13 @@ export function useTableStickyLayout({
           scheduleUpdate(true);
         }
       });
+      // A retained cell can change pinning without resizing an observed element.
+      const attributeFilter = pinnedRows > 0 ? ['data-detail'] : [];
+      if (!virtualized && pinnedColumns > 0) attributeFilter.push('colspan', 'aria-colindex');
       mutation.observe(grid, {
         childList: true,
         subtree: true,
-        // A cell can become a detail without changing its size or mounting a new row.
-        ...(pinnedRows > 0 && { attributeFilter: ['data-detail'] })
+        ...(attributeFilter.length > 0 && { attributeFilter })
       });
       // A layout shift can move the table without scrolling or resizing it. CSS handles this for native pins.
       const layoutShift =

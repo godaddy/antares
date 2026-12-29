@@ -26,8 +26,10 @@ import {
   Text,
   Virtualizer,
   type ScaleSize,
+  type TableLayoutOptions,
   type TableProps
 } from '@godaddy/antares';
+import tableStyles from '../src/index.module.css';
 
 type Renderer = 'standard' | 'virtualized';
 type SelectionMode = 'none' | 'single' | 'multiple';
@@ -96,12 +98,6 @@ const plans = ['Standard', 'Business', 'Team'];
 const regions = ['North America', 'Europe', 'Latin America', 'Asia Pacific'];
 const statuses = ['Active', 'Review', 'Past due'];
 const channels = ['Self service', 'Partner', 'Sales assisted'];
-// Approximate the rendered row and heading sizes of the Playground's controls.
-const layoutOptions: Record<ScaleSize, { estimatedRowHeight: number; estimatedHeadingHeight: number }> = {
-  sm: { estimatedRowHeight: 47, estimatedHeadingHeight: 29 },
-  md: { estimatedRowHeight: 63, estimatedHeadingHeight: 48 },
-  lg: { estimatedRowHeight: 79, estimatedHeadingHeight: 94 }
-};
 
 function createAccounts(count: number): Account[] {
   return Array.from({ length: count }, function createAccount(_, index) {
@@ -123,11 +119,14 @@ function createAccounts(count: number): Account[] {
   });
 }
 
+const feeColumn = { id: 'fee', label: 'Monthly fee', width: 160, sortable: true, align: 'end' } as const;
+const actionsColumnWidth = 180;
+
 const accountColumns = [
   { id: 'name', label: 'Name', width: 180, sortable: true, isRowHeader: true },
   { id: 'age', label: 'Age', width: 100, sortable: true, align: 'end' },
   { id: 'plan', label: 'Plan', width: 180, sortable: true },
-  { id: 'fee', label: 'Monthly fee', width: 160, sortable: true, align: 'end' },
+  feeColumn,
   { id: 'region', label: 'Region', width: 170 },
   { id: 'renewal', label: 'Renewal', width: 150 },
   { id: 'lastPayment', label: 'Last payment', width: 160 },
@@ -290,7 +289,7 @@ export function TablePlaygroundExample({
     [mergedCells, sortedAccounts]
   );
   const columnSize = (minimum: number) =>
-    virtualized ? { minWidth: minimum } : { style: { minInlineSize: `${minimum}px` } };
+    virtualized ? { minWidth: minimum } : { style: { minInlineSize: minimum, boxSizing: 'border-box' as const } };
   const table = (
     <Table
       ref={tableRef}
@@ -331,7 +330,7 @@ export function TablePlaygroundExample({
           );
         })}
         {actions && (
-          <TableColumn id="actions" {...columnSize(180)}>
+          <TableColumn id="actions" {...columnSize(actionsColumnWidth)}>
             Actions
           </TableColumn>
         )}
@@ -433,9 +432,9 @@ export function TablePlaygroundExample({
       </Flex>
       <TablePlaygroundDraft session={editing} onSave={saveEditing} onCancel={cancelEditing}>
         {virtualized ? (
-          <Virtualizer layout={TableLayout} layoutOptions={layoutOptions[size]}>
+          <PlaygroundVirtualizer size={size} sortable={sortable} actions={actions}>
             {table}
-          </Virtualizer>
+          </PlaygroundVirtualizer>
         ) : (
           table
         )}
@@ -447,6 +446,115 @@ export function TablePlaygroundExample({
         </Text>
       </Flex>
     </Flex>
+  );
+}
+
+/** Discards cached estimates when the sample changes, while keeping measured rows flexible. */
+class PlaygroundTableLayout extends TableLayout {
+  override shouldInvalidateEverything(context: Parameters<TableLayout['shouldInvalidateEverything']>[0]) {
+    const { layoutOptions } = context;
+    return (
+      layoutOptions?.estimatedRowHeight !== this.estimatedRowHeight ||
+      layoutOptions?.estimatedHeadingHeight !== this.estimatedHeadingHeight ||
+      super.shouldInvalidateEverything(context)
+    );
+  }
+}
+
+interface PlaygroundVirtualizerProps {
+  size: ScaleSize;
+  sortable: boolean;
+  actions: boolean;
+  children: ReactNode;
+}
+
+/** Reads a single sample of the heading and body metrics when the Playground styles change. */
+function PlaygroundVirtualizer({ size, sortable, actions, children }: PlaygroundVirtualizerProps) {
+  const headingRef = useRef<HTMLTableRowElement>(null);
+  const rowRef = useRef<HTMLTableRowElement>(null);
+  const [layoutOptions, setLayoutOptions] = useState<TableLayoutOptions>();
+
+  useLayoutEffect(function observeSampleHeights() {
+    const heading = headingRef.current;
+    const row = rowRef.current;
+    if (!heading || !row) return;
+
+    const updateHeights = function measureSample() {
+      const estimatedHeadingHeight = heading.getBoundingClientRect().height;
+      const estimatedRowHeight = row.getBoundingClientRect().height;
+      if (!estimatedHeadingHeight || !estimatedRowHeight) return;
+      setLayoutOptions((current) =>
+        current?.estimatedHeadingHeight === estimatedHeadingHeight && current.estimatedRowHeight === estimatedRowHeight
+          ? current
+          : { estimatedHeadingHeight, estimatedRowHeight }
+      );
+    };
+
+    updateHeights();
+    const observer = new ResizeObserver(updateHeights);
+    observer.observe(heading);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <>
+      {/* The native sample uses the same density and controls without mounting another interactive grid. */}
+      <div
+        inert
+        style={{ position: 'absolute', visibility: 'hidden', overflow: 'hidden', inlineSize: 0, blockSize: 0 }}
+      >
+        <table
+          className={tableStyles.table}
+          data-size={size}
+          style={{ tableLayout: 'fixed', inlineSize: feeColumn.width + actionsColumnWidth * 2 }}
+        >
+          <colgroup>
+            <col style={{ width: feeColumn.width }} />
+            <col style={{ width: actionsColumnWidth }} />
+            <col style={{ width: actionsColumnWidth }} />
+          </colgroup>
+          <thead>
+            <tr ref={headingRef}>
+              <th>
+                {sortable ? (
+                  <span className={tableStyles.columnContent}>
+                    {feeColumn.label}
+                    <span className={tableStyles.sortIcon} />
+                  </span>
+                ) : (
+                  feeColumn.label
+                )}
+              </th>
+              <th colSpan={2} />
+            </tr>
+          </thead>
+          <tbody>
+            <tr ref={rowRef}>
+              <td>Andrea</td>
+              <td>
+                <Tag size={size}>Standard</Tag>
+              </td>
+              <td>
+                {actions && (
+                  <Flex gap="sm">
+                    <Button size="sm" variant="minimal">
+                      Edit
+                    </Button>
+                    <Button size="sm" variant="secondary">
+                      Delete
+                    </Button>
+                  </Flex>
+                )}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <Virtualizer layout={PlaygroundTableLayout} layoutOptions={layoutOptions}>
+        {children}
+      </Virtualizer>
+    </>
   );
 }
 
