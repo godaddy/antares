@@ -72,6 +72,9 @@ export interface TablePlaygroundExampleProps {
   /** Number of leading columns to pin, including the selection column. */
   pinnedColumns?: number;
 
+  /** Combine adjacent cells on alternating rows when the cells share a scroll region. */
+  mergedCells?: boolean;
+
   /** Number of leading data rows to pin. */
   pinnedRows?: number;
 
@@ -155,6 +158,7 @@ export function TablePlaygroundExample({
   sortable = true,
   stickyHeader = true,
   pinnedColumns = 0,
+  mergedCells = false,
   pinnedRows = 0,
   maxBlockSize = 320,
   boundedScroll = false,
@@ -194,6 +198,8 @@ export function TablePlaygroundExample({
   const editingKey = editing?.id;
   const canSelect = selectionMode !== 'none';
   const virtualized = renderer === 'virtualized';
+  // The first four data columns are Name, Age, Plan, and Monthly fee.
+  const pinnedDataColumns = Math.floor(pinnedColumns) - Number(canSelect);
 
   useEffect(
     function restoreActionFocus() {
@@ -273,6 +279,16 @@ export function TablePlaygroundExample({
         : accounts,
     [accounts, sortDescriptor, sortable]
   );
+  const mergedRowKeys = useMemo(
+    function getMergedRowKeys() {
+      const keys = new Set<string>();
+      if (mergedCells) {
+        for (let index = 0; index < sortedAccounts.length; index += 2) keys.add(sortedAccounts[index].id);
+      }
+      return keys;
+    },
+    [mergedCells, sortedAccounts]
+  );
   const columnSize = (minimum: number) =>
     virtualized ? { minWidth: minimum } : { style: { minInlineSize: `${minimum}px` } };
   const table = (
@@ -320,69 +336,81 @@ export function TablePlaygroundExample({
           </TableColumn>
         )}
       </TableHeader>
-      <TableBody items={sortedAccounts} dependencies={[canSelect, actions, editingKey, size, sortedAccounts]}>
-        {(account) => (
-          <TableRow id={account.id} textValue={account.name}>
-            {canSelect ? (
-              <TableCell>
-                <Checkbox slot="selection" />
+      <TableBody
+        items={sortedAccounts}
+        dependencies={[canSelect, actions, editingKey, size, sortedAccounts, mergedRowKeys, pinnedDataColumns]}
+      >
+        {function renderAccount(account) {
+          const mergeRow = mergedRowKeys.has(account.id);
+          const mergeNameAndAge = mergeRow && pinnedDataColumns !== 1;
+          const mergePlanAndFee = mergeRow && pinnedDataColumns !== 3;
+
+          return (
+            <TableRow id={account.id} textValue={account.name}>
+              {canSelect ? (
+                <TableCell>
+                  <Checkbox slot="selection" />
+                </TableCell>
+              ) : null}
+              {/* Reset the collection span explicitly when splitting a merged cell. */}
+              <TableCell colSpan={mergeNameAndAge ? 2 : 1} variant={editingKey === account.id ? 'editable' : undefined}>
+                {editingKey === account.id ? <NameEditor name={account.name} /> : account.name}
+                {mergeNameAndAge && editingKey !== account.id && ` · ${account.age}`}
               </TableCell>
-            ) : null}
-            <TableCell variant={editingKey === account.id ? 'editable' : undefined}>
-              {editingKey === account.id ? <NameEditor name={account.name} /> : account.name}
-            </TableCell>
-            <TableCell align="end">{account.age}</TableCell>
-            <TableCell>
-              <Tag size={size}>{account.plan}</Tag>
-            </TableCell>
-            <TableCell align="end">${account.fee}</TableCell>
-            <TableCell>{account.region}</TableCell>
-            <TableCell>{account.renewal}</TableCell>
-            <TableCell>{account.lastPayment}</TableCell>
-            <TableCell align="end">{account.seats}</TableCell>
-            <TableCell>{account.owner}</TableCell>
-            <TableCell>
-              <Tag size={size}>{account.status}</Tag>
-            </TableCell>
-            <TableCell>{account.channel}</TableCell>
-            <TableCell>{account.accountId}</TableCell>
-            {actions && (
-              <TableCell>
-                {editingKey === account.id ? (
-                  <Flex gap="sm">
-                    <SaveNameButton name={account.name} />
-                    <Button size="sm" aria-label={`Cancel editing ${account.name}`} onPress={cancelEditing}>
-                      Cancel
-                    </Button>
-                  </Flex>
-                ) : (
-                  <Flex gap="sm">
-                    <Button
-                      size="sm"
-                      variant="minimal"
-                      aria-label={`Edit ${account.name}`}
-                      data-account-edit={account.id}
-                      isDisabled={editingKey !== undefined}
-                      onPress={() => setEditor({ id: account.id, name: account.name })}
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      aria-label={`Delete ${account.name}`}
-                      data-account-delete={account.id}
-                      isDisabled={editingKey !== undefined}
-                      onPress={() => deleteAccount(account.id)}
-                    >
-                      Delete
-                    </Button>
-                  </Flex>
-                )}
+              {!mergeNameAndAge && <TableCell align="end">{account.age}</TableCell>}
+              <TableCell colSpan={mergePlanAndFee ? 2 : 1}>
+                <Tag size={size}>{account.plan}</Tag>
+                {mergePlanAndFee && ` · $${account.fee}`}
               </TableCell>
-            )}
-          </TableRow>
-        )}
+              {!mergePlanAndFee && <TableCell align="end">${account.fee}</TableCell>}
+              <TableCell>{account.region}</TableCell>
+              <TableCell>{account.renewal}</TableCell>
+              <TableCell>{account.lastPayment}</TableCell>
+              <TableCell align="end">{account.seats}</TableCell>
+              <TableCell>{account.owner}</TableCell>
+              <TableCell>
+                <Tag size={size}>{account.status}</Tag>
+              </TableCell>
+              <TableCell>{account.channel}</TableCell>
+              <TableCell>{account.accountId}</TableCell>
+              {actions && (
+                <TableCell>
+                  {editingKey === account.id ? (
+                    <Flex gap="sm">
+                      <SaveNameButton name={account.name} />
+                      <Button size="sm" aria-label={`Cancel editing ${account.name}`} onPress={cancelEditing}>
+                        Cancel
+                      </Button>
+                    </Flex>
+                  ) : (
+                    <Flex gap="sm">
+                      <Button
+                        size="sm"
+                        variant="minimal"
+                        aria-label={`Edit ${account.name}`}
+                        data-account-edit={account.id}
+                        isDisabled={editingKey !== undefined}
+                        onPress={() => setEditor({ id: account.id, name: account.name })}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        aria-label={`Delete ${account.name}`}
+                        data-account-delete={account.id}
+                        isDisabled={editingKey !== undefined}
+                        onPress={() => deleteAccount(account.id)}
+                      >
+                        Delete
+                      </Button>
+                    </Flex>
+                  )}
+                </TableCell>
+              )}
+            </TableRow>
+          );
+        }}
       </TableBody>
     </Table>
   );
@@ -395,6 +423,13 @@ export function TablePlaygroundExample({
           Turn off bounded scroll and scroll down to see when the sticky header and pinned rows reach the top of the
           page.
         </Text>
+        {mergedCells && (
+          <Text as="p">
+            Alternate rows have merged cells. With selection enabled, pin three columns to keep Name and Age fixed while
+            Plan and Monthly fee scroll together. A pair renders as separate cells when the pinned boundary falls
+            between its columns.
+          </Text>
+        )}
       </Flex>
       <TablePlaygroundDraft session={editing} onSave={saveEditing} onCancel={cancelEditing}>
         {virtualized ? (

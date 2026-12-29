@@ -8,6 +8,7 @@ import { DensityExample } from '../examples/density.tsx';
 import { EditableExample } from '../examples/editable.tsx';
 import { ExpandableExample } from '../examples/expandable.tsx';
 import { MultipleSelectionExample } from '../examples/multiple-selection.tsx';
+import { PinnedSpanFixtureExample } from '../examples/pinned-span-fixture.tsx';
 import { PinnedExample } from '../examples/pinned.tsx';
 import { SingleSelectionExample } from '../examples/single-selection.tsx';
 import { StickyHeaderExample } from '../examples/sticky-header.tsx';
@@ -59,6 +60,25 @@ describe('@godaddy/antares', function packageTests() {
       await expect.poll(() => owner.scrollTop).toBeGreaterThan(0);
       await expect(container).toMatchScreenshot('sticky-header');
     });
+
+    it.each(['standard', 'virtualized'] as const)(
+      'renders merged cells in the pinned and scrolling regions of the %s table',
+      async function pinnedSpans(renderer) {
+        const { getByRole } = await render(<PinnedSpanFixtureExample renderer={renderer} />);
+        const grid = getByRole('grid', { name: 'Account plans' });
+        const owner = getTableScrollport(grid.element(), renderer);
+        const pinned = grid.getByRole('rowheader', { name: 'Shared account and owner' }).element();
+        const scrolling = grid.getByRole('gridcell', { name: 'Shared plan and status' }).element();
+
+        owner.scrollLeft = 112;
+
+        await expect.poll(() => owner.scrollLeft).toBe(112);
+        await expect
+          .poll(() => Math.abs(pinned.getBoundingClientRect().right - scrolling.getBoundingClientRect().left))
+          .toBeLessThanOrEqual(1);
+        await expect(owner).toMatchScreenshot(`pinned-span-${renderer}`);
+      }
+    );
 
     it.each(pinnedExamples)(
       'renders the %s example after scrolling',

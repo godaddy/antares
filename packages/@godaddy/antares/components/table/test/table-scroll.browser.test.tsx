@@ -10,6 +10,7 @@ import { cleanupBrowserVirtualization, enableBrowserVirtualization } from '#test
 import { RTLProvider } from '#utils/rtl-locale-provider.tsx';
 import { ModalWithBoundedTableScrollExample } from '../examples/modal-bounded-scroll.tsx';
 import { OverlayFooterFixtureExample } from '../examples/overlay-footer-fixture.tsx';
+import { PinnedSpanFixtureExample } from '../examples/pinned-span-fixture.tsx';
 import { TableSSRFixtureExample } from '../examples/ssr-fixture.tsx';
 import { TablePlaygroundExample } from '../examples/table-playground.tsx';
 import { VirtualizedExample } from '../examples/virtualized.tsx';
@@ -116,6 +117,74 @@ describe('@godaddy/antares', function packageTests() {
             )
             .toBeLessThanOrEqual(1);
         }
+      }
+    );
+
+    it.each(renderers)(
+      'pins merged cells that stay entirely within the %s pinned columns',
+      async function mergedCells(renderer) {
+        const screen = await render(<PinnedSpanFixtureExample renderer={renderer} showCrossingSpan />);
+        const grid = screen.getByRole('grid', { name: 'Account plans' }).element();
+        const owner = getTableScrollport(grid, renderer);
+        const contained = screen.getByRole('rowheader', { name: 'Shared account and owner' }).element();
+        const scrolling = screen.getByRole('gridcell', { name: 'Shared plan and status' }).element();
+        const crossing = screen.getByRole('gridcell', { name: 'Shared owner and reference' }).element();
+        const lastPinnedHeader = screen.getByRole('columnheader', { name: 'Owner' }).element();
+        const initialContainedLeft = contained.getBoundingClientRect().left;
+        const initialScrollingLeft = scrolling.getBoundingClientRect().left;
+        const initialCrossingLeft = crossing.getBoundingClientRect().left;
+        const left = 112;
+
+        owner.scrollLeft = left;
+
+        await expectClose(() => owner.scrollLeft, left);
+        await expectClose(() => contained.getBoundingClientRect().left, initialContainedLeft);
+        await expectClose(
+          () => contained.getBoundingClientRect().right - lastPinnedHeader.getBoundingClientRect().right,
+          0
+        );
+        await expectClose(() => scrolling.getBoundingClientRect().left, initialScrollingLeft - left);
+        await expectClose(() => crossing.getBoundingClientRect().left, initialCrossingLeft - left);
+        if (renderer === 'standard') {
+          await expect.poll(() => getComputedStyle(contained, '::before').content).toBe('""');
+        } else {
+          await expect.poll(() => getComputedStyle(contained).boxShadow).not.toBe('none');
+        }
+      }
+    );
+
+    it.each(renderers)(
+      'alternates merged rows in the %s Playground and splits a pair at the pinned boundary',
+      async function playgroundMergedCells(renderer) {
+        const props = { renderer, mergedCells: true, boundedScroll: true, rowCount: 10, sortable: false };
+        const screen = await render(<TablePlaygroundExample {...props} pinnedColumns={3} />);
+        const grid = screen.getByRole('grid', { name: `Account renewals (${renderer})` });
+        const row = grid.getByRole('row', { name: /^Andrea 1(?: · 18)?$/ });
+        const owner = getTableScrollport(grid.element(), renderer);
+        const nameAndAge = row.getByRole('rowheader', { name: 'Andrea 1 · 18' });
+        const planAndFee = row.getByRole('gridcell', { name: 'Standard · $5' });
+        await expect.element(nameAndAge).toHaveAttribute('aria-colspan', '2');
+        await expect.element(planAndFee).toHaveAttribute('aria-colspan', '2');
+        const separateRow = grid.getByRole('row', { name: 'Bryan 1' });
+        await expect.element(separateRow.getByRole('rowheader', { name: 'Bryan 1' })).toBeVisible();
+        await expect.element(separateRow.getByRole('gridcell', { name: '25' })).toBeVisible();
+        await expect
+          .element(grid.getByRole('rowheader', { name: 'Kelly 1 · 32' }))
+          .toHaveAttribute('aria-colspan', '2');
+        const pinnedLeft = nameAndAge.element().getBoundingClientRect().left;
+        const scrollingLeft = planAndFee.element().getBoundingClientRect().left;
+
+        owner.scrollLeft = 120;
+
+        await expectClose(() => owner.scrollLeft, 120);
+        await expectClose(() => nameAndAge.element().getBoundingClientRect().left, pinnedLeft);
+        await expectClose(() => planAndFee.element().getBoundingClientRect().left, scrollingLeft - 120);
+
+        await screen.rerender(<TablePlaygroundExample {...props} pinnedColumns={2} />);
+
+        await expect.element(row.getByRole('rowheader', { name: 'Andrea 1' })).toBeVisible();
+        await expect.element(row.getByRole('gridcell', { name: '18' })).toBeInTheDocument();
+        await expect.element(planAndFee).toHaveAttribute('aria-colspan', '2');
       }
     );
 

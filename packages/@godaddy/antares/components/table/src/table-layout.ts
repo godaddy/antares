@@ -108,9 +108,14 @@ export class TableLayout extends RACTableLayout<unknown, LayoutOptions> {
     });
   }
 
-  /** Keeps single-column cells in the pinned columns sticky, including their row cells. */
+  /** Pins a cell only when its entire column span is inside the pinned region. */
   protected override isStickyColumn(node: StickyColumnNode) {
-    return (node.colSpan ?? 1) === 1 && this.pinnedColumnIndices.has(node.colIndex ?? node.index);
+    const start = node.colIndex ?? node.index;
+    const end = start + (node.colSpan ?? 1);
+    for (let index = start; index < end; index++) {
+      if (!this.pinnedColumnIndices.has(index)) return false;
+    }
+    return true;
   }
 
   /** Configures the header wrapper while preserving RAC's header construction. */

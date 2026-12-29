@@ -28,6 +28,7 @@ export const Playground = getStory(TablePlaygroundExample, {
     sortable: true,
     stickyHeader: true,
     pinnedColumns: 0,
+    mergedCells: false,
     pinnedRows: 0,
     boundedScroll: false,
     maxBlockSize: 320,
@@ -74,6 +75,12 @@ export const Playground = getStory(TablePlaygroundExample, {
     pinnedColumns: {
       control: { type: 'number', min: 0, max: 3, step: 1 },
       description: 'Leading columns requested to remain visible during native horizontal overflow'
+    },
+    mergedCells: {
+      name: 'Merged cells (colSpan)',
+      control: 'boolean',
+      description:
+        'Combine Name with Age and Plan with Monthly fee on alternating rows when each pair is in the same scroll region'
     },
     pinnedRows: {
       control: { type: 'number', min: 0, max: 3, step: 1 },
