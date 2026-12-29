@@ -1,13 +1,17 @@
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { IconContext } from '@godaddy/antares';
+import { DEFAULT_SLOT } from 'react-aria-components';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { preloadTestIcons, resetHover } from '#test/utils/test-helpers.tsx';
+import { cleanupBrowserVirtualization, enableBrowserVirtualization } from '#test/utils/virtualization.ts';
 import { DefaultExample } from '../examples/default.tsx';
 import { EditableExample } from '../examples/editable.tsx';
 import { ExpandableExample } from '../examples/expandable.tsx';
 import { MultipleSelectionExample } from '../examples/multiple-selection.tsx';
 import { PinnedExample } from '../examples/pinned.tsx';
 import { SingleSelectionExample } from '../examples/single-selection.tsx';
+import { SortIconContextFixture } from '../examples/sort-icon-context-fixture.tsx';
 import { SortingExample } from '../examples/sorting.tsx';
 import { TanStackExample } from '../examples/tanstack-table.tsx';
 
@@ -77,6 +81,43 @@ describe('@godaddy/antares', function packageTests() {
       await name.click();
       await expect.element(name).toHaveAttribute('aria-sort', 'ascending');
       await expect.element(grid.getByRole('rowheader').first()).toHaveTextContent('Andrea');
+    });
+
+    describe('sort icon composition', function sortIconComposition() {
+      beforeEach(enableBrowserVirtualization);
+      afterEach(cleanupBrowserVirtualization);
+
+      it.each(
+        (['standard', 'virtualized'] as const).flatMap((renderer) =>
+          (['default', 'slotted'] as const).map((shape) => ({ renderer, shape }))
+        )
+      )(
+        'preserves $shape icon context for sortable $renderer columns',
+        async function inheritedIcons({ renderer, shape }) {
+          const defaultIcon = { role: 'img', 'aria-label': 'Verified account', color: 'blue', width: 18, height: 14 };
+          const statusIcon = { role: 'img', 'aria-label': 'Account status', color: 'green' };
+          const slotted = shape === 'slotted';
+          await render(
+            <IconContext.Provider
+              value={slotted ? { slots: { [DEFAULT_SLOT]: defaultIcon, 'header-status': statusIcon } } : defaultIcon}
+            >
+              <SortIconContextFixture renderer={renderer} includeNamedIcon={slotted} />
+            </IconContext.Provider>
+          );
+          const grid = page.getByRole('grid', { name: 'Accounts with header icons' });
+          const header = grid.getByRole('columnheader', { name: /^Name/ });
+          const verified = header.getByRole('img', { name: 'Verified account' });
+          await expect.element(verified).toHaveAttribute('fill', 'blue');
+          await expect.element(verified).toHaveAttribute('width', '18');
+          await expect.element(verified).toHaveAttribute('height', '14');
+          if (slotted) {
+            await expect.element(header.getByRole('img', { name: 'Account status' })).toHaveAttribute('fill', 'green');
+          }
+          const arrow = header.element().querySelector('.custom-sort-icon');
+          expect(arrow?.getAttribute('aria-hidden')).toBe('true');
+          expect(arrow && getComputedStyle(arrow).opacity).toBe('0.4');
+        }
+      );
     });
 
     it('keeps selection on the same record after sorting', async function preservesSelection() {

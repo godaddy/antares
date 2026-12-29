@@ -194,6 +194,15 @@ export function useTableStickyLayout({
         // A cell can become a detail without changing its size or mounting a new row.
         ...(pinnedRows > 0 && { attributeFilter: ['data-detail'] })
       });
+      // A layout shift can move the table without scrolling or resizing it. CSS handles this for native pins.
+      const layoutShift =
+        tracksOuterScroll &&
+        !nativePagePins &&
+        typeof PerformanceObserver !== 'undefined' &&
+        PerformanceObserver.supportedEntryTypes.includes('layout-shift')
+          ? new PerformanceObserver(onScroll)
+          : undefined;
+      layoutShift?.observe({ type: 'layout-shift' });
       if (!nativeScrollShadows) port.addEventListener('scroll', onScroll, { passive: true });
       if (tracksOuterScroll) view?.addEventListener('scroll', onOuterScroll, { capture: true, passive: true });
       measureLayout();
@@ -204,6 +213,7 @@ export function useTableStickyLayout({
         clearReleaseOffsets();
         resize.disconnect();
         mutation.disconnect();
+        layoutShift?.disconnect();
         if (!nativeScrollShadows) port.removeEventListener('scroll', onScroll);
         if (tracksOuterScroll) view?.removeEventListener('scroll', onOuterScroll, true);
         adapter.cleanup();

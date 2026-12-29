@@ -1,8 +1,7 @@
-import { forwardRef } from 'react';
+import { forwardRef, useContext, type ReactNode } from 'react';
 import {
   Column as RACColumn,
   DEFAULT_SLOT,
-  Provider as RACProvider,
   composeRenderProps,
   type ColumnProps as RACColumnProps
 } from 'react-aria-components';
@@ -19,6 +18,27 @@ const sortIconContext = {
     }
   }
 };
+
+/** Adds the sort-arrow treatment while preserving context for the other header icons. */
+function SortableColumnContent({ children }: { children: ReactNode }) {
+  const inherited = useContext(IconContext);
+  const slots = inherited && 'slots' in inherited ? inherited.slots : undefined;
+  const value = inherited
+    ? {
+        slots: {
+          [DEFAULT_SLOT]: 'slots' in inherited ? {} : inherited,
+          ...slots,
+          sort: sortIconContext.slots.sort
+        }
+      }
+    : sortIconContext;
+
+  return (
+    <IconContext.Provider value={value}>
+      <span className={styles.columnContent}>{children}</span>
+    </IconContext.Provider>
+  );
+}
 
 export interface TableColumnProps extends Omit<RACColumnProps, 'allowsSorting'> {
   /**
@@ -65,13 +85,7 @@ export const TableColumn = forwardRef<HTMLTableCellElement | HTMLDivElement, Tab
       data-table-row-header={isRowHeader || undefined}
     >
       {composeRenderProps(children, (label, { allowsSorting }) =>
-        allowsSorting ? (
-          <RACProvider values={[[IconContext, sortIconContext]]}>
-            <span className={styles.columnContent}>{label}</span>
-          </RACProvider>
-        ) : (
-          label
-        )
+        allowsSorting ? <SortableColumnContent>{label}</SortableColumnContent> : label
       )}
     </RACColumn>
   );

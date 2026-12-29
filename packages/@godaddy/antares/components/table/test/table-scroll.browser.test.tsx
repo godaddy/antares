@@ -144,6 +144,58 @@ describe('@godaddy/antares', function packageTests() {
       }
     );
 
+    it.each(renderers)(
+      'keeps $renderer page-flow fallback pins at the viewport edge after a reflow',
+      async function pageFlowReflow(renderer) {
+        const supports = CSS.supports.bind(CSS);
+        const support = vi.spyOn(CSS, 'supports').mockImplementation(function supportsWithoutSingleAxis(
+          ...args: string[]
+        ) {
+          if (args[0] === 'named-feature(single-axis-scroll-container)') return false;
+          return args.length === 1 ? supports(args[0]) : supports(args[0], args[1]);
+        });
+        try {
+          const screen = await render(
+            <div style={{ overflowAnchor: 'none' }}>
+              <div data-testid="banner" />
+              <TablePlaygroundExample
+                renderer={renderer}
+                pinnedRows={2}
+                rowCount={30}
+                actions={false}
+                sortable={false}
+              />
+            </div>
+          );
+          const grid = screen.getByRole('grid', { name: `Account renewals (${renderer})` });
+          const owner = getTableScrollport(grid.element(), renderer);
+          // Match the fallback's CSS when the test browser also supports single-axis scrolling.
+          owner.style.overflow = 'auto';
+          const header = grid.getByRole('columnheader', { name: 'Name' }).element();
+          const first = grid.getByRole('row', { name: 'Andrea 1' }).element();
+          const second = grid.getByRole('row', { name: 'Bryan 1' }).element();
+          window.scrollBy(0, owner.getBoundingClientRect().top + 200);
+          await expectClose(() => header.getBoundingClientRect().top, 0);
+
+          const baseline = owner.getBoundingClientRect();
+          const scrollY = window.scrollY;
+          const banner = screen.getByTestId('banner').element();
+          for (const height of [75, 0]) {
+            banner.style.blockSize = `${height}px`;
+            await expectClose(() => owner.getBoundingClientRect().top, baseline.top + height);
+            await expectClose(() => header.getBoundingClientRect().top, 0);
+            await expectClose(() => first.getBoundingClientRect().top, header.getBoundingClientRect().bottom);
+            await expectClose(() => second.getBoundingClientRect().top, first.getBoundingClientRect().bottom);
+            expect(owner.getBoundingClientRect().height).toBe(baseline.height);
+            expect(window.scrollY).toBe(scrollY);
+            expect(owner.scrollTop).toBe(0);
+          }
+        } finally {
+          support.mockRestore();
+        }
+      }
+    );
+
     it.each(renderers)('uses RTL keyboard direction and synchronizes the %s scrollbar', async function rtl(renderer) {
       await render(
         <RTLProvider>
