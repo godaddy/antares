@@ -60,6 +60,8 @@ React Aria owns keyboard navigation and focus while items enter and leave the vi
 - Offscreen items are not in the DOM. Browser find and print only see the mounted items, so offer search, filtering, or an export when people need the whole collection.
 - Keep interactive controls out of `ListBoxItem`. For items with actions, use `CardGroup`.
 
+For a virtualized data grid, compose Antares Table with `TableLayout` from `@godaddy/antares/Table`. See the Table examples for bounded and page-flow collections.
+
 ## Best Practices
 
 - Virtualize only when the unvirtualized collection is slow. Small collections are simpler to render normally.

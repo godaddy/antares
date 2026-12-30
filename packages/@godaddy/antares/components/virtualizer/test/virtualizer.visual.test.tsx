@@ -1,7 +1,8 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { cleanup, render } from 'vitest-browser-react';
+import { render } from 'vitest-browser-react';
 import { preloadTestIcons, resetHover } from '#test/utils/test-helpers.tsx';
+import { cleanupBrowserVirtualization, enableBrowserVirtualization } from '#test/utils/virtualization.ts';
 import { RTLProvider } from '#utils/rtl-locale-provider.tsx';
 import { CardGroupExample } from '../examples/card-group.tsx';
 import { DefaultExample } from '../examples/default.tsx';
@@ -14,13 +15,8 @@ describe('@godaddy/antares', function packageTests() {
   beforeAll(preloadTestIcons);
   beforeEach(resetHover);
   describe('#Virtualizer', function virtualizerTests() {
-    beforeEach(function enableWindowing() {
-      vi.stubGlobal('process', { env: { VIRT_ON: '1' } });
-    });
-    afterEach(async function restoreGlobals() {
-      await cleanup();
-      vi.unstubAllGlobals();
-    });
+    beforeEach(enableBrowserVirtualization);
+    afterEach(cleanupBrowserVirtualization);
 
     it('renders the fixed row example', async function fixedRows() {
       const { container, getByRole } = await render(<DefaultExample />);

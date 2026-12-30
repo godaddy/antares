@@ -3,8 +3,9 @@ import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { cleanup, render } from 'vitest-browser-react';
+import { render } from 'vitest-browser-react';
 import { preloadTestIcons, resetHover } from '#test/utils/test-helpers.tsx';
+import { cleanupBrowserVirtualization, enableBrowserVirtualization } from '#test/utils/virtualization.ts';
 import { RTLProvider } from '#utils/rtl-locale-provider.tsx';
 import { CardGroupExample } from '../examples/card-group.tsx';
 import { DefaultExample } from '../examples/default.tsx';
@@ -24,15 +25,9 @@ function isInsideScrollport(item: Element, scrollport: Element) {
 describe('@godaddy/antares', function packageTests() {
   describe('#Virtualizer', function virtualizerTests() {
     beforeAll(preloadTestIcons);
-    beforeEach(function enableWindowing() {
-      // React Stately reads this test flag from Node's process global, which Chromium lacks.
-      vi.stubGlobal('process', { env: { VIRT_ON: '1' } });
-    });
+    beforeEach(enableBrowserVirtualization);
     beforeEach(resetHover);
-    afterEach(async function reset() {
-      await cleanup();
-      vi.unstubAllGlobals();
-    });
+    afterEach(cleanupBrowserVirtualization);
 
     it('bounds DOM rows and exposes full collection positions', { timeout: 30_000 }, async function boundedRows() {
       const screen = await render(<DefaultExample />);

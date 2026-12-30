@@ -57,7 +57,7 @@
     border-end-start-radius: var(--_button-slot-radius-start, var(--_button-radius));
     border-start-end-radius: var(--_button-slot-radius-end, var(--_button-radius));
     border-end-end-radius: var(--_button-slot-radius-end, var(--_button-radius));
-    border-style: solid;
+    border-style: var(--_button-slot-border-style, solid);
     font-size: var(--_button-slot-font-size, var(--_button-font-size));
     padding: var(--_button-slot-padding, var(--_button-padding-block) var(--_button-padding-inline));
     justify-content: center;
