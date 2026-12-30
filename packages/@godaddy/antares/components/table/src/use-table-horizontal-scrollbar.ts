@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 
+import { observePageFlowReflow } from './observe-page-flow-reflow.ts';
 import { scrollbarAncestors, scrollbarPosition, visibleScrollbarArea } from './table-scrollbar-geometry.ts';
 
 /** Keeps the horizontal scrollbar in view while the renderer owns both scroll offsets. */
@@ -133,14 +134,17 @@ export function useTableHorizontalScrollbar(
         });
       }
 
+      const repositionVisibleScrollbar = function repositionVisibleScrollbar() {
+        if (!rail.hidden) schedule();
+      };
+
       // Size and intersection observers can miss a position-only shift of a fully visible table.
       const layoutShift =
         typeof PerformanceObserver !== 'undefined' && PerformanceObserver.supportedEntryTypes.includes('layout-shift')
-          ? new PerformanceObserver(function repositionVisibleScrollbar() {
-              if (!rail.hidden) schedule();
-            })
+          ? new PerformanceObserver(repositionVisibleScrollbar)
           : undefined;
       layoutShift?.observe({ type: 'layout-shift' });
+      const stopObservingFlow = layoutShift ? undefined : observePageFlowReflow(owner, repositionVisibleScrollbar);
       owner.addEventListener('scroll', onOwnerScroll, { passive: true });
       rail.addEventListener('scroll', onRailScroll, { passive: true });
       view.addEventListener('scroll', onAncestorScroll, { capture: true, passive: true });
@@ -160,6 +164,7 @@ export function useTableHorizontalScrollbar(
         intersection.disconnect();
         layoutMutation.disconnect();
         layoutShift?.disconnect();
+        stopObservingFlow?.();
         gridIdObserver.disconnect();
         rail.removeAttribute('aria-controls');
         owner.removeEventListener('scroll', onOwnerScroll);

@@ -740,24 +740,53 @@ describe('@godaddy/antares', function packageTests() {
       }
     );
 
-    it.each(renderers)('follows the %s table when content above it changes height', async function reflow(renderer) {
-      const screen = await render(
-        <div>
-          <div data-testid="banner" />
-          <section>
-            <TableSSRFixtureExample renderer={renderer} />
-          </section>
-        </div>
-      );
-      const grid = page.getByRole('grid', { name: 'Subscription records' });
-      const owner = getTableScrollport(grid.element(), renderer);
-      const rail = page.getByRole('region', { name: 'Subscription records' });
-      await expect.element(rail).toBeVisible();
-      const tableTop = owner.getBoundingClientRect().top;
-      screen.getByTestId('banner').element().style.blockSize = '75px';
-      await expectClose(() => owner.getBoundingClientRect().top, tableTop + 75);
-      await expectClose(() => rail.element().getBoundingClientRect().bottom, owner.getBoundingClientRect().bottom);
-    });
+    it.each(
+      renderers.flatMap((renderer) => [true, false].map((observesLayoutShift) => ({ renderer, observesLayoutShift })))
+    )(
+      'keeps the $renderer scrollbar aligned after a sibling reflow with layout-shift observation $observesLayoutShift',
+      async function scrollbarReflow({ renderer, observesLayoutShift }) {
+        const performanceSupport = observesLayoutShift
+          ? undefined
+          : vi
+              .spyOn(PerformanceObserver, 'supportedEntryTypes', 'get')
+              .mockReturnValue(PerformanceObserver.supportedEntryTypes.filter((type) => type !== 'layout-shift'));
+        try {
+          const screen = await render(
+            <div data-testid="host" style={{ blockSize: 480, overflowAnchor: 'none' }}>
+              <div>
+                <div data-testid="banner-content" />
+              </div>
+              <TableSSRFixtureExample renderer={renderer} />
+            </div>
+          );
+          const grid = page.getByRole('grid', { name: 'Subscription records' });
+          const owner = getTableScrollport(grid.element(), renderer);
+          const rail = page.getByRole('region', { name: 'Subscription records' });
+          await expect.element(rail).toBeVisible();
+          owner.scrollLeft = 70;
+          await expectClose(() => rail.element().scrollLeft, 70);
+          const baseline = owner.getBoundingClientRect();
+          const host = screen.getByTestId('host').element();
+          const scrollY = window.scrollY;
+          const bannerContent = screen.getByTestId('banner-content').element();
+          for (const height of [75, 0]) {
+            bannerContent.style.blockSize = `${height}px`;
+            await expectClose(() => owner.getBoundingClientRect().top, baseline.top + height);
+            await expectClose(
+              () => rail.element().getBoundingClientRect().bottom,
+              owner.getBoundingClientRect().bottom
+            );
+            expect(owner.getBoundingClientRect().height).toBe(baseline.height);
+            expect(host.getBoundingClientRect().height).toBe(480);
+            expect(window.scrollY).toBe(scrollY);
+            expect(owner.scrollLeft).toBe(70);
+            expect(rail.element().scrollLeft).toBe(70);
+          }
+        } finally {
+          performanceSupport?.mockRestore();
+        }
+      }
+    );
 
     it.each(renderers)(
       'synchronizes the %s scrollbar and fallback pin shadow when direction changes on an ancestor',
