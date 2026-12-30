@@ -251,9 +251,11 @@ describe('@godaddy/antares', function packageTests() {
       }
     );
 
-    it.each(renderers)(
-      'keeps $renderer page-flow fallback pins at the viewport edge after a reflow',
-      async function pageFlowReflow(renderer) {
+    it.each(
+      renderers.flatMap((renderer) => [true, false].map((observesLayoutShift) => ({ renderer, observesLayoutShift })))
+    )(
+      'keeps $renderer page-flow fallback pins after a reflow with layout-shift observation $observesLayoutShift',
+      async function pageFlowReflow({ renderer, observesLayoutShift }) {
         const supports = CSS.supports.bind(CSS);
         const support = vi.spyOn(CSS, 'supports').mockImplementation(function supportsWithoutSingleAxis(
           ...args: string[]
@@ -261,10 +263,17 @@ describe('@godaddy/antares', function packageTests() {
           if (args[0] === 'named-feature(single-axis-scroll-container)') return false;
           return args.length === 1 ? supports(args[0]) : supports(args[0], args[1]);
         });
+        const performanceSupport = observesLayoutShift
+          ? undefined
+          : vi
+              .spyOn(PerformanceObserver, 'supportedEntryTypes', 'get')
+              .mockReturnValue(PerformanceObserver.supportedEntryTypes.filter((type) => type !== 'layout-shift'));
         try {
           const screen = await render(
             <div style={{ overflowAnchor: 'none' }}>
-              <div data-testid="banner" />
+              <div data-testid="banner">
+                <div data-testid="banner-content" />
+              </div>
               <TablePlaygroundExample
                 renderer={renderer}
                 pinnedRows={2}
@@ -287,9 +296,10 @@ describe('@godaddy/antares', function packageTests() {
           const baseline = owner.getBoundingClientRect();
           const scrollY = window.scrollY;
           const banner = screen.getByTestId('banner').element();
-          for (const height of [75, 0]) {
-            banner.style.blockSize = `${height}px`;
-            await expectClose(() => owner.getBoundingClientRect().top, baseline.top + height);
+          const bannerContent = screen.getByTestId('banner-content').element();
+
+          async function expectPinsAfterReflow(shift: number) {
+            await expectClose(() => owner.getBoundingClientRect().top, baseline.top + shift);
             await expectClose(() => header.getBoundingClientRect().top, 0);
             await expectClose(() => first.getBoundingClientRect().top, header.getBoundingClientRect().bottom);
             await expectClose(() => second.getBoundingClientRect().top, first.getBoundingClientRect().bottom);
@@ -297,7 +307,23 @@ describe('@godaddy/antares', function packageTests() {
             expect(window.scrollY).toBe(scrollY);
             expect(owner.scrollTop).toBe(0);
           }
+
+          bannerContent.style.blockSize = '75px';
+          await expectPinsAfterReflow(75);
+          bannerContent.style.blockSize = '0px';
+          await expectPinsAfterReflow(0);
+
+          const inserted = document.createElement('div');
+          const insertedContent = inserted.appendChild(document.createElement('div'));
+          insertedContent.style.blockSize = '36px';
+          banner.before(inserted);
+          await expectPinsAfterReflow(36);
+          insertedContent.style.blockSize = '63px';
+          await expectPinsAfterReflow(63);
+          inserted.remove();
+          await expectPinsAfterReflow(0);
         } finally {
+          performanceSupport?.mockRestore();
           support.mockRestore();
         }
       }
