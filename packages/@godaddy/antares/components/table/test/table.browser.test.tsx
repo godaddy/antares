@@ -4,6 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { preloadTestIcons, resetHover } from '#test/utils/test-helpers.tsx';
+import { getTableScrollport } from '#test/utils/table.ts';
 import { cleanupBrowserVirtualization, enableBrowserVirtualization } from '#test/utils/virtualization.ts';
 import { DefaultExample } from '../examples/default.tsx';
 import { EditableExample } from '../examples/editable.tsx';
@@ -14,6 +15,11 @@ import { SingleSelectionExample } from '../examples/single-selection.tsx';
 import { SortIconContextFixture } from '../examples/sort-icon-context-fixture.tsx';
 import { SortingExample } from '../examples/sorting.tsx';
 import { TanStackExample } from '../examples/tanstack-table.tsx';
+import { VirtualizedExpandableFixtureExample } from '../examples/virtualized-expandable-fixture.tsx';
+
+function expectClose(measure: () => number, expected: number) {
+  return expect.poll(() => Math.abs(measure() - expected)).toBeLessThanOrEqual(1);
+}
 
 function clickCheckbox(checkbox: Element) {
   return userEvent.click(checkbox.closest('label') ?? checkbox);
@@ -160,6 +166,66 @@ describe('@godaddy/antares', function packageTests() {
       await expect.element(detail).not.toBeInTheDocument();
       await expect.element(queen).toHaveAttribute('aria-expanded', 'false');
       await expect.element(queen.getByRole('checkbox')).toBeChecked();
+    });
+
+    describe('virtualized expanded details', function virtualizedExpandedDetails() {
+      beforeEach(enableBrowserVirtualization);
+      afterEach(cleanupBrowserVirtualization);
+
+      it('scrolls detail rows away while keeping the following pinned record in place', async function pinnedExpandedDetail() {
+        await render(<VirtualizedExpandableFixtureExample />);
+        const grid = page.getByRole('treegrid', { name: 'Virtualized account details' });
+        const owner = getTableScrollport(grid.element(), 'virtualized');
+        const queen = grid.getByRole('row', { name: 'Queen' });
+        const zachary = grid.getByRole('row', { name: 'Zachary' });
+        const detail = grid.getByRole('row').filter({ hasText: /Lifetime value for Queen/ });
+        const header = grid.getByRole('columnheader', { name: 'Name' });
+        const expand = queen.getByRole('button', { name: /Details for Queen/ });
+        const queenTop = () => queen.element().getBoundingClientRect().top;
+        const queenBottom = () => queen.element().getBoundingClientRect().bottom;
+        const pinnedRowTop = () => zachary.element().getBoundingClientRect().top;
+        const detailTop = () => detail.element().getBoundingClientRect().top;
+        const detailBottom = () => detail.element().getBoundingClientRect().bottom;
+        const headerBottom = () => header.element().getBoundingClientRect().bottom;
+
+        await expand.click();
+        await expect.element(queen).toHaveAttribute('aria-expanded', 'true');
+        await expect.element(detail).toBeVisible();
+        const initialQueenTop = queenTop();
+        const initialDetailTop = detailTop();
+        const initialDetailBottom = detailBottom();
+        await expectClose(queenTop, headerBottom());
+        await expectClose(detailTop, queenBottom());
+        await expectClose(pinnedRowTop, detailBottom());
+        const initialPinnedRowTop = pinnedRowTop();
+
+        owner.scrollTop = 40;
+        await expect.poll(() => owner.scrollTop).toBe(40);
+        await expectClose(detailTop, initialDetailTop - 40);
+
+        owner.scrollTop = 280;
+        await expect.poll(() => owner.scrollTop).toBeGreaterThan(200);
+        await expectClose(pinnedRowTop, queenBottom());
+        await expect
+          .poll(() => detail.query()?.getBoundingClientRect().bottom ?? -Infinity)
+          .toBeLessThan(owner.getBoundingClientRect().top);
+
+        owner.scrollTop = 0;
+        await expect.poll(() => owner.scrollTop).toBe(0);
+        await expectClose(queenTop, initialQueenTop);
+        await expectClose(pinnedRowTop, initialPinnedRowTop);
+        await expand.click();
+        await expect.element(detail).not.toBeInTheDocument();
+        await expect.element(queen).toHaveAttribute('aria-expanded', 'false');
+        await expectClose(pinnedRowTop, queenBottom());
+
+        await expand.click();
+        await expect.element(detail).toBeVisible();
+        await expect.element(queen).toHaveAttribute('aria-expanded', 'true');
+        await expectClose(pinnedRowTop, initialPinnedRowTop);
+        await expectClose(detailTop, initialDetailTop);
+        await expectClose(detailBottom, initialDetailBottom);
+      });
     });
 
     it('commits keyboard input on Enter and cancels a later draft on Escape', async function inlineEdit() {

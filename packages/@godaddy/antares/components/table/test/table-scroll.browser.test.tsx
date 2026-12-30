@@ -734,23 +734,51 @@ describe('@godaddy/antares', function packageTests() {
     });
 
     it.each(renderers)(
-      'synchronizes the %s scrollbar when direction changes on an ancestor',
+      'synchronizes the %s scrollbar and fallback pin shadow when direction changes on an ancestor',
       async function inheritedRtl(renderer) {
-        const screen = await render(
-          <div data-testid="direction" dir="ltr" style={{ width: 400 }}>
-            <TableSSRFixtureExample renderer={renderer} />
-          </div>
-        );
-        const grid = page.getByRole('grid', { name: 'Subscription records' });
-        const owner = getTableScrollport(grid.element(), renderer);
-        const rail = page.getByRole('region', { name: 'Subscription records' });
-        await expect.element(rail).toBeVisible();
-        screen.getByTestId('direction').element().setAttribute('dir', 'rtl');
-        await expect.poll(() => getComputedStyle(rail.element()).direction).toBe('rtl');
-        owner.scrollLeft = -70;
-        await expectClose(() => rail.element().scrollLeft, -70);
-        rail.element().scrollLeft = -100;
-        await expectClose(() => owner.scrollLeft, -100);
+        const supports = CSS.supports.bind(CSS);
+        const support = vi.spyOn(CSS, 'supports').mockImplementation(function supportsWithoutScrollState(
+          ...args: string[]
+        ) {
+          if (args[0] === 'container-type' && args[1] === 'scroll-state') return false;
+          return args.length === 1 ? supports(args[0]) : supports(args[0], args[1]);
+        });
+        try {
+          const screen = await render(
+            <div data-testid="direction" dir="ltr" style={{ width: 400 }}>
+              <TableSSRFixtureExample renderer={renderer} />
+            </div>
+          );
+          const grid = page.getByRole('grid', { name: 'Subscription records' });
+          const element = grid.element();
+          const owner = getTableScrollport(element, renderer);
+          const rail = page.getByRole('region', { name: 'Subscription records' });
+          const hasInlineShadow = () => element.hasAttribute('data-scrolled-inline');
+          await expect.element(rail).toBeVisible();
+          owner.scrollLeft = 70;
+          await expectClose(() => rail.element().scrollLeft, 70);
+          await expect.poll(hasInlineShadow).toBe(true);
+
+          for (const [direction, sign] of [
+            ['rtl', -1],
+            ['ltr', 1]
+          ] as const) {
+            screen.getByTestId('direction').element().setAttribute('dir', direction);
+            await expect.poll(() => getComputedStyle(rail.element()).direction).toBe(direction);
+            owner.scrollLeft = sign * 70;
+            await expectClose(() => rail.element().scrollLeft, sign * 70);
+            await expect.poll(hasInlineShadow).toBe(true);
+            rail.element().scrollLeft = sign * 100;
+            await expectClose(() => owner.scrollLeft, sign * 100);
+            await expect.poll(hasInlineShadow).toBe(true);
+            rail.element().scrollLeft = 0;
+            await expectClose(() => owner.scrollLeft, 0);
+            await expect.poll(hasInlineShadow).toBe(false);
+            expect(grid.element()).toBe(element);
+          }
+        } finally {
+          support.mockRestore();
+        }
       }
     );
 

@@ -70,7 +70,6 @@ export function useTableStickyLayout({
       let observedLayout = new Set<Element>();
       let frame = 0;
       let needsMeasurement = false;
-      let rtl = false;
 
       function clearReleaseOffsets() {
         for (const layer of releaseOffsets.keys()) layer.style.removeProperty('--_table-pin-release');
@@ -101,7 +100,10 @@ export function useTableStickyLayout({
 
       function updateScrollState() {
         if (!nativeScrollShadows && pinnedColumns > 0) {
-          grid.toggleAttribute('data-scrolled-inline', (rtl ? -port.scrollLeft : port.scrollLeft) > 0.5);
+          const { scrollLeft } = port;
+          // Direction can change on an ancestor without triggering layout measurement.
+          const rtl = Math.abs(scrollLeft) > 0.5 && getComputedStyle(port).direction === 'rtl';
+          grid.toggleAttribute('data-scrolled-inline', (rtl ? -scrollLeft : scrollLeft) > 0.5);
         }
 
         let blockScroll = nativeScrollShadows ? 0 : port.scrollTop;
@@ -137,7 +139,6 @@ export function useTableStickyLayout({
       }
 
       function measureLayout() {
-        if (!nativeScrollShadows && pinnedColumns > 0) rtl = getComputedStyle(port).direction === 'rtl';
         if (tracksOuterScroll) outerScrollport = enclosingVerticalScrollport(port);
 
         const measurement = adapter.measure();
