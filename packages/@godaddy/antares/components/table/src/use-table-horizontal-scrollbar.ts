@@ -27,6 +27,7 @@ export function useTableHorizontalScrollbar(
       const ancestors = scrollbarAncestors(owner);
       let frame = 0;
       let overflow = false;
+      let ownerIntersects = false;
       let lastRailOffset = 0;
       let lastOwnerOffset = 0;
       let measuredRange = 0;
@@ -122,7 +123,10 @@ export function useTableHorizontalScrollbar(
       ])) {
         if (element) resize.observe(element);
       }
-      const intersection = new IntersectionObserver(schedule);
+      const intersection = new IntersectionObserver(function updateIntersection([entry]) {
+        ownerIntersects = entry.isIntersecting;
+        schedule();
+      });
       intersection.observe(owner);
 
       // Inherited direction and clipping can change without a size change or a new Table render.
@@ -134,17 +138,18 @@ export function useTableHorizontalScrollbar(
         });
       }
 
-      const repositionVisibleScrollbar = function repositionVisibleScrollbar() {
-        if (!rail.hidden) schedule();
+      const onReflow = function repositionScrollbarAfterReflow() {
+        // An intersecting table can gain room for a rail that was hidden by clipping.
+        if (overflow && ownerIntersects) schedule();
       };
 
-      // Size and intersection observers can miss a position-only shift of a fully visible table.
+      // Size and intersection observers can miss a position-only shift of the table.
       const layoutShift =
         typeof PerformanceObserver !== 'undefined' && PerformanceObserver.supportedEntryTypes.includes('layout-shift')
-          ? new PerformanceObserver(repositionVisibleScrollbar)
+          ? new PerformanceObserver(onReflow)
           : undefined;
       layoutShift?.observe({ type: 'layout-shift' });
-      const stopObservingFlow = layoutShift ? undefined : observePageFlowReflow(owner, repositionVisibleScrollbar);
+      const stopObservingFlow = layoutShift ? undefined : observePageFlowReflow(owner, onReflow);
       owner.addEventListener('scroll', onOwnerScroll, { passive: true });
       rail.addEventListener('scroll', onRailScroll, { passive: true });
       view.addEventListener('scroll', onAncestorScroll, { capture: true, passive: true });

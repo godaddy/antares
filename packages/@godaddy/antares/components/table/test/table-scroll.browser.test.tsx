@@ -788,6 +788,58 @@ describe('@godaddy/antares', function packageTests() {
       }
     );
 
+    it.each(
+      renderers.flatMap((renderer) => [true, false].map((observesLayoutShift) => ({ renderer, observesLayoutShift })))
+    )(
+      'reveals the $renderer scrollbar after a clipped sibling reflow with layout-shift observation $observesLayoutShift',
+      async function revealClippedScrollbar({ renderer, observesLayoutShift }) {
+        const performanceSupport = observesLayoutShift
+          ? undefined
+          : vi
+              .spyOn(PerformanceObserver, 'supportedEntryTypes', 'get')
+              .mockReturnValue(PerformanceObserver.supportedEntryTypes.filter((type) => type !== 'layout-shift'));
+        try {
+          const screen = await render(
+            <div data-testid="clip" style={{ blockSize: 130, overflow: 'clip', overflowAnchor: 'none' }}>
+              <div>
+                <div data-testid="banner-content" style={{ blockSize: 120 }} />
+              </div>
+              <TableSSRFixtureExample renderer={renderer} />
+            </div>
+          );
+          const grid = page.getByRole('grid', { name: 'Subscription records' });
+          const owner = getTableScrollport(grid.element(), renderer);
+          const rail = screen.container.querySelector(`[role="region"][aria-controls="${grid.element().id}"]`);
+          const clip = screen.getByTestId('clip').element();
+          const clipBottom = clip.getBoundingClientRect().bottom;
+          const visibleHeight = () => clipBottom - owner.getBoundingClientRect().top;
+          const ownerHeight = owner.getBoundingClientRect().height;
+          const scrollY = window.scrollY;
+          const banner = screen.getByTestId('banner-content').element();
+          expect(owner.scrollWidth).toBeGreaterThan(owner.clientWidth);
+          await expectClose(visibleHeight, 10);
+          expect(rail?.hasAttribute('hidden')).toBe(true);
+          await waitForSettled();
+
+          banner.style.blockSize = '45px';
+          await expectClose(visibleHeight, 85);
+          const visibleRail = page.getByRole('region', { name: 'Subscription records' });
+          await expect.element(visibleRail).toBeVisible();
+          await expectClose(() => visibleRail.element().getBoundingClientRect().bottom, clipBottom);
+          expect(visibleRail.element()).toBe(rail);
+          expect(owner.getBoundingClientRect().height).toBe(ownerHeight);
+          expect(clip.getBoundingClientRect().bottom).toBe(clipBottom);
+          expect(window.scrollY).toBe(scrollY);
+          expect(owner.scrollTop).toBe(0);
+
+          banner.style.blockSize = '120px';
+          await expect.poll(() => rail?.hasAttribute('hidden')).toBe(true);
+        } finally {
+          performanceSupport?.mockRestore();
+        }
+      }
+    );
+
     it.each(renderers)(
       'synchronizes the %s scrollbar and fallback pin shadow when direction changes on an ancestor',
       async function inheritedRtl(renderer) {
